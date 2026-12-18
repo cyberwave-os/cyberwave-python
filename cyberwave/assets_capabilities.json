@@ -16918,17 +16918,17 @@
         "aerial": {
           "airframe": "fixed_wing",
           "mission_profile": "home_relative_no_landing",
-          "loiter_radius": 60.0,
-          "endurance_reserve_fraction": 0.25,
-          "cruise_airspeed": 11.666666666666666,
-          "min_altitude": 30.0,
-          "max_bank_angle_deg": 40.0,
-          "rtl_altitude": 100.0,
           "ceiling_amsl": 4000.0,
-          "min_airspeed": 8.333333333333334,
-          "endurance_day_s": 28800.0,
+          "endurance_night_s": 3600.0,
+          "loiter_radius": 60.0,
           "max_airspeed": 20.833333333333332,
-          "endurance_night_s": 3600.0
+          "endurance_day_s": 28800.0,
+          "max_bank_angle_deg": 40.0,
+          "min_altitude": 30.0,
+          "rtl_altitude": 100.0,
+          "min_airspeed": 8.333333333333334,
+          "endurance_reserve_fraction": 0.25,
+          "cruise_airspeed": 11.666666666666666
         }
       },
       "can_grip": false,
