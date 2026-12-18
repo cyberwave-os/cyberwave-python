@@ -2,56 +2,54 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any, Dict, Optional
+from typing import TYPE_CHECKING, Any
 
 from ...constants import SOURCE_TYPE_SIM_TELE, SOURCE_TYPE_TELE
-from ...exceptions import CyberwaveError
-
 from .._helpers import _default_control_source_type, _normalize_locomotion_source_type
 from ..simulation_support import SimLevel, simulation_level
 
 if TYPE_CHECKING:
-    from ..base import Twin
+    from ..classes import FlyingTwin
 
 
 class FlightHandle:
     """Grouped flight/drone commands."""
 
-    def __init__(self, twin: Twin) -> None:
+    def __init__(self, twin: FlyingTwin) -> None:
         self._twin = twin
 
     @simulation_level(SimLevel.PLAYGROUND)
-    def takeoff(self, *, source_type: Optional[str] = None, **kwargs: Any) -> None:
+    def takeoff(self, *, source_type: str | None = None, **kwargs: Any) -> None:
         self._send("takeoff", kwargs, source_type=source_type)
 
     @simulation_level(SimLevel.PLAYGROUND)
-    def land(self, *, source_type: Optional[str] = None, **kwargs: Any) -> None:
+    def land(self, *, source_type: str | None = None, **kwargs: Any) -> None:
         self._send("land", kwargs, source_type=source_type)
 
     @simulation_level(SimLevel.PLAYGROUND)
-    def hover(self, *, source_type: Optional[str] = None, **kwargs: Any) -> None:
+    def hover(self, *, source_type: str | None = None, **kwargs: Any) -> None:
         self._send("hover", kwargs, source_type=source_type)
 
     @simulation_level(SimLevel.PLAYGROUND)
-    def ascend(self, distance: float, *, source_type: Optional[str] = None) -> None:
+    def ascend(self, distance: float, *, source_type: str | None = None) -> None:
         self._send("ascend", {"distance": distance}, source_type=source_type)
 
     @simulation_level(SimLevel.PLAYGROUND)
-    def descend(self, distance: float, *, source_type: Optional[str] = None) -> None:
+    def descend(self, distance: float, *, source_type: str | None = None) -> None:
         self._send("descend", {"distance": distance}, source_type=source_type)
 
     @simulation_level(SimLevel.PLAYGROUND)
     def gimbal_rotate(
         self,
         *,
-        pitch: Optional[float] = None,
-        roll: Optional[float] = None,
-        yaw: Optional[float] = None,
+        pitch: float | None = None,
+        roll: float | None = None,
+        yaw: float | None = None,
         mode: str = "absolute",
-        duration: Optional[float] = None,
-        source_type: Optional[str] = None,
+        duration: float | None = None,
+        source_type: str | None = None,
     ) -> None:
-        data: Dict[str, Any] = {"mode": mode}
+        data: dict[str, Any] = {"mode": mode}
         if pitch is not None:
             data["pitch"] = float(pitch)
         if roll is not None:
@@ -66,10 +64,10 @@ class FlightHandle:
     def _send(
         self,
         command: str,
-        data: Dict[str, Any],
+        data: dict[str, Any],
         *,
-        source_type: Optional[str] = None,
-    ) -> None:
+        source_type: str | None = None,
+    ) -> str:
         if source_type is None:
             source_type = _default_control_source_type(self._twin.client)
         source_type = _normalize_locomotion_source_type(source_type)
@@ -81,3 +79,11 @@ class FlightHandle:
             source_type=source_type,
         )
         self._twin._publish_resolved(resolved)
+        if resolved.source_type == SOURCE_TYPE_SIM_TELE:
+            if command == "takeoff":
+                self._twin.set_hovering_status(
+                    hovering=True, hovering_altitude=data.get("altitude")
+                )
+            elif command in {"land", "hover"}:
+                self._twin.set_hovering_status(hovering=command == "hover")
+        return resolved.source_type

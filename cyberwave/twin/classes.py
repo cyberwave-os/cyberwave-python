@@ -6,14 +6,9 @@ from typing import TYPE_CHECKING, Any, Dict, List, Optional
 
 from .compat import math, time
 
-from ..constants import SOURCE_TYPE_SIM_TELE, SOURCE_TYPE_TELE
 from ..exceptions import CyberwaveError
 
-from ._helpers import (
-    _default_control_source_type,
-    _normalize_locomotion_source_type,
-    _run_coroutine_blocking,
-)
+from ._helpers import _run_coroutine_blocking
 from .base import Twin
 from .mixins import (
     CameraCapableMixin,
@@ -599,35 +594,18 @@ class FlyingTwin(FlightCapableMixin, LocomoteTwin):
         """
         Publish a single command on the canonical drone-command topic.
 
-        Returns the resolved ``source_type`` so callers can decide
-        whether to also persist sim-mode metadata
-        (e.g. ``set_hovering_status``) — that's only meaningful when
-        the command was sent in ``sim_tele``, since on a live aircraft
-        the edge driver owns the metadata.
+        Reuses the grouped flight handle's send and simulation-intent path.
+        Returns the resolved ``source_type``; live flight state remains owned
+        by the edge driver.
 
         Raises:
             ValueError: If the resolved source type is not one of
                 ``"tele"`` / ``"sim_tele"``. Mirrors the validation
                 applied to ``LocomoteTwin.move_forward`` etc.
         """
-        if source_type is None:
-            source_type = _default_control_source_type(self.client)
-        source_type = _normalize_locomotion_source_type(source_type)
-        if source_type not in [SOURCE_TYPE_SIM_TELE, SOURCE_TYPE_TELE]:
-            raise ValueError(
-                f"Invalid source type '{source_type}' for drone command "
-                f"'{command}'. Use cw.affect('simulation') or "
-                "cw.affect('real-world'), or pass source_type='sim' / "
-                "'sim_tele' / 'tele' directly."
-            )
-
-        resolved = self._resolve_topic_and_payload(
-            command=command,
-            data=dict(data) if data else {},
-            source_type=source_type,
+        return self.flight._send(
+            command, dict(data) if data else {}, source_type=source_type
         )
-        self._publish_resolved(resolved)
-        return resolved.source_type  # type: ignore[return-value]
 
     # ------------------------------------------------------------------
     # Flight-phase commands
@@ -655,17 +633,11 @@ class FlyingTwin(FlightCapableMixin, LocomoteTwin):
                 ``"tele"`` for the real aircraft. Falls back to the
                 client-level setting from ``cw.affect()``.
         """
-        resolved = self._send_drone_command(
+        self._send_drone_command(
             "takeoff",
             data={} if altitude is None else {"altitude": altitude},
             source_type=source_type,
         )
-        # In live (tele) mode the edge driver owns the hovering
-        # status flag (it flips it once the FC reports motors-on /
-        # in-flight); only mirror it in sim mode where there is no
-        # driver to do that for us.
-        if resolved == SOURCE_TYPE_SIM_TELE:
-            self.set_hovering_status(hovering=True, hovering_altitude=altitude)
 
     def land(self, *, source_type: Optional[str] = None) -> None:
         """
@@ -677,9 +649,7 @@ class FlyingTwin(FlightCapableMixin, LocomoteTwin):
         surfaces), a Cyberwave alert is raised and a second
         ``land()`` call from the operator confirms the touchdown.
         """
-        resolved = self._send_drone_command("land", source_type=source_type)
-        if resolved == SOURCE_TYPE_SIM_TELE:
-            self.set_hovering_status(hovering=False)
+        self._send_drone_command("land", source_type=source_type)
 
     def cancel_takeoff(self, *, source_type: Optional[str] = None) -> None:
         """Abort an in-progress automatic takeoff (DJI MSDK ``KeyStopTakeoff``)."""
@@ -699,9 +669,7 @@ class FlyingTwin(FlightCapableMixin, LocomoteTwin):
         to flip the metadata flag that prevents the simulator from
         applying gravity to the twin.
         """
-        resolved = self._send_drone_command("hover", source_type=source_type)
-        if resolved == SOURCE_TYPE_SIM_TELE:
-            self.set_hovering_status(hovering=True)
+        self._send_drone_command("hover", source_type=source_type)
 
     # ------------------------------------------------------------------
     # Return-to-home

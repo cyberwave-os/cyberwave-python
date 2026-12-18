@@ -40,6 +40,7 @@ class TwinCreateResultSchema(BaseModel):
     glb_file: Optional[StrictStr]
     splat_file: Optional[StrictStr]
     urdf_file: Optional[StrictStr]
+    zip_file: Optional[StrictStr]
     visual_asset_status: Dict[str, Any]
     position_x: Union[StrictFloat, StrictInt]
     position_y: Union[StrictFloat, StrictInt]
@@ -81,7 +82,7 @@ class TwinCreateResultSchema(BaseModel):
     mqtt_command_schema: Optional[Dict[str, Any]] = None
     controllable_joint_names: Optional[List[StrictStr]] = None
     control_setup_inherited: StrictBool
-    __properties: ClassVar[List[str]] = ["uuid", "name", "description", "slug", "asset_uuid", "environment_uuid", "created_at", "updated_at", "glb_file", "splat_file", "urdf_file", "visual_asset_status", "position_x", "position_y", "position_z", "rotation_w", "rotation_x", "rotation_y", "rotation_z", "scale_x", "scale_y", "scale_z", "joint_states", "kinematics_override", "joint_calibration", "metadata", "warnings", "pose_warnings", "capabilities", "configuration_feedback", "universal_schema", "model_frame", "schema_hash", "controller_policy_uuid", "resolved_controller_settings", "visibility", "attach_to_twin_uuid", "attach_to_link", "child_twin_uuids", "attach_offset_x", "attach_offset_y", "attach_offset_z", "attach_offset_rotation_w", "attach_offset_rotation_x", "attach_offset_rotation_y", "attach_offset_rotation_z", "fixed_base", "supported_simulation_backends", "export_warnings", "mqtt_command_schema", "controllable_joint_names", "control_setup_inherited"]
+    __properties: ClassVar[List[str]] = ["uuid", "name", "description", "slug", "asset_uuid", "environment_uuid", "created_at", "updated_at", "glb_file", "splat_file", "urdf_file", "zip_file", "visual_asset_status", "position_x", "position_y", "position_z", "rotation_w", "rotation_x", "rotation_y", "rotation_z", "scale_x", "scale_y", "scale_z", "joint_states", "kinematics_override", "joint_calibration", "metadata", "warnings", "pose_warnings", "capabilities", "configuration_feedback", "universal_schema", "model_frame", "schema_hash", "controller_policy_uuid", "resolved_controller_settings", "visibility", "attach_to_twin_uuid", "attach_to_link", "child_twin_uuids", "attach_offset_x", "attach_offset_y", "attach_offset_z", "attach_offset_rotation_w", "attach_offset_rotation_x", "attach_offset_rotation_y", "attach_offset_rotation_z", "fixed_base", "supported_simulation_backends", "export_warnings", "mqtt_command_schema", "controllable_joint_names", "control_setup_inherited"]
 
     model_config = ConfigDict(
         validate_by_name=True,
@@ -148,6 +149,11 @@ class TwinCreateResultSchema(BaseModel):
         # and model_fields_set contains the field
         if self.urdf_file is None and "urdf_file" in self.model_fields_set:
             _dict['urdf_file'] = None
+
+        # set to None if zip_file (nullable) is None
+        # and model_fields_set contains the field
+        if self.zip_file is None and "zip_file" in self.model_fields_set:
+            _dict['zip_file'] = None
 
         # set to None if joint_states (nullable) is None
         # and model_fields_set contains the field
@@ -232,6 +238,7 @@ class TwinCreateResultSchema(BaseModel):
             "glb_file": obj.get("glb_file"),
             "splat_file": obj.get("splat_file"),
             "urdf_file": obj.get("urdf_file"),
+            "zip_file": obj.get("zip_file"),
             "visual_asset_status": obj.get("visual_asset_status"),
             "position_x": obj.get("position_x"),
             "position_y": obj.get("position_y"),

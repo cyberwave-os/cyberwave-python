@@ -18,7 +18,7 @@ import re  # noqa: F401
 import json
 
 from datetime import datetime
-from pydantic import BaseModel, ConfigDict, StrictInt, StrictStr
+from pydantic import BaseModel, ConfigDict, StrictBool, StrictInt, StrictStr
 from typing import Any, ClassVar, Dict, List, Optional
 from typing import Optional, Set
 from typing_extensions import Self
@@ -33,11 +33,15 @@ class PackageOut(BaseModel):
     package_type: StrictStr
     repository: StrictStr
     default_flavor: StrictStr
+    visibility: StrictStr
+    workspace_uuid: Optional[StrictStr]
+    workspace_name: Optional[StrictStr]
+    can_manage: StrictBool
     release_count: StrictInt
     latest_version: Optional[StrictStr]
     latest_stage: Optional[StrictStr]
     latest_published_at: Optional[datetime]
-    __properties: ClassVar[List[str]] = ["uuid", "slug", "package_type", "repository", "default_flavor", "release_count", "latest_version", "latest_stage", "latest_published_at"]
+    __properties: ClassVar[List[str]] = ["uuid", "slug", "package_type", "repository", "default_flavor", "visibility", "workspace_uuid", "workspace_name", "can_manage", "release_count", "latest_version", "latest_stage", "latest_published_at"]
 
     model_config = ConfigDict(
         validate_by_name=True,
@@ -78,6 +82,16 @@ class PackageOut(BaseModel):
             exclude=excluded_fields,
             exclude_none=True,
         )
+        # set to None if workspace_uuid (nullable) is None
+        # and model_fields_set contains the field
+        if self.workspace_uuid is None and "workspace_uuid" in self.model_fields_set:
+            _dict['workspace_uuid'] = None
+
+        # set to None if workspace_name (nullable) is None
+        # and model_fields_set contains the field
+        if self.workspace_name is None and "workspace_name" in self.model_fields_set:
+            _dict['workspace_name'] = None
+
         # set to None if latest_version (nullable) is None
         # and model_fields_set contains the field
         if self.latest_version is None and "latest_version" in self.model_fields_set:
@@ -110,6 +124,10 @@ class PackageOut(BaseModel):
             "package_type": obj.get("package_type"),
             "repository": obj.get("repository"),
             "default_flavor": obj.get("default_flavor"),
+            "visibility": obj.get("visibility"),
+            "workspace_uuid": obj.get("workspace_uuid"),
+            "workspace_name": obj.get("workspace_name"),
+            "can_manage": obj.get("can_manage"),
             "release_count": obj.get("release_count"),
             "latest_version": obj.get("latest_version"),
             "latest_stage": obj.get("latest_stage"),

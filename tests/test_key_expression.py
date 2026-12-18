@@ -14,9 +14,10 @@ import pytest
 
 from cyberwave.data.exceptions import ChannelError
 from cyberwave.data.keys import (
+    CHANNEL_NAMESPACES,
     COMMAND_CHANNELS,
-    LATEST_VALUE_CHANNELS,
     FILTERED_FRAME_CHANNEL,
+    LATEST_VALUE_CHANNELS,
     STREAM_CHANNELS,
     WELL_KNOWN_CHANNELS,
     KeyExpression,
@@ -188,9 +189,53 @@ class TestParseKey:
         with pytest.raises(ChannelError, match="data"):
             parse_key(f"cw/{SAMPLE_UUID}/notdata/frames")
 
-    def test_too_many_segments_raises(self) -> None:
-        with pytest.raises(ChannelError, match="too many"):
-            parse_key(f"cw/{SAMPLE_UUID}/data/frames/default/extra")
+    def test_a_command_channel_is_whole(self) -> None:
+        # CYB-5677: this read as channel "commands", sensor "velocity".
+        ke = parse_key(f"cw/{SAMPLE_UUID}/data/commands/velocity")
+        assert ke.channel == "commands/velocity"
+        assert ke.sensor_name is None
+        assert ke.is_well_known
+
+    def test_a_command_channel_takes_a_sensor(self) -> None:
+        # CYB-5677: six segments were refused.
+        ke = parse_key(f"cw/{SAMPLE_UUID}/data/commands/joint_positions/left_arm")
+        assert ke.channel == "commands/joint_positions"
+        assert ke.sensor_name == "left_arm"
+
+    def test_an_unlisted_command_is_still_one_channel(self) -> None:
+        # What the Zenoh-MQTT bridge puts on Zenoh for an MQTT command topic.
+        ke = parse_key(f"cw/{SAMPLE_UUID}/data/commands/sync_workflows")
+        assert ke.channel == "commands/sync_workflows"
+        assert ke.sensor_name is None
+
+    def test_the_bare_command_namespace_parses(self) -> None:
+        ke = parse_key(f"cw/{SAMPLE_UUID}/data/commands")
+        assert ke.channel == "commands"
+        assert ke.sensor_name is None
+
+    @pytest.mark.parametrize("sub", ["filtered", "overlay"])
+    def test_filtered_and_overlay_frames_sit_in_the_sensor_slot(self, sub) -> None:
+        # Not in the channel table: a frames wildcard sees them as sensors.
+        ke = parse_key(f"cw/{SAMPLE_UUID}/data/frames/{sub}")
+        assert ke.channel == "frames"
+        assert ke.sensor_name == sub
+
+    def test_an_unlisted_hierarchical_channel_keeps_its_last_segment_as_sensor(
+        self,
+    ) -> None:
+        key = build_key(SAMPLE_UUID, "ros2/cmd_vel", "front")
+        ke = parse_key(key)
+        assert ke.channel == "ros2/cmd_vel"
+        assert ke.sensor_name == "front"
+        assert str(ke) == key
+
+    @pytest.mark.parametrize(
+        "path",
+        ["frames/", "/default", "frames//wrist", "commands/", "commands/velocity/"],
+    )
+    def test_an_empty_segment_raises(self, path) -> None:
+        with pytest.raises(ChannelError):
+            parse_key(f"cw/{SAMPLE_UUID}/data/{path}")
 
     def test_invalid_uuid_raises(self) -> None:
         with pytest.raises(ChannelError, match="UUID"):
@@ -199,6 +244,80 @@ class TestParseKey:
     def test_invalid_channel_raises(self) -> None:
         with pytest.raises(ChannelError, match="channel segment"):
             parse_key(f"cw/{SAMPLE_UUID}/data/BAD!")
+
+    @pytest.mark.parametrize(
+        "key",
+        [
+            f"cw/{SAMPLE_UUID}\n/data/frames",
+            f"cw/{SAMPLE_UUID}/data/frames\n",
+            f"cw/{SAMPLE_UUID}/data/frames/default\n",
+            f"cw/{SAMPLE_UUID}/data/commands/velocity\n",
+        ],
+    )
+    def test_a_trailing_newline_raises(self, key) -> None:
+        # A regex ending in ``$`` also matches before a trailing newline.
+        with pytest.raises(ChannelError):
+            parse_key(key)
+
+    @pytest.mark.parametrize(
+        ("twin", "channel", "sensor", "prefix"),
+        [
+            (f"{SAMPLE_UUID}\n", "frames", None, "cw"),
+            (SAMPLE_UUID, "frames\n", None, "cw"),
+            (SAMPLE_UUID, "frames", "default\n", "cw"),
+            (SAMPLE_UUID, "frames", None, "cw\n"),
+        ],
+    )
+    def test_build_key_refuses_a_trailing_newline(
+        self, twin, channel, sensor, prefix
+    ) -> None:
+        with pytest.raises(ChannelError):
+            build_key(twin, channel, sensor, prefix=prefix)
+
+
+# ── Every channel in the table round-trips ──────────────────────────
+
+
+TABLE = sorted(WELL_KNOWN_CHANNELS)
+
+
+class TestEveryChannelRoundTrips:
+    @pytest.mark.parametrize("channel", TABLE)
+    def test_bare(self, channel: str) -> None:
+        key = build_key(SAMPLE_UUID, channel)
+        ke = parse_key(key)
+        assert (ke.channel, ke.sensor_name) == (channel, None)
+        assert str(ke) == key
+
+    @pytest.mark.parametrize(
+        "channel", [c for c in TABLE if c not in CHANNEL_NAMESPACES]
+    )
+    def test_with_a_sensor(self, channel: str) -> None:
+        key = build_key(SAMPLE_UUID, channel, "wrist")
+        ke = parse_key(key)
+        assert (ke.channel, ke.sensor_name) == (channel, "wrist")
+        assert str(ke) == key
+
+    def test_commands_is_the_only_namespace(self) -> None:
+        """A namespace swallows the sensor slot of every key under it.
+
+        If ``frames/filtered`` or a ``depth/...`` entry joined the table,
+        ``frames`` or ``depth`` would become a namespace and every
+        ``frames/<sensor>`` key would lose its sensor. Extend this set only
+        for a prefix whose keys never carry a sensor name.
+        """
+        assert CHANNEL_NAMESPACES == {"commands"}, (
+            "A '/' entry in WELL_KNOWN_CHANNELS made its first segment a "
+            "namespace, which re-splits that channel's sensor keys; see the "
+            "comment above CHANNEL_NAMESPACES in cyberwave/data/keys.py."
+        )
+
+    @pytest.mark.parametrize("channel", sorted(STREAM_CHANNELS))
+    def test_no_stream_channel_is_a_namespace(self, channel) -> None:
+        assert channel not in CHANNEL_NAMESPACES
+        assert parse_key(build_key(SAMPLE_UUID, channel, "wrist")).sensor_name == (
+            "wrist"
+        )
 
 
 # ── KeyExpression properties ─────────────────────────────────────────

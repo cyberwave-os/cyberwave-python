@@ -395,3 +395,28 @@ def test_catalog_command_kwargs_override_defaults_relaxed() -> None:
     assert data["up"] == 0.05
     assert data["forward"] == 0.0
     assert data["extra"] == "ok"  # relaxed: unknown kwargs pass through
+
+
+def test_simulation_accepts_locomotion_outside_the_hardware_catalog() -> None:
+    # A ROS driver speaks cmd_vel, but the simulator drives every mobile base
+    # with the standard commands, so sim_tele must not be held to the catalog.
+    twin = _make_twin(
+        LocomoteTwin,
+        metadata={
+            "mqtt": {
+                "topics": {"cyberwave/twin/{twin_uuid}/command": {}},
+                "commands": {"supported": ["cmd_vel", "get_status"]},
+            },
+        },
+        capabilities={"can_locomote": True},
+    )
+    with patch.object(twin, "_prepare_outbound_command"):
+        twin.publish_command("turn_left", {"angular_z": 0.5}, source_type="sim")
+        with pytest.raises(ValueError, match="not in the MQTT catalog"):
+            twin.publish_command("turn_left", {"angular_z": 0.5}, source_type="tele")
+        with pytest.raises(ValueError, match="not in the MQTT catalog"):
+            twin.publish_command("self_destruct", source_type="sim")
+
+    assert [(e.command, e.source_type) for e in twin._outbound_log] == [
+        ("turn_left", "sim_tele")
+    ]

@@ -219,7 +219,12 @@ class CyberwaveMQTTClient:
         """
         Publish one float, int, bool or short string sample on ``metrics/{channel}``.
 
-        See ``cyberwave.mqtt.CyberwaveMQTTClient.publish_metric``.
+        A longer text or a JSON value goes to the same channel with
+        :meth:`publish_values`. See
+        ``cyberwave.mqtt.CyberwaveMQTTClient.publish_metric``.
+
+        Example:
+            cw.mqtt.publish_metric(twin_uuid, "arm.gripper.force_n", 12.5)
 
         Args:
             twin_uuid: UUID of the twin
@@ -232,27 +237,72 @@ class CyberwaveMQTTClient:
             twin_uuid, channel, value, timestamp=timestamp, source_type=source_type
         )
 
+    def publish_values(
+        self,
+        twin_uuid: str,
+        values: Dict[str, Any],
+        *,
+        at: Optional[float] = None,
+        quality: Optional[str] = None,
+        timestamp: Optional[float] = None,
+        source_type: Optional[str] = None,
+    ) -> bool:
+        """
+        Publish values of a twin's sensors and channels in one ``metrics`` bag.
+
+        A key that names a declared scalar sensor of the twin is a reading of
+        it; every other key is a channel. A channel takes a number, a bool, a
+        text (stored up to 256 characters), or a reading ``{"value": ...}``
+        whose value is kept whole (a text, a list or an object up to 16 KB of
+        JSON); a plain object or list is split into one channel per leaf. The
+        platform keeps up to 200 metrics messages a second per twin on
+        average, in bursts of up to 1,000, and drops what goes beyond that,
+        so put a twin's values into one call. See
+        ``cyberwave.mqtt.CyberwaveMQTTClient.publish_values``.
+
+        Example:
+            cw.mqtt.publish_values(twin_uuid, {"tasks": {"value": [{"id": "4711"}]}})
+
+        Args:
+            twin_uuid: UUID of the twin
+            values: Sensor or channel name -> value or reading dict
+            at: Measurement time of the plain numbers and of ``readings``,
+                Unix seconds
+            quality: Quality label of the plain numbers
+            timestamp: Message time in Unix seconds, not ms (default: ``at``, else now)
+            source_type: Override the default source type
+        """
+        return self._client.publish_values(
+            twin_uuid,
+            values,
+            at=at,
+            quality=quality,
+            timestamp=timestamp,
+            source_type=source_type,
+        )
+
     def publish_metrics(
         self,
         twin_uuid: str,
         metrics: Dict[str, Any],
         *,
+        at: Optional[float] = None,
+        quality: Optional[str] = None,
         timestamp: Optional[float] = None,
         source_type: Optional[str] = None,
     ) -> bool:
-        """
-        Publish several float, int, bool or short string samples in one ``metrics`` bag.
+        """Alias of :meth:`publish_values`, kept for existing callers.
 
-        See ``cyberwave.mqtt.CyberwaveMQTTClient.publish_metrics``.
-
-        Args:
-            twin_uuid: UUID of the twin
-            metrics: Channel name -> sample
-            timestamp: Measurement time in Unix seconds, not ms (default: now)
-            source_type: Override the default source type
+        Example:
+            cw.mqtt.publish_metrics(twin_uuid, {"battery": 87, "tasks": {"value": []}})
         """
-        return self._client.publish_metrics(
-            twin_uuid, metrics, timestamp=timestamp, source_type=source_type
+        return self.publish_values(
+            twin_uuid,
+            metrics,
+            at=at,
+            quality=quality,
+            timestamp=timestamp,
+            source_type=source_type,
         )
 
     def publish_readings(
@@ -264,13 +314,18 @@ class CyberwaveMQTTClient:
         source_type: Optional[str] = None,
     ) -> bool:
         """
-        Publish live values of a twin's sensor slots (``metrics.readings``).
+        Publish readings of a twin's sensors in the explicit ``metrics.readings`` bag.
 
+        For a declared sensor this is equivalent to :meth:`publish_values`,
+        the one call for sensors and channels. A sensor's reading is a number.
         See ``cyberwave.mqtt.CyberwaveMQTTClient.publish_readings``.
+
+        Example:
+            cw.mqtt.publish_readings(twin_uuid, {"inlet_temperature": 21.5})
 
         Args:
             twin_uuid: UUID of the twin
-            readings: Slot id -> number, or ``{"value", "unit", "at"}``
+            readings: Sensor id -> number, or a reading dict
             timestamp: Send time in Unix seconds, not ms (default: now)
             source_type: Override the default source type
         """
@@ -601,6 +656,105 @@ class CyberwaveMQTTClient:
             frames,
             substrate=substrate,
             pose_provenance=pose_provenance,
+            frame_id=frame_id,
+            source_subtype=source_subtype,
+            producer_instance=producer_instance,
+            producer_sequence=producer_sequence,
+            workload_uuid=workload_uuid,
+            simulation_time_s=simulation_time_s,
+        )
+
+    def publish_frame_twists(
+        self,
+        twin_uuid: str,
+        frames: List[Dict[str, Any]],
+        *,
+        substrate: Optional[str] = None,
+        twist_provenance: Optional[str] = None,
+        frame_id: str = "environment",
+        source_subtype: Optional[str] = None,
+        producer_instance: Optional[str] = None,
+        producer_sequence: Optional[Union[int, str]] = None,
+        workload_uuid: Optional[str] = None,
+        simulation_time_s: Optional[float] = None,
+    ) -> bool:
+        """
+        Publish environment-frame velocities for one or more robot frames.
+
+        Args:
+            twin_uuid: UUID of the twin
+            frames: ``[{"child_frame_id", "linear": {x,y,z},
+                "angular": {x,y,z}, "twist_provenance"?,
+                "twist_covariance"?}, ...]`` in environment axes, at least one
+            substrate: ``"sim"`` or ``"hardware"``; defaults from the client's
+                source type.
+            twist_provenance: How the velocities were obtained, for entries
+                that do not say. Ground truth by default on a simulator;
+                required on hardware.
+            frame_id: Must be ``"environment"``.
+            source_subtype, producer_instance, producer_sequence,
+            workload_uuid, simulation_time_s: Envelope fields, as
+                :meth:`cyberwave.mqtt.CyberwaveMQTTClient.publish_frame_twists`
+                takes them.
+
+        Raises:
+            ValueError: As :meth:`publish_frame_poses`.
+        """
+        return self._client.publish_frame_twists(
+            twin_uuid,
+            frames,
+            substrate=substrate,
+            twist_provenance=twist_provenance,
+            frame_id=frame_id,
+            source_subtype=source_subtype,
+            producer_instance=producer_instance,
+            producer_sequence=producer_sequence,
+            workload_uuid=workload_uuid,
+            simulation_time_s=simulation_time_s,
+        )
+
+    def publish_frame_accelerations(
+        self,
+        twin_uuid: str,
+        frames: List[Dict[str, Any]],
+        *,
+        substrate: Optional[str] = None,
+        acceleration_provenance: Optional[str] = None,
+        frame_id: str = "environment",
+        source_subtype: Optional[str] = None,
+        producer_instance: Optional[str] = None,
+        producer_sequence: Optional[Union[int, str]] = None,
+        workload_uuid: Optional[str] = None,
+        simulation_time_s: Optional[float] = None,
+    ) -> bool:
+        """
+        Publish environment-frame accelerations for one or more robot frames.
+
+        Args:
+            twin_uuid: UUID of the twin
+            frames: ``[{"child_frame_id", "linear_acceleration": {x,y,z},
+                "angular_acceleration": {x,y,z}, "acceleration_provenance"?,
+                "acceleration_covariance"?}, ...]`` in environment axes,
+                gravity excluded, at least one
+            substrate: ``"sim"`` or ``"hardware"``; defaults from the client's
+                source type.
+            acceleration_provenance: How the accelerations were obtained, for
+                entries that do not say. Ground truth by default on a
+                simulator; required on hardware.
+            frame_id: Must be ``"environment"``.
+            source_subtype, producer_instance, producer_sequence,
+            workload_uuid, simulation_time_s: Envelope fields, as
+                :meth:`cyberwave.mqtt.CyberwaveMQTTClient.publish_frame_accelerations`
+                takes them.
+
+        Raises:
+            ValueError: As :meth:`publish_frame_poses`.
+        """
+        return self._client.publish_frame_accelerations(
+            twin_uuid,
+            frames,
+            substrate=substrate,
+            acceleration_provenance=acceleration_provenance,
             frame_id=frame_id,
             source_subtype=source_subtype,
             producer_instance=producer_instance,

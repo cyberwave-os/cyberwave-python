@@ -13,6 +13,11 @@ Where:
 * **sensor_name** is an optional qualifier (e.g. ``"default"``, ``"wrist"``,
   ``"left_arm"``).  Omit it for single-sensor channels.
 
+A channel may span segments (``commands/velocity``), so where the channel
+ends is read from the channel table below (:func:`split_channel_path`): a
+listed channel is whole, every ``commands/<action>`` is one channel, and
+otherwise the last segment is the sensor name.
+
 Stream channels (high-frequency) and latest-value channels (low-frequency)
 share the same key space — semantics are determined by the subscriber policy,
 not the key itself.
@@ -81,6 +86,21 @@ WELL_KNOWN_CHANNELS: frozenset[str] = (
     STREAM_CHANNELS | LATEST_VALUE_CHANNELS | COMMAND_CHANNELS
 )
 
+# A table entry with sub-channels (``commands`` for ``commands/velocity``) is
+# a namespace: the segment after it always belongs to the channel, so an
+# unlisted ``commands/sync_workflows`` is one channel too, not ``commands``
+# with a sensor.
+#
+# So adding a ``/`` entry under a sensor channel re-splits that channel's
+# keys. Listing ``frames/filtered`` here would make ``frames`` a namespace, and
+# every ``frames/<sensor>`` key would parse as a two-segment channel with no
+# sensor. That is why FILTERED_FRAME_CHANNEL and FRAME_OVERLAY_CHANNEL below
+# stay out of the table. test_key_expression pins the namespaces to
+# ``commands``; extend that pin only for a prefix that never takes a sensor.
+CHANNEL_NAMESPACES: frozenset[str] = frozenset(
+    channel.split("/", 1)[0] for channel in WELL_KNOWN_CHANNELS if "/" in channel
+)
+
 # ── Privacy / frame-filter pipeline ─────────────────────────────────
 # Wire-contract channel for the worker-processed frame filter (see
 # ``docs.cyberwave.com/edge/drivers/frame-filters``). The generic-camera
@@ -101,25 +121,27 @@ FRAME_OVERLAY_CHANNEL: str = "frames/overlay"
 
 # ── Validation patterns ─────────────────────────────────────────────
 
+# Matched with fullmatch: ``$`` would also match before a trailing newline.
 _UUID_RE = re.compile(
-    r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+    r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"
 )
 
-_CHANNEL_SEGMENT_RE = re.compile(r"^[a-z][a-z0-9_]*(?:/[a-z][a-z0-9_]*)*$")
+_CHANNEL_SEGMENT_RE = re.compile(r"[a-z][a-z0-9_]*(?:/[a-z][a-z0-9_]*)*")
 
-_SENSOR_NAME_RE = re.compile(r"^[a-z][a-z0-9_]*$")
+_SENSOR_NAME_RE = re.compile(r"[a-z][a-z0-9_]*")
 
 # Key prefix: lowercase alphanumeric + underscores, starting with a letter.
-_PREFIX_RE = re.compile(r"^[a-z][a-z0-9_]*$")
+_PREFIX_RE = re.compile(r"[a-z][a-z0-9_]*")
 
 
-def _validate_uuid(value: str) -> None:
-    if not _UUID_RE.match(value):
+def validate_twin_uuid(value: str) -> None:
+    """Raise :class:`ChannelError` unless *value* is a twin UUID a key accepts."""
+    if not _UUID_RE.fullmatch(value):
         raise ChannelError(f"Invalid twin UUID: '{value}'.")
 
 
 def _validate_channel_segment(segment: str) -> None:
-    if not _CHANNEL_SEGMENT_RE.match(segment):
+    if not _CHANNEL_SEGMENT_RE.fullmatch(segment):
         raise ChannelError(
             f"Invalid channel segment: '{segment}'.  "
             "Must be lowercase alphanumeric + underscores, starting with a letter.  "
@@ -128,7 +150,7 @@ def _validate_channel_segment(segment: str) -> None:
 
 
 def _validate_sensor_name(name: str) -> None:
-    if not _SENSOR_NAME_RE.match(name):
+    if not _SENSOR_NAME_RE.fullmatch(name):
         raise ChannelError(
             f"Invalid sensor name: '{name}'.  "
             "Must be lowercase alphanumeric + underscores, starting with a letter."
@@ -138,7 +160,7 @@ def _validate_sensor_name(name: str) -> None:
 def _validate_prefix(prefix: str) -> None:
     if not prefix:
         raise ChannelError("Key prefix must not be empty.")
-    if not _PREFIX_RE.match(prefix):
+    if not _PREFIX_RE.fullmatch(prefix):
         raise ChannelError(
             f"Invalid key prefix: '{prefix}'.  "
             "Must be lowercase alphanumeric + underscores, starting with a letter."
@@ -170,12 +192,16 @@ class KeyExpression:
     def is_latest_value(self) -> bool:
         return self.channel in LATEST_VALUE_CHANNELS
 
+    @property
+    def path(self) -> str:
+        """The part after ``data/``: the channel, then ``/sensor_name`` when set."""
+        if self.sensor_name:
+            return f"{self.channel}/{self.sensor_name}"
+        return self.channel
+
     def __str__(self) -> str:
         """Render as a key-expression string."""
-        base = f"{self.prefix}/{self.twin_uuid}/data/{self.channel}"
-        if self.sensor_name:
-            return f"{base}/{self.sensor_name}"
-        return base
+        return f"{self.prefix}/{self.twin_uuid}/data/{self.path}"
 
 
 # ── Builder ─────────────────────────────────────────────────────────
@@ -203,7 +229,7 @@ def build_key(
         ChannelError: If any component fails validation.
     """
     _validate_prefix(prefix)
-    _validate_uuid(twin_uuid)
+    validate_twin_uuid(twin_uuid)
     _validate_channel_segment(channel)
     if sensor_name is not None:
         _validate_sensor_name(sensor_name)
@@ -244,7 +270,7 @@ def build_wildcard(
     """
     _validate_prefix(prefix)
     if twin_uuid is not None:
-        _validate_uuid(twin_uuid)
+        validate_twin_uuid(twin_uuid)
     if channel is not None:
         _validate_channel_segment(channel)
 
@@ -257,13 +283,45 @@ def build_wildcard(
 # ── Parser ──────────────────────────────────────────────────────────
 
 
+def split_channel_path(path: str) -> tuple[str, str | None]:
+    """Split the part of a key after ``data/`` into ``(channel, sensor_name)``.
+
+    The channel table decides where the channel ends:
+
+    * a path listed in :data:`WELL_KNOWN_CHANNELS` is a whole channel
+      (``commands/velocity``);
+    * under a namespace in :data:`CHANNEL_NAMESPACES` the first two segments
+      are the channel (``commands/sync_workflows``);
+    * otherwise the last segment is the sensor name (``frames/wrist``).
+
+    ``frames/filtered`` and ``frames/overlay`` are not in the table, so they
+    sit in the ``frames`` sensor slot, which is how a ``frames`` wildcard
+    subscriber tells them apart from a camera.
+
+    Joining the two with ``/`` gives back ``path``. No validation here;
+    :func:`parse_key` validates.
+    """
+    segments = path.split("/")
+    if path in WELL_KNOWN_CHANNELS or len(segments) == 1:
+        return path, None
+    if len(segments) == 2 and segments[0] in CHANNEL_NAMESPACES:
+        return path, None
+    return "/".join(segments[:-1]), segments[-1]
+
+
 def parse_key(key: str) -> KeyExpression:
     """Parse a key-expression string into a :class:`KeyExpression`.
+
+    The channel and sensor name are split by :func:`split_channel_path`, so
+    ``str(parse_key(key)) == key`` for every key :func:`build_key` builds.
+    The channel and sensor name round-trip too for every channel in the
+    table, with or without a sensor, except a namespace given a sensor:
+    ``commands/x`` is the channel ``commands/x``.
 
     Raises:
         ChannelError: If the key does not match the canonical pattern.
     """
-    parts = key.split("/")
+    parts = key.split("/", 3)
 
     if len(parts) < 4:
         raise ChannelError(
@@ -271,30 +329,20 @@ def parse_key(key: str) -> KeyExpression:
             "Expected at least '<prefix>/<twin_uuid>/data/<channel>'."
         )
 
-    prefix = parts[0]
+    prefix, twin_uuid, data_segment, path = parts
     if not prefix:
         raise ChannelError("Key prefix must not be empty.")
-    twin_uuid = parts[1]
-    data_segment = parts[2]
-    channel = parts[3]
 
     if data_segment != "data":
         raise ChannelError(
             f"Expected 'data' as third segment, got '{data_segment}' in '{key}'."
         )
 
-    _validate_uuid(twin_uuid)
+    validate_twin_uuid(twin_uuid)
+    channel, sensor_name = split_channel_path(path)
     _validate_channel_segment(channel)
-
-    sensor_name: str | None = None
-    if len(parts) == 5:
-        sensor_name = parts[4]
+    if sensor_name is not None:
         _validate_sensor_name(sensor_name)
-    elif len(parts) > 5:
-        raise ChannelError(
-            f"Key expression has too many segments ({len(parts)}): '{key}'.  "
-            "Expected '<prefix>/<twin_uuid>/data/<channel>[/<sensor_name>]'."
-        )
 
     return KeyExpression(
         prefix=prefix,

@@ -213,3 +213,62 @@ async def test_an_unrequested_cancellation_is_still_an_error() -> None:
         with pytest.raises(asyncio.CancelledError):
             await BaseROS2Driver.run_async(driver)
     assert DriverLifecycleState.ERROR in states
+
+
+@pytest.mark.asyncio
+async def test_run_async_teardown_releases_the_mixin_command_slots() -> None:
+    """``_shutdown`` must be set before the final unwire, or mixin slots outlive it (CYB-5354)."""
+    import asyncio
+    from types import SimpleNamespace
+
+    from _mqtt_fakes import mqtt_client
+
+    from cyberwave.driver.base import DriverLifecycleState
+    from cyberwave.driver.sensors.video import VideoStreamMixin
+
+    class _StopAfterWiring(Exception):
+        pass
+
+    class _VideoRosDriver(VideoStreamMixin, BaseROS2Driver):
+        REGISTRY_ID = "test/ros-video"
+
+        async def _run_register_callbacks(self) -> None:
+            await self.register_video_commands_async()
+
+        async def _on_start_video_async(self) -> None:
+            pass
+
+        async def _on_stop_video_async(self) -> None:
+            pass
+
+    client = mqtt_client()
+    driver = _VideoRosDriver.__new__(_VideoRosDriver)
+    driver._cw = SimpleNamespace(mqtt=client, config=SimpleNamespace(source_type="edge"))
+    driver._twin = SimpleNamespace(uuid="ros-video-twin")
+    driver._init_interface_registry(auto_register_interface=False)
+    driver._cloud_connected = True
+    driver._lifecycle_state = DriverLifecycleState.UNCONFIGURED
+    driver._shutdown = asyncio.Event()
+    driver._alert_manager = MagicMock()
+    driver._transition_to = MagicMock()
+    driver._begin_auto_activate = MagicMock()
+    driver._wait_for_ros_active = AsyncMock()
+    driver._run_after_cloud_connect = AsyncMock()
+    driver._run_connect_to_device = AsyncMock()
+    driver._run_after_wire_activate = AsyncMock(side_effect=_StopAfterWiring())
+    driver._run_shutdown = AsyncMock()
+    driver._start_edge_health = MagicMock()
+    driver._stop_edge_health = MagicMock()
+    driver._end_driver_telemetry_session = MagicMock()
+    driver._disconnect_cloud_client = MagicMock()
+    topic = f"{client.topic_prefix}cyberwave/twin/ros-video-twin/command"
+
+    with patch("cyberwave.driver.ros2.base_ros2_driver.wire_ros_publishers"), patch(
+        "cyberwave.driver.ros2.base_ros2_driver.unwire_ros_publishers"
+    ):
+        with pytest.raises(_StopAfterWiring):
+            await BaseROS2Driver.run_async(driver)
+
+    assert any(call.args[0] == topic for call in client.client.subscribe.call_args_list)
+    assert topic not in client._handlers
+    assert any(call.args[0] == topic for call in client.client.unsubscribe.call_args_list)

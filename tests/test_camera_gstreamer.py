@@ -160,3 +160,92 @@ def test_sync_sei_reaches_the_rtp_payloads(gst) -> None:
 
     assert len(frames) == 5
     assert all(SYNC_SEI_UUID in frame for frame in frames)
+
+
+@pytest.mark.parametrize("invalidate", ["overflow", "age", "discontinuity"])
+def test_backlog_resumes_only_on_configured_idr(monkeypatch, invalidate):
+    now = 10.0
+    monkeypatch.setattr(cg.time, "monotonic", lambda: now)
+    requests = []
+    source = cg.GstH264Source(TEST_SOURCE, queue_size=2, request_keyframe=lambda: requests.append(now))
+    start = b"\x00\x00\x01"
+    idr = start + b"\x65x"
+    delta = start + b"\x41x"
+    headers = start + b"\x67x" + start + b"\x68x"
+    source._enqueue(headers + idr, True, False)
+    source._enqueue(delta, False, False)
+    if invalidate == "age":
+        now += 1
+        assert source.get_packet() is None
+    elif invalidate == "discontinuity":
+        assert source.get_packet() == (headers + idr, True)
+    source._enqueue(delta, False, invalidate == "discontinuity")
+    source._enqueue(headers, True, False)
+    source._enqueue(idr, True, False)
+    assert requests == [now]
+    assert source.get_packet() is None
+    source._enqueue(headers + idr, True, False)
+    source._enqueue(delta, False, False)
+    assert source.get_packet() == (headers + idr, True)
+    assert source.get_packet() == (delta, False)
+
+
+def test_live_track_preserves_enqueue_cadence_through_a_short_stall(monkeypatch):
+    import asyncio
+    from types import SimpleNamespace
+
+    from cyberwave.sensor import camera_h264
+
+    class _Mqtt:
+        topic_prefix = ""
+
+    streamer = cg.GStreamerH264CameraStreamer(_Mqtt(), source=TEST_SOURCE, twin_uuid="t")
+    source = streamer.source
+    wait_for_packet = source.wait_for_packet
+    wait_timeouts: list[float] = []
+
+    def record_wait(timeout: float) -> None:
+        wait_timeouts.append(timeout)
+        wait_for_packet(timeout)
+
+    monkeypatch.setattr(source, "wait_for_packet", record_wait)
+    track = streamer.initialize_track()
+    now = 100.0
+    clock = SimpleNamespace(monotonic=lambda: now)
+    monkeypatch.setattr(cg, "time", clock)
+    monkeypatch.setattr(camera_h264, "time", clock)
+    idr = b"\x00\x00\x01\x67x\x00\x00\x01\x68x\x00\x00\x01\x65x"
+    delta = b"\x00\x00\x01\x41x"
+
+    async def read():
+        nonlocal now
+        source._enqueue(idr, True, False)
+        now = 100.005
+        first = await track.recv()
+
+        # The producer keeps running at 30 fps while the consumer is stalled.
+        now = 100 + 1 / 30
+        source._enqueue(delta, False, False)
+        now = 100 + 2 / 30
+        source._enqueue(delta, False, False)
+        now = 100.090
+        second = await track.recv()
+        third = await track.recv()
+
+        now = 100 + 3 / 30
+        source._enqueue(delta, False, False)
+        now = 100.103
+        fourth = await track.recv()
+
+        packets = [first, second, third, fourth]
+        assert [bytes(packet) for packet in packets] == [idr, delta, delta, delta]
+        assert [packet.pts for packet in packets] == [0, 3000, 6000, 9000]
+        assert all(packet.time_base.denominator == 90000 for packet in packets)
+
+        now = 100.150
+        idle = await track.recv()
+        assert not bytes(idle)
+        assert idle.pts == 13500
+
+    asyncio.run(read())
+    assert wait_timeouts == [1 / 30] * 5

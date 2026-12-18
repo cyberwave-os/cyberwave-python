@@ -32,7 +32,8 @@ class DiscoveryResponseSchema(BaseModel):
     fingerprint: StrictStr
     twins: List[TwinBindingSchema]
     driver_deployments: Optional[List[Dict[str, Any]]] = None
-    __properties: ClassVar[List[str]] = ["edge_uuid", "fingerprint", "twins", "driver_deployments"]
+    blocks: Optional[List[Dict[str, Any]]] = None
+    __properties: ClassVar[List[str]] = ["edge_uuid", "fingerprint", "twins", "driver_deployments", "blocks"]
 
     model_config = ConfigDict(
         validate_by_name=True,
@@ -80,6 +81,11 @@ class DiscoveryResponseSchema(BaseModel):
                 if _item_twins:
                     _items.append(_item_twins.to_dict())
             _dict['twins'] = _items
+        # set to None if blocks (nullable) is None
+        # and model_fields_set contains the field
+        if self.blocks is None and "blocks" in self.model_fields_set:
+            _dict['blocks'] = None
+
         return _dict
 
     @classmethod
@@ -95,7 +101,8 @@ class DiscoveryResponseSchema(BaseModel):
             "edge_uuid": obj.get("edge_uuid"),
             "fingerprint": obj.get("fingerprint"),
             "twins": [TwinBindingSchema.from_dict(_item) for _item in obj["twins"]] if obj.get("twins") is not None else None,
-            "driver_deployments": obj.get("driver_deployments")
+            "driver_deployments": obj.get("driver_deployments"),
+            "blocks": obj.get("blocks")
         })
         return _obj
 

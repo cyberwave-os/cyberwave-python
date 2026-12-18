@@ -18,8 +18,9 @@ import re  # noqa: F401
 import json
 
 from pydantic import BaseModel, ConfigDict
-from typing import Any, ClassVar, Dict, List
+from typing import Any, ClassVar, Dict, List, Optional
 from cyberwave.rest.models.sensor_source_dataset_schema import SensorSourceDatasetSchema
+from cyberwave.rest.models.sensor_source_time_range_schema import SensorSourceTimeRangeSchema
 from cyberwave.rest.models.sensor_source_twin_schema import SensorSourceTwinSchema
 from typing import Optional, Set
 from typing_extensions import Self
@@ -31,7 +32,8 @@ class EnvironmentSensorSourcesSchema(BaseModel):
     """ # noqa: E501
     twins: List[SensorSourceTwinSchema]
     datasets: List[SensorSourceDatasetSchema]
-    __properties: ClassVar[List[str]] = ["twins", "datasets"]
+    reported: Optional[List[SensorSourceTimeRangeSchema]] = None
+    __properties: ClassVar[List[str]] = ["twins", "datasets", "reported"]
 
     model_config = ConfigDict(
         validate_by_name=True,
@@ -86,6 +88,13 @@ class EnvironmentSensorSourcesSchema(BaseModel):
                 if _item_datasets:
                     _items.append(_item_datasets.to_dict())
             _dict['datasets'] = _items
+        # override the default output from pydantic by calling `to_dict()` of each item in reported (list)
+        _items = []
+        if self.reported:
+            for _item_reported in self.reported:
+                if _item_reported:
+                    _items.append(_item_reported.to_dict())
+            _dict['reported'] = _items
         return _dict
 
     @classmethod
@@ -99,7 +108,8 @@ class EnvironmentSensorSourcesSchema(BaseModel):
 
         _obj = cls.model_validate({
             "twins": [SensorSourceTwinSchema.from_dict(_item) for _item in obj["twins"]] if obj.get("twins") is not None else None,
-            "datasets": [SensorSourceDatasetSchema.from_dict(_item) for _item in obj["datasets"]] if obj.get("datasets") is not None else None
+            "datasets": [SensorSourceDatasetSchema.from_dict(_item) for _item in obj["datasets"]] if obj.get("datasets") is not None else None,
+            "reported": [SensorSourceTimeRangeSchema.from_dict(_item) for _item in obj["reported"]] if obj.get("reported") is not None else None
         })
         return _obj
 

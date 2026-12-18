@@ -57,7 +57,9 @@ from .command_boundary import (
 )
 from .command_vectors import resolve_command_vector, resolve_effort_vector
 from .controller import JointController, waypoint_command
+from .drone import DroneCommand, DroneMixin
 from .dual_arm import DualArmConfig, DualArmMixin
+from .flight_plan import FlightPlanMixin, FlightPlanOperation, FlightPlanReference
 from .joint_controller import JointControllerMixin
 from .joint_teleop import HomePositionNotDefinedError, JointCommandBufferMixin
 from .local_planner import LocalCartesianPlanner
@@ -74,6 +76,11 @@ from .types import (
 from .world_obstacles import WorldObstaclesMixin
 
 __all__ = [
+    "FlightPlanMixin",
+    "FlightPlanOperation",
+    "FlightPlanReference",
+    "DroneCommand",
+    "DroneMixin",
     "AdaptationResult",
     "ArmCapabilityMixin",
     "CartesianDecision",

@@ -18,7 +18,7 @@ import re  # noqa: F401
 import json
 
 from pydantic import BaseModel, ConfigDict, StrictBool, StrictStr
-from typing import Any, ClassVar, Dict, List
+from typing import Any, ClassVar, Dict, List, Optional
 from typing import Optional, Set
 from typing_extensions import Self
 from pydantic_core import to_jsonable_python
@@ -30,8 +30,10 @@ class EnvironmentProceduralPrimitiveDeleteSchema(BaseModel):
     success: StrictBool
     deleted_id: StrictStr
     procedural_primitive: Dict[str, Any]
-    procedural_primitives: List[Dict[str, Any]]
-    __properties: ClassVar[List[str]] = ["success", "deleted_id", "procedural_primitive", "procedural_primitives"]
+    procedural_primitives: Optional[List[Dict[str, Any]]] = None
+    previous_environment_revision: Optional[StrictStr] = None
+    environment_revision: Optional[StrictStr] = None
+    __properties: ClassVar[List[str]] = ["success", "deleted_id", "procedural_primitive", "procedural_primitives", "previous_environment_revision", "environment_revision"]
 
     model_config = ConfigDict(
         validate_by_name=True,
@@ -72,6 +74,21 @@ class EnvironmentProceduralPrimitiveDeleteSchema(BaseModel):
             exclude=excluded_fields,
             exclude_none=True,
         )
+        # set to None if procedural_primitives (nullable) is None
+        # and model_fields_set contains the field
+        if self.procedural_primitives is None and "procedural_primitives" in self.model_fields_set:
+            _dict['procedural_primitives'] = None
+
+        # set to None if previous_environment_revision (nullable) is None
+        # and model_fields_set contains the field
+        if self.previous_environment_revision is None and "previous_environment_revision" in self.model_fields_set:
+            _dict['previous_environment_revision'] = None
+
+        # set to None if environment_revision (nullable) is None
+        # and model_fields_set contains the field
+        if self.environment_revision is None and "environment_revision" in self.model_fields_set:
+            _dict['environment_revision'] = None
+
         return _dict
 
     @classmethod
@@ -87,7 +104,9 @@ class EnvironmentProceduralPrimitiveDeleteSchema(BaseModel):
             "success": obj.get("success"),
             "deleted_id": obj.get("deleted_id"),
             "procedural_primitive": obj.get("procedural_primitive"),
-            "procedural_primitives": obj.get("procedural_primitives")
+            "procedural_primitives": obj.get("procedural_primitives"),
+            "previous_environment_revision": obj.get("previous_environment_revision"),
+            "environment_revision": obj.get("environment_revision")
         })
         return _obj
 

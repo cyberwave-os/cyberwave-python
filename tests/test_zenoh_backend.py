@@ -6,6 +6,7 @@ These are skipped when ``eclipse-zenoh`` is not installed.
 import contextlib
 import json
 import threading
+import time
 from unittest.mock import patch
 
 import pytest
@@ -214,3 +215,51 @@ class TestCloseJoinsBackgroundThreads:
 
             running = [t.name for t in spawned if t.is_alive()]
         assert not running, f"close() returned with threads still running: {running}"
+
+    def test_latest_subscription_threads_are_joined(self):
+        from cyberwave.data.zenoh_backend import ZenohBackend
+
+        with self._gil_pressure():
+            before = set(threading.enumerate())
+            be = ZenohBackend()
+            # Each ``latest`` subscription parks a thread in recv().
+            for ch in range(12):
+                be.subscribe(f"close/sub{ch}", lambda _sample: None)
+            spawned = [t for t in threading.enumerate() if t not in before]
+            assert len(spawned) >= 13, (
+                f"expected a watchdog + 12 recv threads, got {len(spawned)}"
+            )
+
+            be.close()
+
+            running = [t.name for t in spawned if t.is_alive()]
+        assert not running, f"close() returned with threads still running: {running}"
+
+
+class TestLatestSubscriptionWaitsForSamples:
+    """A ``latest`` subscription's thread sleeps in ``recv()`` until a sample comes.
+
+    Polling instead wakes it every millisecond, and each wake takes the GIL: a
+    process with dozens of subscriptions (the simulator opens two per twin) then
+    keeps handing the GIL to idle threads, and every GIL-releasing call on its
+    busy threads waits behind them.
+    """
+
+    def test_an_idle_subscription_does_not_wake(self, backend):
+        from cyberwave.data import zenoh_backend
+
+        waits: list[float | None] = []
+
+        class _CountingEvent(threading.Event):
+            def wait(self, timeout=None):
+                # Only the subscription's own thread: Thread.start() waits too.
+                if threading.current_thread().name.startswith("zenoh-recv-"):
+                    waits.append(timeout)
+                return super().wait(timeout)
+
+        with patch.object(zenoh_backend.threading, "Event", _CountingEvent):
+            sub = backend.subscribe("idle/ch", lambda _sample: None)
+        time.sleep(0.2)
+        sub.close()
+
+        assert waits == []

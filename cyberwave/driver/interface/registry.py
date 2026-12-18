@@ -9,7 +9,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from cyberwave.manifest.driver_config import TWIN_COMMAND_TOPIC_SLUG
+from cyberwave.manifest.driver_config import (
+    JOINT_UPDATE_TOPIC_SLUG,
+    TWIN_COMMAND_TOPIC_SLUG,
+)
 
 from .args import (
     CallbackGroup,
@@ -69,7 +72,7 @@ def _slug_to_ns_leaf(slug: str) -> tuple[str, str] | None:
         head, _, tail = rest.partition("/")
         if tail and head in _NESTED_TWIN_NAMESPACES:
             return (head, tail)
-        return ("twin", rest.split("/")[-1])
+        return ("twin", rest)
     return None
 
 
@@ -95,7 +98,9 @@ def _load_slug_map() -> dict[tuple[str, str], str]:
     from cyberwave.manifest.driver_config import (
         JOINT_UPDATE_TOPIC_SLUG,
         TWIN_COMMAND_TOPIC_SLUG,
+        TWIN_FRAME_ACCELERATIONS_TOPIC_SLUG,
         TWIN_FRAME_POSES_TOPIC_SLUG,
+        TWIN_FRAME_TWISTS_TOPIC_SLUG,
         TWIN_KINEMATICS_TOPIC_SLUG,
         TWIN_POSE_TOPIC_SLUG,
         TWIN_TELEMETRY_TOPIC_SLUG,
@@ -106,10 +111,19 @@ def _load_slug_map() -> dict[tuple[str, str], str]:
         ("twin", "pose"): TWIN_POSE_TOPIC_SLUG,
         ("twin", "telemetry"): TWIN_TELEMETRY_TOPIC_SLUG,
         ("twin", "frame_poses"): TWIN_FRAME_POSES_TOPIC_SLUG,
+        ("twin", "frame_twists"): TWIN_FRAME_TWISTS_TOPIC_SLUG,
+        ("twin", "frame_accelerations"): TWIN_FRAME_ACCELERATIONS_TOPIC_SLUG,
         ("joint", "update"): JOINT_UPDATE_TOPIC_SLUG,
         ("state", "kinematics"): TWIN_KINEMATICS_TOPIC_SLUG,
     }
     return _TOPIC_SLUG_BY_NS_LEAF
+
+
+def is_joint_update_topic(topic: TopicSpec) -> bool:
+    """True for the measured joint state topic, ``cyberwave/joint/{twin_uuid}/update``."""
+    if topic.topic_slug is not None:
+        return topic.topic_slug == JOINT_UPDATE_TOPIC_SLUG
+    return (topic.namespace, topic.leaf) == ("joint", "update")
 
 
 def resolve_topic_path(

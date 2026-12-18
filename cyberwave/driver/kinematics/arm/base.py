@@ -26,7 +26,7 @@ _PIN_INSTALL_HINT = (
 
 def _import_pin():
     try:
-        import pinocchio as pin  # noqa: PLC0415  (lazy by design)
+        import pinocchio as pin
     except ImportError as exc:  # missing module OR broken native libs
         raise ImportError(_PIN_INSTALL_HINT) from exc
     return pin
@@ -231,7 +231,11 @@ class BaseKinematicsManipulator:
             if np.linalg.norm(err) < eps:
                 success = True
                 break
-            jac = pin.computeFrameJacobian(self._model, self._data, q, self._frame_id)
+            # Eigen bindings squeeze a one-DOF Jacobian to a vector. Keep it
+            # a 6 x nv matrix so the normal equation and integrate stay valid.
+            jac = np.asarray(
+                pin.computeFrameJacobian(self._model, self._data, q, self._frame_id)
+            ).reshape(6, -1)
             jac = -np.dot(pin.Jlog6(i_md.inverse()), jac)
             v = -jac.T.dot(np.linalg.solve(jac.dot(jac.T) + damp * np.eye(6), err))
             q = pin.integrate(self._model, q, v * dt)

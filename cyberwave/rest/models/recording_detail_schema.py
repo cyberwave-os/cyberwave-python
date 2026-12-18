@@ -33,7 +33,8 @@ class RecordingDetailSchema(BaseModel):
     event_type: StrictStr
     metadata: Dict[str, Any]
     signed_url: Optional[StrictStr] = None
-    __properties: ClassVar[List[str]] = ["uuid", "twin_uuid", "environment_uuid", "event_type", "metadata", "signed_url"]
+    origin: Optional[StrictStr] = None
+    __properties: ClassVar[List[str]] = ["uuid", "twin_uuid", "environment_uuid", "event_type", "metadata", "signed_url", "origin"]
 
     model_config = ConfigDict(
         validate_by_name=True,
@@ -89,6 +90,11 @@ class RecordingDetailSchema(BaseModel):
         if self.signed_url is None and "signed_url" in self.model_fields_set:
             _dict['signed_url'] = None
 
+        # set to None if origin (nullable) is None
+        # and model_fields_set contains the field
+        if self.origin is None and "origin" in self.model_fields_set:
+            _dict['origin'] = None
+
         return _dict
 
     @classmethod
@@ -106,7 +112,8 @@ class RecordingDetailSchema(BaseModel):
             "environment_uuid": obj.get("environment_uuid"),
             "event_type": obj.get("event_type"),
             "metadata": obj.get("metadata"),
-            "signed_url": obj.get("signed_url")
+            "signed_url": obj.get("signed_url"),
+            "origin": obj.get("origin")
         })
         return _obj
 

@@ -19,6 +19,7 @@ from ...data.state_representation import (
     decode_kinematics_protobuf_stub,
     merge_cartesian_pose,
 )
+from ..._geometry import core as _geometry_core
 from ...exceptions import TwinStateUnavailableError
 from ...manifest.driver_config import (
     TWIN_KINEMATICS_TOPIC_SLUG,
@@ -27,7 +28,6 @@ from ...manifest.driver_config import (
     TWIN_ROTATION_TOPIC_SLUG,
 )
 from ...mqtt.state import attach_topic_listener, ensure_mqtt_connected
-from ...schema import Quaternion
 from .._helpers import _default_control_source_type
 from ..runtime_state import (
     active_runtime_mode,
@@ -276,10 +276,8 @@ class PoseHandle:
         prefix = self._topic_prefix()
 
         if pose_version == _V0:
-            x, y, z, roll, pitch, yaw = _pose_values(
-                pose, length=6, label="v0 pose"
-            )
-            quaternion = Quaternion.from_rpy(roll, pitch, yaw)
+            x, y, z, roll, pitch, yaw = _pose_values(pose, length=6, label="v0 pose")
+            quaternion = _geometry_core().quat.from_rpy(roll, pitch, yaw)
             base_payload: dict[str, Any] = {
                 "source_type": resolved_source,
                 "timestamp_ms": timestamp_ms,

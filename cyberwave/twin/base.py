@@ -4,7 +4,18 @@ import logging
 import math
 import warnings
 from copy import deepcopy
-from typing import TYPE_CHECKING, Any, Callable, Dict, List, Mapping, Optional, Sequence
+from typing import (
+    TYPE_CHECKING,
+    Any,
+    Callable,
+    Dict,
+    Iterator,
+    List,
+    Mapping,
+    Optional,
+    Sequence,
+    Union,
+)
 
 from ..exceptions import (
     CyberwaveError,
@@ -32,6 +43,8 @@ from .transport import TwinTransportMixin
 from .._geometry import core as _geometry_core
 
 if TYPE_CHECKING:
+    from datetime import datetime
+
     from ..client import Cyberwave
     from ..alerts import TwinAlertManager
     from .simulation_support import SimLevel
@@ -661,6 +674,8 @@ class Twin(TwinEditorMixin, TwinTransportMixin):
             )
         if hasattr(type(self), "flight"):
             handles["flight"] = {"methods": ["takeoff", "land", "hover"]}
+        if hasattr(type(self), "flight_plans"):
+            handles["flight_plans"] = {"methods": ["list", "get", "create", "approve", "export", "archive"]}
         if hasattr(type(self), "gripper"):
             handles["gripper"] = {"methods": ["grip", "release"]}
         if hasattr(type(self), "joints"):
@@ -873,9 +888,7 @@ class Twin(TwinEditorMixin, TwinTransportMixin):
             return
 
         if level == SimLevel.UNSUPPORTED:
-            raise NotSimulatedError(
-                f"{method} is not supported in simulation mode."
-            )
+            raise NotSimulatedError(f"{method} is not supported in simulation mode.")
         if level == SimLevel.PLAYGROUND:
             return
 
@@ -901,7 +914,10 @@ class Twin(TwinEditorMixin, TwinTransportMixin):
                 "pass environment_id= so it knows which environment\n\n"
                 "Stop it when finished with sim.stop()."
             )
-        if level == SimLevel.PHYSICS and backend_sim_level(sim.backend) < SimLevel.PHYSICS:
+        if (
+            level == SimLevel.PHYSICS
+            and backend_sim_level(sim.backend) < SimLevel.PHYSICS
+        ):
             raise SimulationLevelError(
                 f"{method} requires a physics simulation (MuJoCo or Isaac Sim); "
                 f"the running backend is {sim.backend!r}."
@@ -1269,7 +1285,14 @@ class Twin(TwinEditorMixin, TwinTransportMixin):
             return self.resolve_handler_from_capabilities("flashlight").available
         if t in {"rgb", "depth", "camera", "imaging"}:
             return self.resolve_handler_from_capabilities("camera").available
-        if t in {"mic", "microphone", "audio_in", "audio", "audio_mono", "audio_stereo"}:
+        if t in {
+            "mic",
+            "microphone",
+            "audio_in",
+            "audio",
+            "audio_mono",
+            "audio_stereo",
+        }:
             return self.resolve_handler_from_capabilities("microphone").available
         if t in {"speaker", "loudspeaker", "speakerphone", "audio_out"}:
             return self.resolve_handler_from_capabilities("speaker").available
@@ -1376,6 +1399,241 @@ class Twin(TwinEditorMixin, TwinTransportMixin):
             )
         """
         return self.client.twins.patch_universal_schema(self.uuid, path, value, op)
+
+    # --- Values: sensors and channels -----------------------------------------
+
+    def publish(
+        self,
+        values: Dict[str, Any],
+        *,
+        at: Optional[float] = None,
+        quality: Optional[str] = None,
+    ) -> bool:
+        """Send values of this twin's sensors and channels in one message.
+
+        A channel is a named stream of values on the twin. A sensor is a
+        channel the twin declares, with a type, a unit, a range and a position.
+        A name that is a declared scalar sensor of the twin is read as a
+        reading of it (range check, off switch, quality, the declared unit);
+        any other name is a channel. The message goes out in the mode of
+        ``cw.affect(...)``: live values, or values for a running simulation.
+
+        A value is a number, a bool, a text (stored up to 256 characters), an
+        object or a list (split into one channel per leaf), or a reading dict
+        ``{"value", "unit"?, "at"?, "quality"?}``. A reading's value is kept
+        whole as one value of its channel: a number or a bool as it is, or a
+        text, a list or an object of up to 16 KB of JSON, such as the tasks a
+        machine is running. Under a sensor's name a number is its reading, a
+        text or a bool is shown as sent, unjudged, and a list or an object is
+        never its value: the sensor then shows none until its next value, so
+        send such a value under a name of its own. ``at`` (Unix seconds) and
+        ``quality`` (``observed``, ``derived``, ``predicted``,
+        ``interpolated``, ``invalid``) apply to each plain number, which then
+        goes as a reading; on a name the twin does not declare it is a channel
+        whose latest value is the number, with the reading's unit, time and
+        quality. What the platform would not store is sent with a
+        ``cyberwave.mqtt.ValueNotStoredWarning``. See
+        ``cyberwave.mqtt.CyberwaveMQTTClient.publish_values``.
+
+        The platform keeps up to 200 metrics messages a second per twin on
+        average, in bursts of up to 1,000, and drops what goes beyond that,
+        so put the twin's values into one call, never one call per value.
+
+        Example:
+            twin.publish({
+                "inlet_temperature": 21.5,
+                "power": {"value": 410, "unit": "W"},
+                "state": "cooling",
+                "tasks": {"value": [{"id": "4711", "label": "pick"}]},
+            })
+        """
+        self._connect_to_mqtt_if_not_connected()
+        return self.client.mqtt.publish_values(
+            self.uuid, values, at=at, quality=quality
+        )
+
+    def publish_metrics(
+        self,
+        metrics: Dict[str, Any],
+        *,
+        at: Optional[float] = None,
+        quality: Optional[str] = None,
+    ) -> bool:
+        """Alias of :meth:`publish`, kept for existing callers.
+
+        Example:
+            twin.publish_metrics({"battery": 87, "tasks": {"value": []}})
+        """
+        return self.publish(metrics, at=at, quality=quality)
+
+    def publish_forecast(
+        self,
+        sensor: str,
+        values: Any,
+        *,
+        step_s: Any,
+        quantiles: Optional[Any] = None,
+        start_s: Any = None,
+        model: Optional[Any] = None,
+        at: Optional[Any] = None,
+        unit: Optional[str] = None,
+    ) -> bool:
+        """Send one forecast run of a sensor of this twin.
+
+        The run is one reading on the channel ``<sensor>.forecast``, stamped
+        with its issue time ``at`` (default: now), with ``quality:
+        "predicted"`` and the ``model``; its value is the whole run. It goes
+        through :meth:`publish`, so ``cw.affect(...)`` decides its mode. The
+        channel is not the sensor: the platform never judges it against the
+        sensor's range. Cyberwave draws the newest run as a dashed continuation
+        of the sensor's chart, with a band between the outer quantiles. See
+        :func:`cyberwave.forecast.forecast_reading` for the arguments and the
+        format; to send runs of several sensors in one message, put their
+        ``forecast_reading(...)`` under their channels in one :meth:`publish`.
+
+        Example:
+            twin.publish_forecast(
+                "inlet_temperature",
+                [[26.1, 26.4, 26.8], [26.0, 26.5, 27.1]],   # one row per step
+                step_s=20,
+                quantiles=[0.05, 0.5, 0.95],
+                model={"name": "thermal-gru", "version": "3"},
+            )
+
+        Raises:
+            ValueError: ``sensor`` is empty or already ends with
+                ``.forecast``, or the run is not valid (``forecast_reading``).
+        """
+        from ..forecast import forecast_channel, forecast_reading
+
+        channel = forecast_channel(sensor)
+        reading = forecast_reading(
+            values,
+            step_s=step_s,
+            quantiles=quantiles,
+            start_s=start_s,
+            model=model,
+            at=at,
+            unit=unit,
+        )
+        return self.publish({channel: reading})
+
+    def publish_reading(
+        self,
+        slot: str,
+        value: float,
+        *,
+        unit: Optional[str] = None,
+        at: Optional[float] = None,
+        quality: Optional[str] = None,
+        model: Optional[Any] = None,
+        uncertainty: Optional[float] = None,
+    ) -> bool:
+        """Send one reading to a sensor of this twin, in the ``readings`` bag.
+
+        Equivalent to ``twin.publish({slot: {"value": value, ...}})`` for a
+        declared sensor; :meth:`publish` is the one call to use. ``value`` is a
+        number: a text or a JSON value goes to a channel with :meth:`publish`.
+
+        Example:
+            twin.publish_reading("value", 21.5)
+            twin.publish_reading("total_power", 41250.0, unit="W", quality="derived")
+        """
+        reading: Dict[str, Any] = {"value": value}
+        for key, item in (
+            ("unit", unit),
+            ("at", at),
+            ("quality", quality),
+            ("model", model),
+            ("uncertainty", uncertainty),
+        ):
+            if item is not None:
+                reading[key] = item
+        return self.publish_readings({slot: reading})
+
+    def publish_readings(
+        self, readings: Dict[str, Any], *, timestamp: Optional[float] = None
+    ) -> bool:
+        """Send readings to several sensors of this twin, in the ``readings`` bag.
+
+        The explicit wire form ``metrics.readings``. For declared sensors it is
+        equivalent to :meth:`publish`, which is the one call to use; each
+        reading is a number. See
+        ``cyberwave.mqtt.CyberwaveMQTTClient.publish_readings``.
+
+        Example:
+            twin.publish_readings({"temperature": 21.5, "humidity": 40})
+        """
+        self._connect_to_mqtt_if_not_connected()
+        return self.client.mqtt.publish_readings(
+            self.uuid, readings, timestamp=timestamp
+        )
+
+    def metrics_history(
+        self,
+        names: Any,
+        start: Union[str, datetime],
+        end: Union[str, datetime],
+        *,
+        mode: Optional[str] = None,
+        include_previous: bool = False,
+        page_size: int = 1000,
+    ) -> Iterator[Dict[str, Any]]:
+        """This twin's stored values of ``names`` between ``start`` and ``end``.
+
+        An iterator of ``{"name", "value", "unit", "quality", "at", "kind"}``,
+        oldest first, that reads page after page;
+        ``include_previous`` first yields each name's last value before
+        ``start``. See ``cw.twins.metrics_history``.
+
+        Example:
+            for value in twin.metrics_history(
+                "tasks", "2026-11-03T00:00:00Z", "2026-11-04T00:00:00Z",
+                include_previous=True,
+            ):
+                print(value["at"], len(value["value"]), "tasks running")
+        """
+        return self.client.twins.metrics_history(
+            self.uuid,
+            names,
+            start,
+            end,
+            mode=mode,
+            include_previous=include_previous,
+            page_size=page_size,
+        )
+
+    def list_sensors(self) -> List[Dict[str, Any]]:
+        """This twin's sensors, each with ``origin`` ``"asset"`` or ``"twin"``."""
+        return self.client.twins.list_sensors(self.uuid)
+
+    def add_sensor(self, name: str, sensor_type: str, **kwargs: Any) -> Dict[str, Any]:
+        """Add a sensor to this twin (no body, on one of its links).
+
+        Keyword arguments as ``cw.twins.add_sensor``: ``parent_link``,
+        ``position``, ``orientation``, ``unit``, ``operating_range``,
+        ``update_rate``, ``parameters``.
+
+        Example:
+            twin.add_sensor("body_temperature", "temperature",
+                            parent_link="base", unit="°C",
+                            operating_range=(0, 60))
+            twin.publish({"body_temperature": 41.2})
+        """
+        return self.client.twins.add_sensor(self.uuid, name, sensor_type, **kwargs)
+
+    def update_sensor(self, name: str, patch: Dict[str, Any]) -> Dict[str, Any]:
+        """Merge-patch one of this twin's sensors (``None`` removes a key)."""
+        return self.client.twins.update_sensor(self.uuid, name, patch)
+
+    def set_sensor_unit(self, name: str, unit: Optional[str]) -> Dict[str, Any]:
+        """Set the unit of a sensor's readings, e.g. ``"°C"`` (``None`` removes it)."""
+        return self.client.twins.set_sensor_unit(self.uuid, name, unit)
+
+    def remove_sensor(self, name: str) -> None:
+        """Remove a sensor added on this twin, with its binding, range and last
+        reading."""
+        self.client.twins.remove_sensor(self.uuid, name)
 
     def get_calibration(
         self, robot_type: Optional[str] = None

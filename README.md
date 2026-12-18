@@ -104,6 +104,12 @@ The same script targets real hardware by switching `cw.affect("live")`, no other
 - **Aerial twins** — `takeoff()`, `land()`, and `hover()` record the flight state Cyberwave gates on, so a second `takeoff()` on an airborne aircraft is refused rather than sent. If you fly a drone without those helpers, record the intent with `twin.set_hovering_status(hovering=True, hovering_altitude=2.0)` (or `client.twins.set_flight_request(twin_uuid, hovering=True)`) — not with `twins.update(metadata=...)`, which overwrites the state the aircraft itself reports. See the [Drone commands](https://docs.cyberwave.com/feature-reference/drone-commands) docs.
 - **GPS positioning** — a twin with a GNSS receiver can be placed in a georeferenced environment from its own fixes. Publish them with `client.mqtt.update_twin_gps(...)` (or `publish_gps()` from an edge node) and read them with `twin.gps.get_fix()`. Live only: `get_fix()` raises in simulation, because no simulation backend produces GPS. Set the environment's geo reference first — see the [Geo reference](https://docs.cyberwave.com/feature-reference/environment-editor/geo-reference) docs.
 - **Drivers** — subclass `BaseDriver` (or ship `cw-driver.yml`) so the dashboard **Keyboard (Driver)** controller lists this twin's commands. Discrete commands fire once; mark locomotion `continuous` if a held key should repeat. See the [Keyboard (Driver)](https://docs.cyberwave.com/feature-reference/environment-editor/teleoperation#keyboard-driver) docs.
+
+Drone driver authors can compose the opt-in `DroneMixin` with `BaseDriver` and
+existing sensor mixins. It reuses the command registry, command outcomes and
+telemetry topics without importing a vendor SDK. See the [drone interface guide](DRONE_MIXIN.md)
+for required device hooks, declared units, native control leases and lifecycle
+rules. The [offline example](examples/drone_mixin.py) only prints a manifest.
 - **Calibration** — when a camera is mounted on an arm, `cyberwave.calibration` measures where it actually sits instead of you entering the offset by eye. See the [hand-eye calibration guide](https://docs.cyberwave.com/feature-reference/hand-eye-calibration).
 
 ## Demos
@@ -436,27 +442,233 @@ payload builder and topic rules for drivers that do not use `BaseDriver`.
 
 ## Structured metrics
 
-A metric channel is a timeseries of one float, int, bool or short string (at most
-256 characters). Publish one sample
-per call, on its own topic (`cyberwave/twin/<uuid>/metrics/arm/gripper/force_n`):
+A metric channel is a timeseries of values. On its own topic
+(`cyberwave/twin/<uuid>/metrics/arm/gripper/force_n`) a sample is one float, int,
+bool or short string (at most 256 characters), one per call:
 
 ```python
 client.mqtt.publish_metric(twin_uuid, "arm.gripper.force_n", 12.5)
 client.mqtt.publish_metric(twin_uuid, "arm.gripper.closed", True)
 ```
 
-or several at once in the `metrics` bag, which is also merged into the twin's
-metadata and fires `metrics` workflow triggers:
+or several at once in the `metrics` bag with `twin.publish(...)` (next section),
+which also fires `metrics` workflow triggers.
+
+On its own topic, anything but a finite float (below 2**63 in magnitude), a
+64-bit int, a bool or a string of at most 256 characters raises before it is
+sent; numpy scalars are converted. A longer text or a JSON value goes to the
+same channel in the bag (next section).
+Every sample is stored as a row, at the rate you publish it, in the cloud and on
+self-hosted (Enterprise) deployments alike. A sample on its own topic fires no
+workflow.
+
+## Publishing values: sensors and channels
+
+A **channel** is a named stream of values on a twin. A **sensor** is a channel
+the twin declares, with a type, a unit, a range and a position. Both are sent
+with one call, `twin.publish`, in one message:
 
 ```python
-client.mqtt.publish_metrics(twin_uuid, {"cycle_count": 3, "motor_on": True})
+cw.affect("live")                                   # the device's values
+twin.publish({"inlet_temperature": 21.5, "fan_speed": 1200, "state": "cooling",
+              "power": {"value": 410, "unit": "W"}})
+
+cw.affect("simulation")                             # values for a running simulation
+twin.publish({"inlet_temperature": 24.0})
 ```
 
-Anything but a finite float (below 2**63 in magnitude), a 64-bit int or a bool
-raises before it is sent; numpy scalars are converted. The latest value of each
-channel is under `channels` in `GET /twins/<uuid>/metrics/latest`. Every sample
-is stored as a row, at the rate you publish it, in the cloud and on self-hosted
-(Enterprise) deployments alike. A channel sample fires no workflow.
+The platform keeps up to 200 metrics messages a second per twin on average, in
+bursts of up to 1,000, and drops what goes beyond that, so put a twin's values
+into one call, never one call per value.
+
+The platform sorts the message. A name that is a declared scalar sensor of the
+twin is a reading of that sensor: it is checked against the sensor's range,
+dropped while the sensor is switched off, and takes the sensor's unit unless it
+carries its own. Any other name is a channel. A value is a number, a bool, a
+text, an object or a list, or a reading
+`{"value", "unit"?, "at"?, "quality"?}`. `at` (Unix seconds) and `quality`
+given to `publish` apply to every plain number, which then goes as a reading
+(`twin.publish({"total_power": 41250.0}, quality="derived")`);
+on a channel its latest value is the number, with the reading's unit, time and
+quality. `cw.mqtt.publish_values(twin_uuid, values)` is the same call by twin
+UUID.
+
+A channel can carry a state, such as the tasks a machine is running: a reading's
+value is kept whole, whatever its JSON type: a number or a bool as it is, a
+text, a list or an object up to 16 KB of JSON. A plain text is stored up to 256
+characters, and a plain object or list is split into one channel per leaf
+(`power.percent`, `motor_temps.0`), so send a whole value as a reading. Under a
+sensor's name a number is its reading, a text or a bool is shown as sent,
+unjudged, and a list or an object is never its value: the sensor then shows none
+until its next value, so send such a value under a name of its own.
+
+What the platform could never store raises before it is sent: a reading's
+text, list or object over 16 KB of JSON or holding a NUL or a lone surrogate,
+a lone surrogate in any other text (the platform drops the whole message that
+holds one), a plain number or a reading's number that is not finite or does not
+fit in 64 bits, a name that is empty, over 120 characters,
+`source_type`, `cyberwave` or under `cyberwave.` (the platform's own channels,
+such as the sensor switches), and under the `readings` key anything but sensor
+ids with a number, a text or a bool (a list or an object). What the platform leaves out but workflows still get is
+sent, with a `cyberwave.mqtt.ValueNotStoredWarning` once per name: a plain text
+over 256 characters (send it as a reading), a leaf of a plain object or list
+it cannot store (a text over 256 characters, a path over 120), and a plain text
+or leaf holding a NUL, which is stored with U+FFFD in place of each NUL.
+
+```python
+twin.publish({"tasks": {"value": [{"id": "4711", "label": "pick"}]},
+              "health.cpu": "CRITICAL"})
+```
+
+`twin.publish_metrics` and `cw.mqtt.publish_metrics` are aliases of `publish`.
+`twin.publish_readings` and `twin.publish_reading` still send the explicit
+`readings` form; for a declared sensor they do the same as `publish`, and a
+`readings` entry wins over a plain key of the same name.
+
+The latest value of every sensor and channel is kept in one place. Read a room
+in one call, or one twin:
+
+```python
+room = cw.environments.latest_metrics(env_uuid, mode="live", kind="sensor")
+room["twins"][twin_uuid]["inlet_temperature"]
+# {"value": 21.5, "unit": "°C", "quality": "observed", "at": "...",
+#  "out_of_range": False, "kind": "sensor"}
+
+cw.twins.latest_metrics(twin_uuid)["values"]          # {name: same entry}
+```
+
+`cw.environments.latest_metrics` also takes `twins=[...]` and `names=[...]`, of
+any length: long lists go out in several requests. `at` is ISO-8601 UTC text.
+Sensors switched off are left out. `cw.twins.latest_metrics` still returns
+`metrics` (the platform keys) and `channels` (each channel's bare value) next
+to `values`.
+
+Both reads take `at=` (a `datetime` or ISO text) for the values as they were
+then, and `cw.twins.metrics_history` reads the stored values of some names
+between two times, oldest first, page after page:
+
+```python
+room_then = cw.environments.latest_metrics(
+    env_uuid, mode="live", names=["tasks"], at="2026-11-03T14:00:00Z"
+)
+
+for value in cw.twins.metrics_history(
+    twin_uuid, ["tasks"], "2026-11-01T00:00:00Z", "2026-11-04T00:00:00Z",
+    mode="live",
+    include_previous=True,  # first, each name's last value before the start
+):
+    print(value["at"], value["value"])
+```
+
+The latest values are read in Live unless `mode` says otherwise, while
+`metrics_history` reads the client's mode (`cw.affect(...)`): pass `mode` to
+both when they must agree.
+
+In Live and in Simulation a sensor shows whatever is published to it;
+`cw.affect` decides which of the two the values land in (in Simulation they
+count only while a simulation runs). A sensor's binding
+(`twin.metadata.data_sources[slot]`, `cw.twins.bind_sensor(...)`,
+`cw.environments.auto_bind(...)`) says which column of a time-series dataset is
+that sensor: Replay mode shows the recorded data on the twin, and
+`cw.environments.sensor_sources(env)` lists the bindings. It does not change
+where Live and Simulation values come from. To feed a dataset's rows into Live
+or Simulation, publish them from a script; `examples/timeseries_replay/player.py`
+does that for every bound sensor of the chosen twins, with
+`--affect live|simulation`. The `use_recorded` argument of `bind_sensor` and
+`auto_bind` is deprecated and ignored, and `cw.replay_feeds` raises an error
+that says so: the platform no longer plays a dataset into the twins. The
+bindings that `data_sources`, `bind_sensor` and `unbind_sensor` return still
+carry `"use_recorded": False` in each entry, deprecated and read-only, so code
+that reads it keeps working; it is never written, and it goes in a later
+release.
+
+## Publishing forecasts
+
+A model's forecast of a sensor goes next to the sensor, on the channel
+`<sensor>.forecast` (`FORECAST_SUFFIX`), for example `inlet_temperature.forecast`.
+One forecast run is one reading of that channel: stamped (`at`) with the time
+the run was made, never a future time, with `quality: "predicted"` and the
+model, and its value the whole run as one JSON object, kept whole up to 16 KB:
+
+```python
+from cyberwave.forecast import FORECAST_SUFFIX, forecast_reading
+
+twin.publish_forecast(
+    "inlet_temperature",
+    [[26.1, 26.4, 26.8], [26.0, 26.5, 27.1], [25.9, 26.6, 27.5]],  # one row per step
+    step_s=20,
+    quantiles=[0.05, 0.5, 0.95],
+    model={"name": "thermal-wm", "version": "3"},
+)
+# sends {"inlet_temperature.forecast": {
+#     "value": {"step_s": 20, "quantiles": [0.05, 0.5, 0.95], "values": [[26.1, 26.4, 26.8], ...]},
+#     "quality": "predicted", "model": {"name": "thermal-wm", "version": "3"}}}
+
+# Runs of several sensors of one twin in one message:
+twin.publish({
+    f"inlet_temperature{FORECAST_SUFFIX}": forecast_reading(inlet_rows, step_s=20, quantiles=levels, at=issued),
+    f"total_power{FORECAST_SUFFIX}": forecast_reading([410.0, 415.0, 420.0], step_s=20, at=issued),
+})
+```
+
+The run format (version 1): `step_s` > 0, and step k (from 1) is at
+`at + start_s + (k - 1) * step_s`, where `start_s` is optional, at least 0, and
+defaults to `step_s`. `quantiles` is optional: levels strictly increasing in
+(0, 1); with it, each row of `values` holds one number per level, without it
+`values` is a flat list of point forecasts. An optional `unit` may be added. The
+median is the 0.5 quantile, else the median of the levels given, or the point
+value; the band runs from the lowest to the highest level.
+
+`forecast_reading(values, *, step_s, quantiles=None, start_s=None, model=None,
+at=None, unit=None)` returns the reading dict, without the keys left as None,
+and raises `ValueError` before anything is sent when a number is not finite, a
+row does not hold one number per level, the levels are not strictly increasing
+in (0, 1), `step_s` is not above 0, `model` is not `{"name", "version"?}` (or a
+name), `at` is not Unix seconds or a `datetime` (naive is UTC), or the run is
+over 16 KB of JSON. It takes numpy arrays and numbers. `twin.publish_forecast`
+takes the same keywords and publishes through `twin.publish`.
+
+Each run is its own value at its own issue time: the latest values give the
+newest run, `latest_metrics(..., at=...)` the run in force then, and
+`metrics_history` every run. `X.forecast` is a channel, not the sensor `X`:
+it is never judged against `X`'s range. The app draws the newest run (in
+Replay, the run in force at the playhead) as a dashed continuation of `X`'s
+chart, with a band between the outer quantiles.
+
+## Detect anomalies from a script
+
+The platform flags a reading outside its sensor's operating range. A detector
+is a script that reads a window of a twin's readings, scores it and publishes
+the score as a sensor of its own with a range, so a high score is flagged like
+any other out-of-range sensor:
+
+```python
+import time
+
+twin = cw.twin(twin_id=twin_uuid)
+# Once: declare the score as a sensor of the twin; the range is the threshold.
+twin.add_sensor("anomaly_score", "generic", operating_range=(None, 0.5))
+
+newest = None
+while True:
+    # The last 10 readings of these slots, oldest first, as the platform reads
+    # them (sensors switched off are left out; the mode is cw.affect's).
+    window = cw.twins.metrics_window(
+        twin.uuid, ["inlet_temperature", "fan_speed", "total_power"], window_readings=10
+    )
+    if window["newest_at"] != newest:                      # new readings since last time
+        newest = window["newest_at"]
+        score = model.score(window["series"])              # your model: {slot: [values]}
+        twin.publish({"anomaly_score": score}, quality="derived")
+    time.sleep(5)
+```
+
+`metrics_window` returns `{"series": {slot: [oldest, ..., newest]}, "timestamps",
+"units", "newest_at", ...}`; `window_duration` or `max_age_seconds` bound the
+window in time instead. Inside a workflow node, `read="since_last_run"` with
+the node's `node_uuid` returns only the readings since the previous run.
+`quality: "derived"` keeps the score apart from measured values in the panels;
+`twin.add_sensor` is needed once, `cw.twins.update_sensor` changes the range.
 
 ## H.264 over RTP ingest
 
@@ -516,6 +728,33 @@ failed or skipped with its reason. A new capability gets a section with the
 [Stress-testing your driver](https://docs.cyberwave.com/feature-reference/edge/drivers/stress-testing-your-driver).
 
 ## Compatibility notes for the next release
+
+**Removed: the built-in anomaly detection** (the twin's Anomaly detection setting
+and the orange state). Publish `anomaly_score` as a declared sensor with an
+operating range instead, with quality `derived`: the twin turns red above the
+range and the "When out of range" action applies (see "Detect anomalies from a
+script" above). Stored anomaly settings (`twin.metadata.anomaly_detection`) are
+ignored.
+
+**`use_recorded` is deprecated.** `bind_sensor(..., use_recorded=...)` and
+`auto_bind(..., use_recorded=...)` ignore it with a `DeprecationWarning`, and
+every binding entry that `data_sources`, `bind_sensor` and `unbind_sensor`
+return carries `"use_recorded": False`, read-only, so code written for 0.7.5
+keeps working. Both go in a later release.
+
+**`twin.publish` (`publish_values`) checks the `readings` key and keeps a
+reading's type.** The key `readings`, the explicit readings form, is now checked
+as `publish_readings` checks it: an object of sensor id to a number, a text or
+a bool, plain or as a reading. Numbers go as floats; a text or a bool goes as it
+is, as before (a text is now kept whole up to 16 KB). It used to go out
+unchecked, so a list or a plain object under it, a bad sensor id or a NaN now
+raises. Elsewhere
+in the bag a reading's number or bool now goes as it is: `{"value": 3}` stays
+the int 3 and `{"value": True}` a bool, which under a sensor's name is shown
+unjudged instead of being read as 1.0. A plain number given `at` or `quality`
+keeps its type the same way. Values the platform does not store, such as a plain
+text over 256 characters, are still sent, now with a
+`cyberwave.mqtt.ValueNotStoredWarning`.
 
 **The SDK now connects to the MQTT broker with protocol v5 by default** (it was
 3.1.1). Cyberwave's own brokers support v5, and it is what the platform's other
@@ -583,3 +822,5 @@ replace the definition. `instantiate_kit(uuid, environment_uuid)` atomically
 creates and returns all docked twins; edits do not affect existing deployments.
 When updating, omit `description` or `visibility` to preserve its current value.
 See [Asset kits](https://docs.cyberwave.com/feature-reference/catalog/asset-kits).
+
+Flight plans: [client facade and driver mixin](FLIGHT_PLANS.md), with offline examples and explicit upload/ACK semantics.

@@ -57,7 +57,7 @@ from ._version import get_version
 __version__ = get_version()
 
 # ---- Eagerly loaded compact API & image module ------------------------------
-# ``twin`` and ``image`` collide with submodule filenames (twin.py, image.py).
+# ``twin`` and ``image`` collide with submodule names (twin/, image.py).
 # Python's import machinery sets package attributes when submodules are loaded,
 # overwriting any lazy wrapper we might install.  Eagerly importing these
 # ensures the compact-API *function* (not the module) is the canonical binding.
@@ -188,6 +188,11 @@ _LAZY_IMPORTS: dict[str, tuple[str, str]] = {
     "TwinManager": (".resources", "TwinManager"),
     "ReplayFeedManager": (".resources", "ReplayFeedManager"),
     "AssetKitManager": (".resources", "AssetKitManager"),
+    # Simulation clock (sim.clock); cyberwave.managers loads the REST layer
+    "SimulationClockUnavailableError": (
+        ".managers.simulation_clock",
+        "SimulationClockUnavailableError",
+    ),
     # Workflow management (also pulls in REST layer)
     "Workflow": (".workflows", "Workflow"),
     "WorkflowRun": (".workflows", "WorkflowRun"),
@@ -371,6 +376,7 @@ __all__ = [
     "CyberwaveTimeoutError",
     "CyberwaveValidationError",
     "SimulationBackendError",
+    "SimulationClockUnavailableError",
     "DepthTransportNotMQTTError",
     "MQTTCredentialsRejectedError",
     "RecordingPayloadTooLargeError",

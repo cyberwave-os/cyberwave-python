@@ -18,7 +18,7 @@
       "can_grip": true,
       "manipulator_count": 1,
       "payload_capacity_kg": 0.4,
-      "reach_m": null,
+      "reach_m": 0.416,
       "power_source": "tethered",
       "power_capacity_wh": -1,
       "navigation_autonomy_level": "none",
@@ -289,8 +289,8 @@
           "offset": {
             "position": {
               "x": -0.14,
-              "y": 0.18,
-              "z": 0.09
+              "y": -0.18,
+              "z": 0.1
             },
             "rotation": {
               "w": 0.0,
@@ -316,7 +316,7 @@
           "offset": {
             "position": {
               "x": 0.14,
-              "y": -0.17,
+              "y": 0.17,
               "z": 0.037
             },
             "rotation": {
@@ -343,8 +343,8 @@
           "offset": {
             "position": {
               "x": -0.14,
-              "y": -0.18,
-              "z": 0.09
+              "y": 0.18,
+              "z": 0.1
             },
             "rotation": {
               "w": 0.0,
@@ -370,7 +370,7 @@
           "offset": {
             "position": {
               "x": 0.14,
-              "y": 0.17,
+              "y": -0.17,
               "z": 0.037
             },
             "rotation": {
@@ -826,6 +826,11 @@
     "capabilities": {
       "has_joints": true,
       "can_actuate": true,
+      "wheel_joints": [
+        "wheel1",
+        "wheel2",
+        "wheel3"
+      ],
       "can_locomote": true,
       "can_fly": false,
       "has_legs": false,
@@ -834,7 +839,33 @@
       "locomotion_config": {
         "dof": 0,
         "max_linear_velocity": 0.0,
-        "max_angular_velocity": 0.0
+        "max_angular_velocity": 0.0,
+        "drive": {
+          "type": "holonomic",
+          "wheels": [
+            {
+              "x_m": -0.3736,
+              "y_m": -0.035,
+              "joint": "wheel1",
+              "radius_m": 0.0802,
+              "rolling_direction_rad": 1.5708
+            },
+            {
+              "x_m": 0.1765,
+              "y_m": 0.2826,
+              "joint": "wheel2",
+              "radius_m": 0.0802,
+              "rolling_direction_rad": -0.5236
+            },
+            {
+              "x_m": 0.1765,
+              "y_m": -0.3526,
+              "joint": "wheel3",
+              "radius_m": 0.0802,
+              "rolling_direction_rad": -2.618
+            }
+          ]
+        }
       },
       "can_grip": true,
       "manipulator_count": 2,
@@ -862,6 +893,11 @@
       "has_legs": false,
       "has_wheels": false,
       "locomotion_mode": "aerial",
+      "locomotion_config": {
+        "dof": 0,
+        "max_linear_velocity": 0.0,
+        "max_angular_velocity": 0.0
+      },
       "can_grip": false,
       "manipulator_count": 0,
       "payload_capacity_kg": 0.015,
@@ -952,7 +988,8 @@
             "update_rate": 30.0,
             "vfov_rad": 1.0122909661567112,
             "min_depth": 0.4,
-            "max_depth": 20.0
+            "max_depth": 20.0,
+            "color_mode": "grayscale"
           }
         }
       ]
@@ -1949,10 +1986,10 @@
               "z": 0.095
             },
             "rotation": {
-              "w": 0.5792279653404693,
-              "x": 0.45451947872117227,
-              "y": -0.40557978696117586,
-              "z": -0.5416752200711245
+              "w": 0.5792279653404694,
+              "x": 0.4545194787211724,
+              "y": -0.40557978696117597,
+              "z": -0.5416752200711246
             }
           },
           "parameters": {
@@ -2582,6 +2619,11 @@
       "has_legs": false,
       "has_wheels": false,
       "locomotion_mode": "aerial",
+      "locomotion_config": {
+        "dof": 0,
+        "max_linear_velocity": 0.0,
+        "max_angular_velocity": 0.0
+      },
       "can_grip": false,
       "manipulator_count": 0,
       "payload_capacity_kg": 0,
@@ -2941,6 +2983,11 @@
     "capabilities": {
       "has_joints": true,
       "can_actuate": false,
+      "wheel_joints": [
+        "back_wheel",
+        "left_wheel",
+        "right_wheel"
+      ],
       "can_locomote": true,
       "can_fly": false,
       "has_legs": false,
@@ -2949,7 +2996,33 @@
       "locomotion_config": {
         "dof": 0,
         "max_linear_velocity": 0.0,
-        "max_angular_velocity": 0.0
+        "max_angular_velocity": 0.0,
+        "drive": {
+          "type": "holonomic",
+          "wheels": [
+            {
+              "x_m": -0.1,
+              "y_m": 0.0,
+              "joint": "left_wheel",
+              "radius_m": 0.0508,
+              "rolling_direction_rad": 2.618
+            },
+            {
+              "x_m": -0.52,
+              "y_m": -0.25,
+              "joint": "back_wheel",
+              "radius_m": 0.0508,
+              "rolling_direction_rad": -1.5708
+            },
+            {
+              "x_m": -0.1,
+              "y_m": -0.48,
+              "joint": "right_wheel",
+              "radius_m": 0.0508,
+              "rolling_direction_rad": 0.5236
+            }
+          ]
+        }
       },
       "can_grip": true,
       "manipulator_count": 2,
@@ -2972,6 +3045,11 @@
     "capabilities": {
       "has_joints": true,
       "can_actuate": false,
+      "wheel_joints": [
+        "back_wheel",
+        "left_wheel",
+        "right_wheel"
+      ],
       "can_locomote": true,
       "can_fly": false,
       "has_legs": false,
@@ -2980,7 +3058,33 @@
       "locomotion_config": {
         "dof": 0,
         "max_linear_velocity": 0.0,
-        "max_angular_velocity": 0.0
+        "max_angular_velocity": 0.0,
+        "drive": {
+          "type": "holonomic",
+          "wheels": [
+            {
+              "x_m": -0.1,
+              "y_m": 0.0,
+              "joint": "left_wheel",
+              "radius_m": 0.0508,
+              "rolling_direction_rad": 2.618
+            },
+            {
+              "x_m": -0.52,
+              "y_m": -0.25,
+              "joint": "back_wheel",
+              "radius_m": 0.0508,
+              "rolling_direction_rad": -1.5708
+            },
+            {
+              "x_m": -0.1,
+              "y_m": -0.48,
+              "joint": "right_wheel",
+              "radius_m": 0.0508,
+              "rolling_direction_rad": 0.5236
+            }
+          ]
+        }
       },
       "can_grip": false,
       "manipulator_count": 0,
@@ -3002,12 +3106,30 @@
     "name": "TurtleBot3 Waffle",
     "capabilities": {
       "has_joints": false,
-      "can_actuate": false,
+      "can_actuate": true,
+      "wheel_joints": [
+        "__namespace_wheel_left_joint",
+        "__namespace_wheel_right_joint"
+      ],
       "can_locomote": true,
       "can_fly": false,
       "has_legs": false,
       "has_wheels": true,
       "locomotion_mode": "wheeled",
+      "locomotion_config": {
+        "dof": 0,
+        "max_linear_velocity": 0.0,
+        "max_angular_velocity": 0.0,
+        "drive": {
+          "type": "differential",
+          "left_joint": "__namespace_wheel_left_joint",
+          "right_joint": "__namespace_wheel_right_joint",
+          "wheel_radius_m": 0.033,
+          "wheel_separation_m": 0.288,
+          "max_wheel_velocity_rad_s": 7.9,
+          "max_wheel_acceleration_rad_s2": 15.0
+        }
+      },
       "can_grip": false,
       "manipulator_count": 0,
       "payload_capacity_kg": 0,
@@ -3086,11 +3208,29 @@
     "capabilities": {
       "has_joints": true,
       "can_actuate": false,
+      "wheel_joints": [
+        "__namespace_wheel_left_joint",
+        "__namespace_wheel_right_joint"
+      ],
       "can_locomote": true,
       "can_fly": false,
       "has_legs": false,
       "has_wheels": true,
       "locomotion_mode": "wheeled",
+      "locomotion_config": {
+        "dof": 0,
+        "max_linear_velocity": 0.0,
+        "max_angular_velocity": 0.0,
+        "drive": {
+          "type": "differential",
+          "left_joint": "__namespace_wheel_left_joint",
+          "right_joint": "__namespace_wheel_right_joint",
+          "wheel_radius_m": 0.033,
+          "wheel_separation_m": 0.288,
+          "max_wheel_velocity_rad_s": 7.9,
+          "max_wheel_acceleration_rad_s2": 15.0
+        }
+      },
       "can_grip": false,
       "manipulator_count": 0,
       "payload_capacity_kg": 0,
@@ -3189,11 +3329,29 @@
     "capabilities": {
       "has_joints": true,
       "can_actuate": true,
+      "wheel_joints": [
+        "__namespace_wheel_left_joint",
+        "__namespace_wheel_right_joint"
+      ],
       "can_locomote": true,
       "can_fly": false,
       "has_legs": false,
       "has_wheels": true,
       "locomotion_mode": "wheeled",
+      "locomotion_config": {
+        "dof": 0,
+        "max_linear_velocity": 0.0,
+        "max_angular_velocity": 0.0,
+        "drive": {
+          "type": "differential",
+          "left_joint": "__namespace_wheel_left_joint",
+          "right_joint": "__namespace_wheel_right_joint",
+          "wheel_radius_m": 0.033,
+          "wheel_separation_m": 0.16,
+          "max_wheel_velocity_rad_s": 6.67,
+          "max_wheel_acceleration_rad_s2": 15.0
+        }
+      },
       "can_grip": false,
       "manipulator_count": 0,
       "payload_capacity_kg": 0,
@@ -3447,7 +3605,8 @@
             "update_rate": 30.0,
             "vfov_rad": 1.0122909661567112,
             "min_depth": 0.2,
-            "max_depth": 10.0
+            "max_depth": 10.0,
+            "color_mode": "grayscale"
           }
         },
         {
@@ -3464,10 +3623,10 @@
               "z": 0.0
             },
             "rotation": {
-              "w": 0.7071,
+              "w": 0.7071067811865476,
               "x": 0.0,
               "y": 0.0,
-              "z": -0.7071
+              "z": -0.7071067811865476
             }
           },
           "parameters": {
@@ -3476,7 +3635,8 @@
             "update_rate": 30.0,
             "vfov_rad": 1.0122909661567112,
             "min_depth": 0.2,
-            "max_depth": 10.0
+            "max_depth": 10.0,
+            "color_mode": "grayscale"
           }
         },
         {
@@ -3489,12 +3649,12 @@
           "offset": {
             "position": {
               "x": 0.0,
-              "y": 0.0,
+              "y": 0.005,
               "z": 0.0
             },
             "rotation": {
-              "w": 0.7071,
-              "x": 0.7071,
+              "w": 0.7071067811865476,
+              "x": 0.7071067811865476,
               "y": 0.0,
               "z": 0.0
             }
@@ -3505,7 +3665,8 @@
             "update_rate": 30.0,
             "vfov_rad": 1.0122909661567112,
             "min_depth": 0.2,
-            "max_depth": 10.0
+            "max_depth": 10.0,
+            "color_mode": "grayscale"
           }
         },
         {
@@ -3522,10 +3683,10 @@
               "z": 0.0
             },
             "rotation": {
-              "w": 0.00967,
-              "x": 0.00447,
-              "y": 0.6919,
-              "z": 0.7219
+              "w": 0.009670102939760708,
+              "x": 0.004470047584356812,
+              "y": 0.6919073654622994,
+              "z": 0.7219076848203988
             }
           },
           "parameters": {
@@ -3534,7 +3695,8 @@
             "update_rate": 30.0,
             "vfov_rad": 1.0122909661567112,
             "min_depth": 0.2,
-            "max_depth": 10.0
+            "max_depth": 10.0,
+            "color_mode": "grayscale"
           }
         },
         {
@@ -3551,10 +3713,10 @@
               "z": -0.004
             },
             "rotation": {
-              "w": 0.6068,
-              "x": 0.4063,
-              "y": 0.3631,
-              "z": 0.5786
+              "w": 0.6068286733322384,
+              "x": 0.4063191990357424,
+              "y": 0.3631171576910609,
+              "z": 0.5786273407877935
             }
           },
           "parameters": {
@@ -3563,7 +3725,8 @@
             "update_rate": 30.0,
             "vfov_rad": 1.0122909661567112,
             "min_depth": 0.2,
-            "max_depth": 10.0
+            "max_depth": 10.0,
+            "color_mode": "grayscale"
           }
         }
       ]
@@ -3617,29 +3780,6 @@
           }
         },
         {
-          "id": "FR_foot_contact",
-          "name": "FR_foot_contact",
-          "type": "contact",
-          "model": null,
-          "parent_link": "FR_foot",
-          "offset": {
-            "position": {
-              "x": 0.0,
-              "y": 0.0,
-              "z": 0.0
-            },
-            "rotation": {
-              "w": 1.0,
-              "x": 0.0,
-              "y": 0.0,
-              "z": 0.0
-            }
-          },
-          "parameters": {
-            "update_rate": 100.0
-          }
-        },
-        {
           "id": "FL_foot_contact",
           "name": "FL_foot_contact",
           "type": "contact",
@@ -3663,11 +3803,11 @@
           }
         },
         {
-          "id": "RR_foot_contact",
-          "name": "RR_foot_contact",
+          "id": "FR_foot_contact",
+          "name": "FR_foot_contact",
           "type": "contact",
           "model": null,
-          "parent_link": "RR_foot",
+          "parent_link": "FR_foot",
           "offset": {
             "position": {
               "x": 0.0,
@@ -3707,6 +3847,29 @@
           "parameters": {
             "update_rate": 100.0
           }
+        },
+        {
+          "id": "RR_foot_contact",
+          "name": "RR_foot_contact",
+          "type": "contact",
+          "model": null,
+          "parent_link": "RR_foot",
+          "offset": {
+            "position": {
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0
+            },
+            "rotation": {
+              "w": 1.0,
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0
+            }
+          },
+          "parameters": {
+            "update_rate": 100.0
+          }
         }
       ]
     },
@@ -3718,19 +3881,24 @@
     "name": "KUKA IIWA 14",
     "capabilities": {
       "has_joints": true,
-      "can_actuate": false,
-      "can_locomote": true,
+      "can_actuate": true,
+      "can_locomote": false,
       "can_fly": false,
       "has_legs": false,
       "has_wheels": false,
-      "locomotion_mode": "surface",
+      "locomotion_mode": "stationary",
+      "locomotion_config": {
+        "dof": 0,
+        "max_linear_velocity": 0.0,
+        "max_angular_velocity": 0.0
+      },
       "can_grip": true,
       "manipulator_count": 1,
       "payload_capacity_kg": 5,
       "reach_m": null,
       "power_source": "tethered",
       "power_capacity_wh": -1,
-      "navigation_autonomy_level": null,
+      "navigation_autonomy_level": "none",
       "navigation_obstacle_avoidance": false,
       "maximum_frequency_hz": 30,
       "minimum_frequency_hz": 0,
@@ -4153,6 +4321,11 @@
       "has_legs": false,
       "has_wheels": false,
       "locomotion_mode": "stationary",
+      "locomotion_config": {
+        "dof": 0,
+        "max_linear_velocity": 0.0,
+        "max_angular_velocity": 0.0
+      },
       "can_grip": false,
       "manipulator_count": 0,
       "payload_capacity_kg": 0,
@@ -4207,6 +4380,11 @@
       "has_legs": false,
       "has_wheels": false,
       "locomotion_mode": "stationary",
+      "locomotion_config": {
+        "dof": 0,
+        "max_linear_velocity": 0.0,
+        "max_angular_velocity": 0.0
+      },
       "can_grip": false,
       "manipulator_count": 0,
       "payload_capacity_kg": 0,
@@ -4717,7 +4895,7 @@
           "id": "front_camera",
           "name": "front_camera",
           "type": "rgb",
-          "model": null,
+          "model": "Waveshare 5MP 160\u00b0 wide-angle USB camera",
           "fov_degrees": 124.49999999999999,
           "parent_link": "camera_link",
           "offset": {
@@ -4739,6 +4917,205 @@
             "update_rate": 15.0,
             "fovy": 124.5,
             "vfov_rad": 2.17293491873294
+          }
+        },
+        {
+          "id": "audio",
+          "name": "audio",
+          "type": "audio_stereo",
+          "model": "Waveshare UGV Audio Driver Board (SSS1629A5 ADC)",
+          "parent_link": "base_link",
+          "offset": {
+            "position": {
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0
+            },
+            "rotation": {
+              "w": 1.0,
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0
+            }
+          },
+          "parameters": {
+            "update_rate": null,
+            "audio_channels": 2,
+            "audio_sample_rate": 48000,
+            "audio_bit_depth": 16,
+            "audio_device": "default",
+            "enable_audio": true,
+            "enable_recording": false,
+            "auto_recording_audio": false
+          },
+          "extensions": {
+            "cyberwave": {
+              "sources": [
+                "https://www.waveshare.com/product/ugv-beast.htm",
+                "https://files.waveshare.com/upload/2/29/SSS1629A5.PDF"
+              ],
+              "hardware": {
+                "board": "UGV Audio Driver Board",
+                "notes": "Waveshare specifies a dual-track microphone. Capsule model, technology, sensitivity and polar pattern are not published; ADC figures do not describe capsule performance. Mount position is the chassis reference, not a measured capsule location.",
+                "interface": "USB 2.0 full-speed / USB Audio Class 1.1",
+                "controller": "SSS1629A5",
+                "adc_gain_db": {
+                  "max": 39.0,
+                  "min": -7.5,
+                  "step": 1.5
+                },
+                "adc_channels": 2,
+                "manufacturer": "Waveshare",
+                "adc_bit_depth": 16,
+                "capsule_model": null,
+                "polar_pattern": null,
+                "adc_snr_db_typ": 82,
+                "adc_thd_n_db_typ": -77,
+                "capsule_technology": null,
+                "adc_sample_rates_hz": [
+                  8000,
+                  11025,
+                  12000,
+                  16000,
+                  22050,
+                  24000,
+                  32000,
+                  44100,
+                  48000
+                ],
+                "adc_measurement_notes": "Dynamic range: 997 Hz at -60 dBFS; SNR: idle input; THD+N: 997 Hz at -3 dBFS.",
+                "adc_measurement_gain_db": 0,
+                "controller_manufacturer": "Solid State System (3S)",
+                "adc_dynamic_range_db_typ": 83
+              }
+            }
+          }
+        },
+        {
+          "id": "speaker",
+          "name": "speaker",
+          "type": "speaker",
+          "model": "Waveshare UGV Audio Driver Board (APA2068 amplifier)",
+          "parent_link": "base_link",
+          "offset": {
+            "position": {
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0
+            },
+            "rotation": {
+              "w": 1.0,
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0
+            }
+          },
+          "parameters": {
+            "update_rate": null,
+            "audio_channels": 2,
+            "audio_sample_rate": 48000,
+            "audio_bit_depth": 16
+          },
+          "extensions": {
+            "cyberwave": {
+              "sources": [
+                "https://www.waveshare.com/product/ugv-beast.htm",
+                "https://files.waveshare.com/upload/2/29/SSS1629A5.PDF",
+                "https://www.rcscomponents.kiev.ua/datasheets/APA2068.pdf"
+              ],
+              "hardware": {
+                "board": "UGV Audio Driver Board",
+                "notes": "Waveshare specifies a dual-track speaker on the board's speaker header. The drivers' model, impedance and power rating are not published, so the amplifier figures bound what the board can deliver, not what the speakers accept. Mount position is the chassis reference, not a measured driver location.",
+                "amplifier": "APA2068KAI-TRG",
+                "interface": "USB 2.0 full-speed / USB Audio Class 1.1",
+                "aux_output": "3.5 mm AUX jack",
+                "dac_channels": 2,
+                "driver_model": null,
+                "manufacturer": "Waveshare",
+                "dac_bit_depth": 16,
+                "amplifier_mode": "stereo BTL, 5 V",
+                "dac_controller": "SSS1629A5",
+                "dac_snr_db_typ": 86,
+                "dac_thd_n_db_typ": -75,
+                "dac_sample_rates_hz": [
+                  8000,
+                  11025,
+                  12000,
+                  16000,
+                  22050,
+                  24000,
+                  32000,
+                  44100,
+                  48000
+                ],
+                "driver_impedance_ohm": null,
+                "dac_measurement_notes": "Headphone output, A-weighted: SNR idle channel; THD+N 1 kHz at -3 dB into 32 ohm.",
+                "amplifier_manufacturer": "Anpec Electronics",
+                "dac_controller_manufacturer": "Solid State System (3S)",
+                "amplifier_output_w_per_channel": {
+                  "4_ohm_1pct_thd_n": 1.8,
+                  "4_ohm_10pct_thd_n": 2.6,
+                  "8_ohm_10pct_thd_n": 1.6,
+                  "8_ohm_0_5pct_thd_n": 1.3
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "lidar_2d",
+          "name": "lidar_2d",
+          "type": "lidar_2d",
+          "model": "Waveshare D500 360\u00b0 TOF LiDAR",
+          "parent_link": "base_link",
+          "offset": {
+            "position": {
+              "x": 0.0444,
+              "y": 0.0,
+              "z": 0.1
+            },
+            "rotation": {
+              "w": 1.0,
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0
+            }
+          },
+          "parameters": {
+            "update_rate": 10.0,
+            "hfov_rad": 6.283185307179586,
+            "min_range": 0.03
+          }
+        },
+        {
+          "id": "depth_camera",
+          "name": "depth_camera",
+          "type": "depth",
+          "model": "Luxonis OAK-D-Lite",
+          "fov_degrees": 58.00000000000001,
+          "parent_link": "base_link",
+          "offset": {
+            "position": {
+              "x": 0.0699,
+              "y": 0.0,
+              "z": 0.0793
+            },
+            "rotation": {
+              "w": 0.5,
+              "x": 0.5,
+              "y": -0.5,
+              "z": -0.5
+            }
+          },
+          "parameters": {
+            "width": 640,
+            "height": 480,
+            "update_rate": 30.0,
+            "vfov_rad": 1.0122909661567112,
+            "min_depth": 0.35,
+            "max_depth": 12.0,
+            "depth_scale": 0.001,
+            "color_mode": "grayscale"
           }
         }
       ]
@@ -4925,6 +5302,10 @@
     "capabilities": {
       "has_joints": false,
       "can_actuate": true,
+      "wheel_joints": [
+        "left_wheel_joint",
+        "right_wheel_joint"
+      ],
       "can_locomote": true,
       "can_fly": false,
       "has_legs": false,
@@ -5040,11 +5421,27 @@
     "capabilities": {
       "has_joints": false,
       "can_actuate": false,
+      "wheel_joints": [
+        "left_wheel",
+        "right_wheel"
+      ],
       "can_locomote": true,
       "can_fly": false,
       "has_legs": false,
       "has_wheels": true,
       "locomotion_mode": "wheeled",
+      "locomotion_config": {
+        "dof": 0,
+        "max_linear_velocity": 0.0,
+        "max_angular_velocity": 0.0,
+        "drive": {
+          "type": "differential",
+          "left_joint": "left_wheel",
+          "right_joint": "right_wheel",
+          "wheel_radius_m": 0.0605,
+          "wheel_separation_m": 0.34
+        }
+      },
       "can_grip": false,
       "manipulator_count": 0,
       "payload_capacity_kg": 0,
@@ -5365,11 +5762,11 @@
     "capabilities": {
       "has_joints": false,
       "can_actuate": false,
-      "can_locomote": true,
+      "can_locomote": false,
       "can_fly": false,
       "has_legs": false,
       "has_wheels": false,
-      "locomotion_mode": "surface",
+      "locomotion_mode": "stationary",
       "locomotion_config": {
         "dof": 0,
         "max_linear_velocity": 0.0,
@@ -7777,6 +8174,10 @@
     "capabilities": {
       "has_joints": true,
       "can_actuate": true,
+      "wheel_joints": [
+        "left_wheel_joint",
+        "right_wheel_joint"
+      ],
       "can_locomote": true,
       "can_fly": false,
       "has_legs": false,
@@ -7785,7 +8186,14 @@
       "locomotion_config": {
         "dof": 2,
         "max_linear_velocity": 1.5,
-        "max_angular_velocity": 2
+        "max_angular_velocity": 2,
+        "drive": {
+          "type": "differential",
+          "left_joint": "left_wheel_joint",
+          "right_joint": "right_wheel_joint",
+          "wheel_radius_m": 0.0625,
+          "wheel_separation_m": 0.445208
+        }
       },
       "can_grip": false,
       "manipulator_count": 0,
@@ -8320,6 +8728,10 @@
     "capabilities": {
       "has_joints": true,
       "can_actuate": true,
+      "wheel_joints": [
+        "wheel_left_joint",
+        "wheel_right_joint"
+      ],
       "can_locomote": true,
       "can_fly": false,
       "has_legs": false,
@@ -8328,7 +8740,15 @@
       "locomotion_config": {
         "dof": 2,
         "max_linear_velocity": 2,
-        "max_angular_velocity": 2
+        "max_angular_velocity": 2,
+        "drive": {
+          "type": "differential",
+          "left_joint": "wheel_left_joint",
+          "right_joint": "wheel_right_joint",
+          "wheel_radius_m": 0.0985,
+          "wheel_separation_m": 0.4044,
+          "max_wheel_velocity_rad_s": 10.15
+        }
       },
       "can_grip": true,
       "manipulator_count": 1,
@@ -8467,6 +8887,12 @@
     "capabilities": {
       "has_joints": true,
       "can_actuate": true,
+      "wheel_joints": [
+        "summit_xl_back_left_wheel_joint",
+        "summit_xl_back_right_wheel_joint",
+        "summit_xl_front_left_wheel_joint",
+        "summit_xl_front_right_wheel_joint"
+      ],
       "can_locomote": true,
       "can_fly": false,
       "has_legs": false,
@@ -8475,7 +8901,16 @@
       "locomotion_config": {
         "dof": 2,
         "max_linear_velocity": 2,
-        "max_angular_velocity": 2
+        "max_angular_velocity": 2,
+        "drive": {
+          "type": "differential",
+          "left_joint": "summit_xl_front_left_wheel_joint",
+          "right_joint": "summit_xl_front_right_wheel_joint",
+          "wheel_radius_m": 0.11,
+          "wheel_separation_m": 0.47,
+          "max_wheel_velocity_rad_s": 27.0,
+          "max_wheel_acceleration_rad_s2": 9.0
+        }
       },
       "can_grip": false,
       "manipulator_count": 0,
@@ -8498,6 +8933,12 @@
     "capabilities": {
       "has_joints": true,
       "can_actuate": true,
+      "wheel_joints": [
+        "fl_wheel_joint",
+        "fr_wheel_joint",
+        "rl_wheel_joint",
+        "rr_wheel_joint"
+      ],
       "can_locomote": true,
       "can_fly": false,
       "has_legs": false,
@@ -8506,7 +8947,16 @@
       "locomotion_config": {
         "dof": 2,
         "max_linear_velocity": 2,
-        "max_angular_velocity": 2
+        "max_angular_velocity": 2,
+        "drive": {
+          "type": "differential",
+          "left_joint": "fl_wheel_joint",
+          "right_joint": "fr_wheel_joint",
+          "wheel_radius_m": 0.048,
+          "wheel_separation_m": 0.248,
+          "max_wheel_velocity_rad_s": 30.0,
+          "max_wheel_acceleration_rad_s2": 20.0
+        }
       },
       "can_grip": false,
       "manipulator_count": 0,
@@ -8529,6 +8979,10 @@
     "capabilities": {
       "has_joints": true,
       "can_actuate": true,
+      "wheel_joints": [
+        "left_wheel",
+        "right_wheel"
+      ],
       "can_locomote": true,
       "can_fly": false,
       "has_legs": false,
@@ -8537,7 +8991,14 @@
       "locomotion_config": {
         "dof": 2,
         "max_linear_velocity": 2,
-        "max_angular_velocity": 2
+        "max_angular_velocity": 2,
+        "drive": {
+          "type": "differential",
+          "left_joint": "left_wheel",
+          "right_joint": "right_wheel",
+          "wheel_radius_m": 0.1,
+          "wheel_separation_m": 0.53
+        }
       },
       "can_grip": true,
       "manipulator_count": 2,
@@ -8622,6 +9083,12 @@
     "capabilities": {
       "has_joints": true,
       "can_actuate": true,
+      "wheel_joints": [
+        "fl_wheel_joint",
+        "fr_wheel_joint",
+        "rl_wheel_joint",
+        "rr_wheel_joint"
+      ],
       "can_locomote": true,
       "can_fly": false,
       "has_legs": false,
@@ -8630,7 +9097,16 @@
       "locomotion_config": {
         "dof": 2,
         "max_linear_velocity": 2,
-        "max_angular_velocity": 2
+        "max_angular_velocity": 2,
+        "drive": {
+          "type": "differential",
+          "left_joint": "fl_wheel_joint",
+          "right_joint": "fr_wheel_joint",
+          "wheel_radius_m": 0.1825,
+          "wheel_separation_m": 0.697,
+          "max_wheel_velocity_rad_s": 10.958,
+          "max_wheel_acceleration_rad_s2": 6.0
+        }
       },
       "can_grip": false,
       "manipulator_count": 0,
@@ -8653,6 +9129,12 @@
     "capabilities": {
       "has_joints": true,
       "can_actuate": true,
+      "wheel_joints": [
+        "fl_wheel_joint",
+        "fr_wheel_joint",
+        "rl_wheel_joint",
+        "rr_wheel_joint"
+      ],
       "can_locomote": true,
       "can_fly": false,
       "has_legs": false,
@@ -8661,7 +9143,16 @@
       "locomotion_config": {
         "dof": 2,
         "max_linear_velocity": 2,
-        "max_angular_velocity": 2
+        "max_angular_velocity": 2,
+        "drive": {
+          "type": "differential",
+          "left_joint": "fl_wheel_joint",
+          "right_joint": "fr_wheel_joint",
+          "wheel_radius_m": 0.1348,
+          "wheel_separation_m": 0.455,
+          "max_wheel_velocity_rad_s": 10.958,
+          "max_wheel_acceleration_rad_s2": 8.0
+        }
       },
       "can_grip": false,
       "manipulator_count": 0,
@@ -8963,6 +9454,12 @@
     "capabilities": {
       "has_joints": true,
       "can_actuate": true,
+      "wheel_joints": [
+        "fl_wheel_joint",
+        "fr_wheel_joint",
+        "rl_wheel_joint",
+        "rr_wheel_joint"
+      ],
       "can_locomote": true,
       "can_fly": false,
       "has_legs": false,
@@ -8971,7 +9468,16 @@
       "locomotion_config": {
         "dof": 2,
         "max_linear_velocity": 2,
-        "max_angular_velocity": 2
+        "max_angular_velocity": 2,
+        "drive": {
+          "type": "differential",
+          "left_joint": "fl_wheel_joint",
+          "right_joint": "fr_wheel_joint",
+          "wheel_radius_m": 0.0425,
+          "wheel_separation_m": 0.192,
+          "max_wheel_velocity_rad_s": 24.0,
+          "max_wheel_acceleration_rad_s2": 24.0
+        }
       },
       "can_grip": false,
       "manipulator_count": 0,
@@ -9087,6 +9593,12 @@
     "capabilities": {
       "has_joints": true,
       "can_actuate": true,
+      "wheel_joints": [
+        "fl_wheel_joint",
+        "fr_wheel_joint",
+        "rl_wheel_joint",
+        "rr_wheel_joint"
+      ],
       "can_locomote": true,
       "can_fly": false,
       "has_legs": false,
@@ -9095,7 +9607,16 @@
       "locomotion_config": {
         "dof": 2,
         "max_linear_velocity": 2,
-        "max_angular_velocity": 2
+        "max_angular_velocity": 2,
+        "drive": {
+          "type": "differential",
+          "left_joint": "fl_wheel_joint",
+          "right_joint": "fr_wheel_joint",
+          "wheel_radius_m": 0.0425,
+          "wheel_separation_m": 0.192,
+          "max_wheel_velocity_rad_s": 24.0,
+          "max_wheel_acceleration_rad_s2": 24.0
+        }
       },
       "can_grip": false,
       "manipulator_count": 0,
@@ -10482,6 +11003,12 @@
     "capabilities": {
       "has_joints": true,
       "can_actuate": true,
+      "wheel_joints": [
+        "front_left_wheel",
+        "front_right_wheel",
+        "rear_left_wheel",
+        "rear_right_wheel"
+      ],
       "can_locomote": true,
       "can_fly": false,
       "has_legs": false,
@@ -10490,7 +11017,16 @@
       "locomotion_config": {
         "dof": 2,
         "max_linear_velocity": 2,
-        "max_angular_velocity": 2
+        "max_angular_velocity": 2,
+        "drive": {
+          "type": "differential",
+          "left_joint": "front_left_wheel",
+          "right_joint": "front_right_wheel",
+          "wheel_radius_m": 0.098,
+          "wheel_separation_m": 0.37559,
+          "max_wheel_velocity_rad_s": 20.0,
+          "max_wheel_acceleration_rad_s2": 10.0
+        }
       },
       "can_grip": false,
       "manipulator_count": 0,
@@ -10544,6 +11080,10 @@
     "capabilities": {
       "has_joints": true,
       "can_actuate": true,
+      "wheel_joints": [
+        "left_wheel",
+        "right_wheel"
+      ],
       "can_locomote": true,
       "can_fly": false,
       "has_legs": false,
@@ -10552,7 +11092,14 @@
       "locomotion_config": {
         "dof": 2,
         "max_linear_velocity": 2,
-        "max_angular_velocity": 2
+        "max_angular_velocity": 2,
+        "drive": {
+          "type": "differential",
+          "left_joint": "left_wheel",
+          "right_joint": "right_wheel",
+          "wheel_radius_m": 0.049,
+          "wheel_separation_m": 0.4523232
+        }
       },
       "can_grip": false,
       "manipulator_count": 0,
@@ -10575,6 +11122,12 @@
     "capabilities": {
       "has_joints": true,
       "can_actuate": true,
+      "wheel_joints": [
+        "front_left_wheel",
+        "front_right_wheel",
+        "rear_left_wheel",
+        "rear_right_wheel"
+      ],
       "can_locomote": true,
       "can_fly": false,
       "has_legs": false,
@@ -10583,7 +11136,16 @@
       "locomotion_config": {
         "dof": 2,
         "max_linear_velocity": 2,
-        "max_angular_velocity": 2
+        "max_angular_velocity": 2,
+        "drive": {
+          "type": "differential",
+          "left_joint": "front_left_wheel",
+          "right_joint": "front_right_wheel",
+          "wheel_radius_m": 0.1651,
+          "wheel_separation_m": 0.555,
+          "max_wheel_velocity_rad_s": 8.0,
+          "max_wheel_acceleration_rad_s2": 4.0
+        }
       },
       "can_grip": false,
       "manipulator_count": 0,
@@ -10606,6 +11168,12 @@
     "capabilities": {
       "has_joints": true,
       "can_actuate": true,
+      "wheel_joints": [
+        "front_left_wheel",
+        "front_right_wheel",
+        "rear_left_wheel",
+        "rear_right_wheel"
+      ],
       "can_locomote": true,
       "can_fly": false,
       "has_legs": false,
@@ -10614,7 +11182,44 @@
       "locomotion_config": {
         "dof": 2,
         "max_linear_velocity": 2,
-        "max_angular_velocity": 2
+        "max_angular_velocity": 2,
+        "drive": {
+          "type": "holonomic",
+          "wheels": [
+            {
+              "x_m": 0.319,
+              "y_m": 0.2755,
+              "joint": "front_left_wheel",
+              "radius_m": 0.0759,
+              "roller_angle_rad": -0.7854,
+              "rolling_direction_rad": 0.0
+            },
+            {
+              "x_m": 0.319,
+              "y_m": -0.2755,
+              "joint": "front_right_wheel",
+              "radius_m": 0.0759,
+              "roller_angle_rad": 0.7854,
+              "rolling_direction_rad": 0.0
+            },
+            {
+              "x_m": -0.319,
+              "y_m": 0.2755,
+              "joint": "rear_left_wheel",
+              "radius_m": 0.0759,
+              "roller_angle_rad": 0.7854,
+              "rolling_direction_rad": 0.0
+            },
+            {
+              "x_m": -0.319,
+              "y_m": -0.2755,
+              "joint": "rear_right_wheel",
+              "radius_m": 0.0759,
+              "roller_angle_rad": -0.7854,
+              "rolling_direction_rad": 0.0
+            }
+          ]
+        }
       },
       "can_grip": false,
       "manipulator_count": 0,
@@ -10637,6 +11242,10 @@
     "capabilities": {
       "has_joints": true,
       "can_actuate": true,
+      "wheel_joints": [
+        "wheel_left_joint",
+        "wheel_right_joint"
+      ],
       "can_locomote": true,
       "can_fly": false,
       "has_legs": false,
@@ -10645,7 +11254,14 @@
       "locomotion_config": {
         "dof": 2,
         "max_linear_velocity": 2,
-        "max_angular_velocity": 2
+        "max_angular_velocity": 2,
+        "drive": {
+          "type": "differential",
+          "left_joint": "wheel_left_joint",
+          "right_joint": "wheel_right_joint",
+          "wheel_radius_m": 0.08,
+          "wheel_separation_m": 0.4872
+        }
       },
       "can_grip": false,
       "manipulator_count": 0,
@@ -10668,6 +11284,10 @@
     "capabilities": {
       "has_joints": true,
       "can_actuate": true,
+      "wheel_joints": [
+        "l_wheel_joint",
+        "r_wheel_joint"
+      ],
       "can_locomote": true,
       "can_fly": false,
       "has_legs": false,
@@ -10676,7 +11296,14 @@
       "locomotion_config": {
         "dof": 2,
         "max_linear_velocity": 2,
-        "max_angular_velocity": 2
+        "max_angular_velocity": 2,
+        "drive": {
+          "type": "differential",
+          "left_joint": "l_wheel_joint",
+          "right_joint": "r_wheel_joint",
+          "wheel_radius_m": 0.0603,
+          "wheel_separation_m": 0.37476
+        }
       },
       "can_grip": true,
       "manipulator_count": 1,
@@ -13523,6 +14150,11 @@
     "capabilities": {
       "has_joints": true,
       "can_actuate": true,
+      "wheel_joints": [
+        "base_back_wheel",
+        "base_left_wheel",
+        "base_right_wheel"
+      ],
       "can_locomote": true,
       "can_fly": false,
       "has_legs": false,
@@ -13531,7 +14163,33 @@
       "locomotion_config": {
         "dof": 2,
         "max_linear_velocity": 2,
-        "max_angular_velocity": 2
+        "max_angular_velocity": 2,
+        "drive": {
+          "type": "holonomic",
+          "wheels": [
+            {
+              "x_m": 0.0006,
+              "y_m": -0.1422,
+              "joint": "base_back_wheel",
+              "radius_m": 0.0508,
+              "rolling_direction_rad": 3.1416
+            },
+            {
+              "x_m": 0.1062,
+              "y_m": 0.062,
+              "joint": "base_right_wheel",
+              "radius_m": 0.0508,
+              "rolling_direction_rad": -1.0472
+            },
+            {
+              "x_m": -0.1062,
+              "y_m": 0.0606,
+              "joint": "base_left_wheel",
+              "radius_m": 0.0508,
+              "rolling_direction_rad": 1.0472
+            }
+          ]
+        }
       },
       "can_grip": true,
       "manipulator_count": 1,
@@ -13616,6 +14274,10 @@
     "capabilities": {
       "has_joints": true,
       "can_actuate": true,
+      "wheel_joints": [
+        "left_wheel_joint",
+        "right_wheel_joint"
+      ],
       "can_locomote": true,
       "can_fly": false,
       "has_legs": false,
@@ -13624,7 +14286,14 @@
       "locomotion_config": {
         "dof": 2,
         "max_linear_velocity": 2,
-        "max_angular_velocity": 2
+        "max_angular_velocity": 2,
+        "drive": {
+          "type": "differential",
+          "left_joint": "left_wheel_joint",
+          "right_joint": "right_wheel_joint",
+          "wheel_radius_m": 0.0625,
+          "wheel_separation_m": 0.35
+        }
       },
       "can_grip": false,
       "manipulator_count": 0,
@@ -13709,6 +14378,11 @@
     "capabilities": {
       "has_joints": true,
       "can_actuate": true,
+      "wheel_joints": [
+        "wheel1",
+        "wheel2",
+        "wheel3"
+      ],
       "can_locomote": true,
       "can_fly": false,
       "has_legs": false,
@@ -13717,7 +14391,33 @@
       "locomotion_config": {
         "dof": 2,
         "max_linear_velocity": 2,
-        "max_angular_velocity": 2
+        "max_angular_velocity": 2,
+        "drive": {
+          "type": "holonomic",
+          "wheels": [
+            {
+              "x_m": -0.1405,
+              "y_m": 0.0832,
+              "joint": "wheel1",
+              "radius_m": 0.0498,
+              "rolling_direction_rad": 1.0317
+            },
+            {
+              "x_m": 0.1421,
+              "y_m": 0.0803,
+              "joint": "wheel2",
+              "radius_m": 0.0498,
+              "rolling_direction_rad": -1.0556
+            },
+            {
+              "x_m": -0.0018,
+              "y_m": -0.1632,
+              "joint": "wheel3",
+              "radius_m": 0.0498,
+              "rolling_direction_rad": 3.1261
+            }
+          ]
+        }
       },
       "can_grip": true,
       "manipulator_count": 2,
@@ -13771,6 +14471,11 @@
     "capabilities": {
       "has_joints": true,
       "can_actuate": true,
+      "wheel_joints": [
+        "wheel_0_joint",
+        "wheel_1_joint",
+        "wheel_2_joint"
+      ],
       "can_locomote": true,
       "can_fly": false,
       "has_legs": false,
@@ -13779,7 +14484,33 @@
       "locomotion_config": {
         "dof": 2,
         "max_linear_velocity": 2,
-        "max_angular_velocity": 2
+        "max_angular_velocity": 2,
+        "drive": {
+          "type": "holonomic",
+          "wheels": [
+            {
+              "x_m": 0.1507,
+              "y_m": 0.087,
+              "joint": "wheel_0_joint",
+              "radius_m": 0.1,
+              "rolling_direction_rad": 2.0944
+            },
+            {
+              "x_m": -0.1507,
+              "y_m": 0.087,
+              "joint": "wheel_1_joint",
+              "radius_m": 0.1,
+              "rolling_direction_rad": -2.0944
+            },
+            {
+              "x_m": 0.0,
+              "y_m": -0.174,
+              "joint": "wheel_2_joint",
+              "radius_m": 0.1,
+              "rolling_direction_rad": 0.0
+            }
+          ]
+        }
       },
       "can_grip": true,
       "manipulator_count": 1,
@@ -13895,6 +14626,10 @@
     "capabilities": {
       "has_joints": true,
       "can_actuate": true,
+      "wheel_joints": [
+        "left_wheel_joint",
+        "right_wheel_joint"
+      ],
       "can_locomote": true,
       "can_fly": false,
       "has_legs": false,
@@ -13903,7 +14638,14 @@
       "locomotion_config": {
         "dof": 2,
         "max_linear_velocity": 2,
-        "max_angular_velocity": 2
+        "max_angular_velocity": 2,
+        "drive": {
+          "type": "differential",
+          "left_joint": "left_wheel_joint",
+          "right_joint": "right_wheel_joint",
+          "wheel_radius_m": 0.03575,
+          "wheel_separation_m": 0.233
+        }
       },
       "can_grip": false,
       "manipulator_count": 0,
@@ -14272,6 +15014,12 @@
     "capabilities": {
       "has_joints": true,
       "can_actuate": true,
+      "wheel_joints": [
+        "front_left_wheel",
+        "front_right_wheel",
+        "rear_left_wheel",
+        "rear_right_wheel"
+      ],
       "can_locomote": true,
       "can_fly": false,
       "has_legs": false,
@@ -14280,7 +15028,16 @@
       "locomotion_config": {
         "dof": 2,
         "max_linear_velocity": 2,
-        "max_angular_velocity": 2
+        "max_angular_velocity": 2,
+        "drive": {
+          "type": "differential",
+          "left_joint": "front_left_wheel",
+          "right_joint": "front_right_wheel",
+          "wheel_radius_m": 0.16459,
+          "wheel_separation_m": 0.58306,
+          "max_wheel_velocity_rad_s": 9.0,
+          "max_wheel_acceleration_rad_s2": 6.0
+        }
       },
       "can_grip": false,
       "manipulator_count": 0,
@@ -16063,37 +16820,6 @@
     "registry_id": "robotiq/epick",
     "registry_id_alias": null
   },
-  "parrot/anafi-ai": {
-    "uuid": "b363d0b1-f780-4e50-902f-bbab6b01ca38",
-    "name": "ANAFI Ai",
-    "capabilities": {
-      "has_joints": true,
-      "can_actuate": true,
-      "can_locomote": true,
-      "can_fly": true,
-      "has_legs": false,
-      "has_wheels": false,
-      "locomotion_mode": "aerial",
-      "locomotion_config": {
-        "dof": 6,
-        "max_linear_velocity": 16.0,
-        "max_angular_velocity": 2.0
-      },
-      "can_grip": false,
-      "manipulator_count": 0,
-      "payload_capacity_kg": 0.0,
-      "reach_m": null,
-      "power_source": "battery",
-      "power_capacity_wh": -1,
-      "navigation_autonomy_level": "semi_autonomous",
-      "navigation_obstacle_avoidance": true,
-      "maximum_frequency_hz": 30,
-      "minimum_frequency_hz": 0,
-      "sensors": []
-    },
-    "registry_id": "parrot/anafi-ai",
-    "registry_id_alias": null
-  },
   "cyberwave-drone-kits/rain-shelter-dock-for-parrot-anafi-ai-prototype": {
     "uuid": "cffef54d-e972-477a-9c87-a268be128a99",
     "name": "Rain-Shelter Dock for Parrot ANAFI Ai - Prototype",
@@ -16192,17 +16918,17 @@
         "aerial": {
           "airframe": "fixed_wing",
           "mission_profile": "home_relative_no_landing",
-          "min_airspeed": 8.333333333333334,
-          "ceiling_amsl": 4000.0,
-          "endurance_reserve_fraction": 0.25,
-          "endurance_day_s": 28800.0,
-          "cruise_airspeed": 11.666666666666666,
-          "endurance_night_s": 3600.0,
-          "max_airspeed": 20.833333333333332,
           "loiter_radius": 60.0,
+          "endurance_reserve_fraction": 0.25,
+          "cruise_airspeed": 11.666666666666666,
+          "min_altitude": 30.0,
           "max_bank_angle_deg": 40.0,
           "rtl_altitude": 100.0,
-          "min_altitude": 30.0
+          "ceiling_amsl": 4000.0,
+          "min_airspeed": 8.333333333333334,
+          "endurance_day_s": 28800.0,
+          "max_airspeed": 20.833333333333332,
+          "endurance_night_s": 3600.0
         }
       },
       "can_grip": false,
@@ -16301,6 +17027,12 @@
     "capabilities": {
       "has_joints": true,
       "can_actuate": true,
+      "wheel_joints": [
+        "fl_wheel_joint",
+        "fr_wheel_joint",
+        "hl_wheel_joint",
+        "hr_wheel_joint"
+      ],
       "joint_target_modes": [
         "simulation"
       ],
@@ -16964,7 +17696,101 @@
       "navigation_obstacle_avoidance": false,
       "maximum_frequency_hz": 30,
       "minimum_frequency_hz": 0,
-      "sensors": []
+      "sensors": [
+        {
+          "id": "wide_camera",
+          "name": "wide_camera",
+          "type": "rgb",
+          "model": "Matrice 4E wide 4/3 CMOS",
+          "fov_degrees": 56.728598025722256,
+          "parent_link": "camera_link",
+          "offset": {
+            "position": {
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0
+            },
+            "rotation": {
+              "w": 0.5,
+              "x": 0.5,
+              "y": -0.5,
+              "z": -0.5
+            }
+          },
+          "parameters": {
+            "width": 5280,
+            "height": 3956,
+            "update_rate": 30.0,
+            "gimbal": {
+              "stabilized_axes": [
+                "tilt",
+                "roll",
+                "pan"
+              ],
+              "pan_controllable": false,
+              "roll_controllable": false,
+              "tilt_controllable": true,
+              "mechanical_range_degrees": {
+                "pan": [
+                  -65.0,
+                  65.0
+                ],
+                "roll": [
+                  -52.0,
+                  52.0
+                ],
+                "tilt": [
+                  -140.0,
+                  50.0
+                ]
+              },
+              "controllable_range_degrees": {
+                "tilt": [
+                  -90.0,
+                  35.0
+                ]
+              },
+              "max_control_speed_degrees_per_s": {
+                "tilt": 100.0
+              }
+            },
+            "vfov_rad": 0.9901008155892083
+          },
+          "gimbal": {
+            "stabilized_axes": [
+              "tilt",
+              "roll",
+              "pan"
+            ],
+            "pan_controllable": false,
+            "roll_controllable": false,
+            "tilt_controllable": true,
+            "mechanical_range_degrees": {
+              "pan": [
+                -65.0,
+                65.0
+              ],
+              "roll": [
+                -52.0,
+                52.0
+              ],
+              "tilt": [
+                -140.0,
+                50.0
+              ]
+            },
+            "controllable_range_degrees": {
+              "tilt": [
+                -90.0,
+                35.0
+              ]
+            },
+            "max_control_speed_degrees_per_s": {
+              "tilt": 100.0
+            }
+          }
+        }
+      ]
     },
     "registry_id": "dji/matrice-4e",
     "registry_id_alias": null
@@ -17373,6 +18199,10 @@
     "capabilities": {
       "has_joints": true,
       "can_actuate": true,
+      "wheel_joints": [
+        "joint_left_wheel",
+        "joint_right_wheel"
+      ],
       "can_locomote": true,
       "can_fly": false,
       "has_legs": false,
@@ -17411,6 +18241,12 @@
     "capabilities": {
       "has_joints": true,
       "can_actuate": true,
+      "wheel_joints": [
+        "wheel_front_left_joint",
+        "wheel_front_right_joint",
+        "wheel_rear_left_joint",
+        "wheel_rear_right_joint"
+      ],
       "can_locomote": true,
       "can_fly": false,
       "has_legs": false,
@@ -17419,7 +18255,45 @@
       "locomotion_config": {
         "dof": 3,
         "max_linear_velocity": 1.0,
-        "max_angular_velocity": 2.0
+        "max_angular_velocity": 2.0,
+        "drive": {
+          "type": "holonomic",
+          "wheels": [
+            {
+              "x_m": 0.244,
+              "y_m": 0.223175,
+              "joint": "wheel_front_left_joint",
+              "radius_m": 0.0762,
+              "roller_angle_rad": -0.7854,
+              "rolling_direction_rad": 0.0
+            },
+            {
+              "x_m": 0.244,
+              "y_m": -0.223175,
+              "joint": "wheel_front_right_joint",
+              "radius_m": 0.0762,
+              "roller_angle_rad": 0.7854,
+              "rolling_direction_rad": 0.0
+            },
+            {
+              "x_m": -0.244,
+              "y_m": 0.223175,
+              "joint": "wheel_rear_left_joint",
+              "radius_m": 0.0762,
+              "roller_angle_rad": 0.7854,
+              "rolling_direction_rad": 0.0
+            },
+            {
+              "x_m": -0.244,
+              "y_m": -0.223175,
+              "joint": "wheel_rear_right_joint",
+              "radius_m": 0.0762,
+              "roller_angle_rad": -0.7854,
+              "rolling_direction_rad": 0.0
+            }
+          ],
+          "max_wheel_velocity_rad_s": 13.12
+        }
       },
       "can_grip": true,
       "manipulator_count": 2,
@@ -17774,9 +18648,9 @@
             }
           },
           "parameters": {
-            "width": null,
-            "height": null,
-            "update_rate": null
+            "width": 1280,
+            "height": 720,
+            "update_rate": 30.0
           }
         },
         {
@@ -17800,7 +18674,7 @@
             }
           },
           "parameters": {
-            "update_rate": null,
+            "update_rate": 10.0,
             "vfov_rad": 1.5707963267948966,
             "hfov_rad": 3.141592653589793,
             "horizontal_samples": 128,
@@ -17830,7 +18704,7 @@
             }
           },
           "parameters": {
-            "update_rate": null,
+            "update_rate": 10.0,
             "vfov_rad": 1.5707963267948966,
             "hfov_rad": 3.141592653589793,
             "horizontal_samples": 128,
@@ -17842,6 +18716,2270 @@
       ]
     },
     "registry_id": "unitree/unitree-a2",
+    "registry_id_alias": null
+  },
+  "parrot/anafi-ai-3": {
+    "uuid": "d81f9759-333a-489b-bd1c-77a5652fa941",
+    "name": "ANAFI Ai",
+    "capabilities": {
+      "has_joints": true,
+      "can_actuate": false,
+      "can_locomote": true,
+      "can_fly": true,
+      "has_legs": false,
+      "has_wheels": false,
+      "locomotion_mode": "aerial",
+      "locomotion_config": {
+        "dof": 0,
+        "max_linear_velocity": 0.0,
+        "max_angular_velocity": 0.0
+      },
+      "can_grip": false,
+      "manipulator_count": 0,
+      "payload_capacity_kg": 0,
+      "reach_m": null,
+      "power_source": null,
+      "power_capacity_wh": -1,
+      "navigation_autonomy_level": null,
+      "navigation_obstacle_avoidance": false,
+      "maximum_frequency_hz": 30,
+      "minimum_frequency_hz": 0,
+      "sensors": []
+    },
+    "registry_id": "parrot/anafi-ai-3",
+    "registry_id_alias": null
+  },
+  "dangeti-yasasvis-workspace/s_c_a_n_r____smart_cargo___aisle_navigation_rover": {
+    "uuid": "676e8af9-0eec-49e8-a17c-c653bd3efabd",
+    "name": "S.C.A.N.R. \u2014 Smart Cargo & Aisle Navigation Rover",
+    "capabilities": {
+      "has_joints": false,
+      "can_actuate": false,
+      "can_locomote": false,
+      "can_fly": false,
+      "has_legs": false,
+      "has_wheels": false,
+      "locomotion_mode": "stationary",
+      "can_grip": false,
+      "manipulator_count": 0,
+      "payload_capacity_kg": 0,
+      "reach_m": null,
+      "power_source": null,
+      "power_capacity_wh": -1,
+      "navigation_autonomy_level": null,
+      "navigation_obstacle_avoidance": false,
+      "maximum_frequency_hz": 30,
+      "minimum_frequency_hz": 0,
+      "sensors": []
+    },
+    "registry_id": "dangeti-yasasvis-workspace/s_c_a_n_r____smart_cargo___aisle_navigation_rover",
+    "registry_id_alias": null
+  },
+  "tilaks-workspace/floor_plan": {
+    "uuid": "5d1823aa-b60b-47ea-91ab-420499432bd2",
+    "name": "floor plan",
+    "capabilities": {
+      "has_joints": false,
+      "can_actuate": false,
+      "can_locomote": false,
+      "can_fly": false,
+      "has_legs": false,
+      "has_wheels": false,
+      "locomotion_mode": "stationary",
+      "can_grip": false,
+      "manipulator_count": 0,
+      "payload_capacity_kg": 0,
+      "reach_m": null,
+      "power_source": null,
+      "power_capacity_wh": -1,
+      "navigation_autonomy_level": null,
+      "navigation_obstacle_avoidance": false,
+      "maximum_frequency_hz": 30,
+      "minimum_frequency_hz": 0,
+      "sensors": []
+    },
+    "registry_id": "tilaks-workspace/floor_plan",
+    "registry_id_alias": null
+  },
+  "clearpath_robotics/husky_a300": {
+    "uuid": "7dc6d45f-a21b-4c9d-ac20-43246168a65d",
+    "name": "Clearpath Husky A300",
+    "capabilities": {
+      "has_joints": true,
+      "can_actuate": true,
+      "wheel_joints": [
+        "front_left_wheel_joint",
+        "front_right_wheel_joint",
+        "rear_left_wheel_joint",
+        "rear_right_wheel_joint"
+      ],
+      "can_locomote": true,
+      "can_fly": false,
+      "has_legs": false,
+      "has_wheels": true,
+      "locomotion_mode": "wheeled",
+      "locomotion_config": {
+        "dof": 2,
+        "max_linear_velocity": 2.0,
+        "max_angular_velocity": 2.0,
+        "drive": {
+          "type": "differential",
+          "left_joint": "front_left_wheel_joint",
+          "right_joint": "front_right_wheel_joint",
+          "wheel_radius_m": 0.1651,
+          "wheel_separation_m": 0.5658,
+          "max_wheel_velocity_rad_s": 12.11,
+          "max_wheel_acceleration_rad_s2": 12.1
+        }
+      },
+      "can_grip": false,
+      "manipulator_count": 0,
+      "payload_capacity_kg": 100,
+      "reach_m": null,
+      "power_source": "battery",
+      "power_capacity_wh": 960,
+      "navigation_autonomy_level": "semi_autonomous",
+      "navigation_obstacle_avoidance": false,
+      "maximum_frequency_hz": 50,
+      "minimum_frequency_hz": 0,
+      "sensors": [
+        {
+          "id": "imu_0",
+          "name": "imu_0",
+          "type": "imu",
+          "model": null,
+          "parent_link": "imu_0_link",
+          "offset": {
+            "position": {
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0
+            },
+            "rotation": {
+              "w": 1.0,
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0
+            }
+          },
+          "parameters": {
+            "update_rate": 50.0
+          }
+        }
+      ]
+    },
+    "registry_id": "clearpath_robotics/husky_a300",
+    "registry_id_alias": null
+  },
+  "clearpath_robotics/warthog_w200": {
+    "uuid": "5ab81857-f707-4d63-88ff-ddbdf16b1bdb",
+    "name": "Clearpath Warthog W200",
+    "capabilities": {
+      "has_joints": true,
+      "can_actuate": true,
+      "wheel_joints": [
+        "front_left_wheel_joint",
+        "front_right_wheel_joint",
+        "rear_left_wheel_joint",
+        "rear_right_wheel_joint"
+      ],
+      "can_locomote": true,
+      "can_fly": false,
+      "has_legs": false,
+      "has_wheels": true,
+      "locomotion_mode": "wheeled",
+      "locomotion_config": {
+        "dof": 2,
+        "max_linear_velocity": 5.0,
+        "max_angular_velocity": 4.0,
+        "drive": {
+          "type": "differential",
+          "left_joint": "front_left_wheel_joint",
+          "right_joint": "front_right_wheel_joint",
+          "wheel_radius_m": 0.3,
+          "wheel_separation_m": 1.1364,
+          "max_wheel_velocity_rad_s": 16.67,
+          "max_wheel_acceleration_rad_s2": 8.3
+        }
+      },
+      "can_grip": false,
+      "manipulator_count": 0,
+      "payload_capacity_kg": 272,
+      "reach_m": null,
+      "power_source": "battery",
+      "power_capacity_wh": 6040,
+      "navigation_autonomy_level": "semi_autonomous",
+      "navigation_obstacle_avoidance": false,
+      "maximum_frequency_hz": 50,
+      "minimum_frequency_hz": 0,
+      "sensors": [
+        {
+          "id": "imu_0",
+          "name": "imu_0",
+          "type": "imu",
+          "model": null,
+          "parent_link": "imu_0_link",
+          "offset": {
+            "position": {
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0
+            },
+            "rotation": {
+              "w": 1.0,
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0
+            }
+          },
+          "parameters": {
+            "update_rate": 50.0
+          }
+        }
+      ]
+    },
+    "registry_id": "clearpath_robotics/warthog_w200",
+    "registry_id_alias": null
+  },
+  "clearpath_robotics/husky_observer": {
+    "uuid": "cacb8cb6-1bf1-4eed-816d-8cb844cb6574",
+    "name": "Clearpath Husky Observer",
+    "capabilities": {
+      "has_joints": true,
+      "can_actuate": true,
+      "wheel_joints": [
+        "front_left_wheel_joint",
+        "front_right_wheel_joint",
+        "rear_left_wheel_joint",
+        "rear_right_wheel_joint"
+      ],
+      "can_locomote": true,
+      "can_fly": false,
+      "has_legs": false,
+      "has_wheels": true,
+      "locomotion_mode": "wheeled",
+      "locomotion_config": {
+        "dof": 2,
+        "max_linear_velocity": 2.0,
+        "max_angular_velocity": 2.0,
+        "drive": {
+          "type": "differential",
+          "left_joint": "front_left_wheel_joint",
+          "right_joint": "front_right_wheel_joint",
+          "wheel_radius_m": 0.1651,
+          "wheel_separation_m": 0.5658,
+          "max_wheel_velocity_rad_s": 12.11,
+          "max_wheel_acceleration_rad_s2": 12.1
+        }
+      },
+      "can_grip": false,
+      "manipulator_count": 0,
+      "payload_capacity_kg": 10,
+      "reach_m": null,
+      "power_source": "battery",
+      "power_capacity_wh": 960,
+      "navigation_autonomy_level": "semi_autonomous",
+      "navigation_obstacle_avoidance": true,
+      "maximum_frequency_hz": 50,
+      "minimum_frequency_hz": 0,
+      "sensors": [
+        {
+          "id": "imu_0",
+          "name": "imu_0",
+          "type": "imu",
+          "model": null,
+          "parent_link": "imu_0_link",
+          "offset": {
+            "position": {
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0
+            },
+            "rotation": {
+              "w": 1.0,
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0
+            }
+          },
+          "parameters": {
+            "update_rate": 50.0
+          }
+        },
+        {
+          "id": "camera_0",
+          "name": "camera_0",
+          "type": "rgb",
+          "model": null,
+          "fov_degrees": 44.17807178988659,
+          "parent_link": "camera_0_rgb_camera_frame",
+          "offset": {
+            "position": {
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0
+            },
+            "rotation": {
+              "w": 0.5,
+              "x": 0.5,
+              "y": -0.5,
+              "z": -0.5
+            }
+          },
+          "parameters": {
+            "width": 1280,
+            "height": 720,
+            "update_rate": 30.0,
+            "vfov_rad": 0.7710528099159455
+          }
+        },
+        {
+          "id": "camera_1",
+          "name": "camera_1",
+          "type": "rgb",
+          "model": null,
+          "fov_degrees": 44.17807178988659,
+          "parent_link": "camera_1_rgb_camera_frame",
+          "offset": {
+            "position": {
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0
+            },
+            "rotation": {
+              "w": 0.5,
+              "x": 0.5,
+              "y": -0.5,
+              "z": -0.5
+            }
+          },
+          "parameters": {
+            "width": 1280,
+            "height": 720,
+            "update_rate": 30.0,
+            "vfov_rad": 0.7710528099159455
+          }
+        },
+        {
+          "id": "camera_2",
+          "name": "camera_2",
+          "type": "rgb",
+          "model": null,
+          "fov_degrees": 70.87872209765581,
+          "parent_link": "camera_2_link",
+          "offset": {
+            "position": {
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0
+            },
+            "rotation": {
+              "w": 0.5,
+              "x": 0.5,
+              "y": -0.5,
+              "z": -0.5
+            }
+          },
+          "parameters": {
+            "width": 640,
+            "height": 480,
+            "update_rate": 20.0,
+            "vfov_rad": 1.2370670702101556
+          }
+        },
+        {
+          "id": "lidar3d_0",
+          "name": "lidar3d_0",
+          "type": "lidar_3d",
+          "model": "Seyond Robin W",
+          "fov_degrees": 70.0,
+          "parent_link": "lidar3d_0_laser",
+          "offset": {
+            "position": {
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0
+            },
+            "rotation": {
+              "w": 1.0,
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0
+            }
+          },
+          "parameters": {
+            "update_rate": 20.0,
+            "vfov_rad": 1.2217304763960306,
+            "hfov_rad": 2.0943951023931953,
+            "min_range": 0.1,
+            "max_range": 150.0,
+            "points_per_second": 509960,
+            "horizontal_samples": 209,
+            "vertical_samples": 122
+          }
+        },
+        {
+          "id": "lidar2d_0",
+          "name": "lidar2d_0",
+          "type": "lidar_2d",
+          "model": "Hokuyo UST",
+          "parent_link": "lidar2d_0_laser",
+          "offset": {
+            "position": {
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0
+            },
+            "rotation": {
+              "w": 1.0,
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0
+            }
+          },
+          "parameters": {
+            "update_rate": 40.0,
+            "hfov_rad": 4.71238898038469,
+            "min_range": 0.05,
+            "max_range": 25.0,
+            "points_per_second": 21600
+          }
+        },
+        {
+          "id": "ins_0_gps_0",
+          "name": "ins_0_gps_0",
+          "type": "gps",
+          "model": null,
+          "parent_link": "ins_0_gps_0_link",
+          "offset": {
+            "position": {
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0
+            },
+            "rotation": {
+              "w": 1.0,
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0
+            }
+          },
+          "parameters": {
+            "update_rate": 1.0
+          }
+        },
+        {
+          "id": "ins_0_gps_1",
+          "name": "ins_0_gps_1",
+          "type": "gps",
+          "model": null,
+          "parent_link": "ins_0_gps_1_link",
+          "offset": {
+            "position": {
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0
+            },
+            "rotation": {
+              "w": 1.0,
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0
+            }
+          },
+          "parameters": {
+            "update_rate": 1.0
+          }
+        }
+      ]
+    },
+    "registry_id": "clearpath_robotics/husky_observer",
+    "registry_id_alias": null
+  },
+  "clearpath_robotics/husky_amp": {
+    "uuid": "4ed3b95d-0a26-49bd-b73f-122b63006e7c",
+    "name": "Clearpath Husky AMP",
+    "capabilities": {
+      "has_joints": true,
+      "can_actuate": true,
+      "wheel_joints": [
+        "front_left_wheel_joint",
+        "front_right_wheel_joint",
+        "rear_left_wheel_joint",
+        "rear_right_wheel_joint"
+      ],
+      "can_locomote": true,
+      "can_fly": false,
+      "has_legs": false,
+      "has_wheels": true,
+      "locomotion_mode": "wheeled",
+      "locomotion_config": {
+        "dof": 2,
+        "max_linear_velocity": 2.0,
+        "max_angular_velocity": 2.0,
+        "drive": {
+          "type": "differential",
+          "left_joint": "front_left_wheel_joint",
+          "right_joint": "front_right_wheel_joint",
+          "wheel_radius_m": 0.1651,
+          "wheel_separation_m": 0.5658,
+          "max_wheel_velocity_rad_s": 12.11,
+          "max_wheel_acceleration_rad_s2": 12.1
+        }
+      },
+      "can_grip": false,
+      "manipulator_count": 0,
+      "payload_capacity_kg": 81,
+      "reach_m": null,
+      "power_source": "battery",
+      "power_capacity_wh": 960,
+      "navigation_autonomy_level": "semi_autonomous",
+      "navigation_obstacle_avoidance": true,
+      "maximum_frequency_hz": 50,
+      "minimum_frequency_hz": 0,
+      "sensors": [
+        {
+          "id": "imu_0",
+          "name": "imu_0",
+          "type": "imu",
+          "model": null,
+          "parent_link": "imu_0_link",
+          "offset": {
+            "position": {
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0
+            },
+            "rotation": {
+              "w": 1.0,
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0
+            }
+          },
+          "parameters": {
+            "update_rate": 50.0
+          }
+        },
+        {
+          "id": "camera_0",
+          "name": "camera_0",
+          "type": "rgb",
+          "model": null,
+          "fov_degrees": 44.17807178988659,
+          "parent_link": "camera_0_rgb_camera_frame",
+          "offset": {
+            "position": {
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0
+            },
+            "rotation": {
+              "w": 0.5,
+              "x": 0.5,
+              "y": -0.5,
+              "z": -0.5
+            }
+          },
+          "parameters": {
+            "width": 1280,
+            "height": 720,
+            "update_rate": 30.0,
+            "vfov_rad": 0.7710528099159455
+          }
+        },
+        {
+          "id": "camera_1",
+          "name": "camera_1",
+          "type": "rgb",
+          "model": null,
+          "fov_degrees": 44.17807178988659,
+          "parent_link": "camera_1_rgb_camera_frame",
+          "offset": {
+            "position": {
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0
+            },
+            "rotation": {
+              "w": 0.5,
+              "x": 0.5,
+              "y": -0.5,
+              "z": -0.5
+            }
+          },
+          "parameters": {
+            "width": 1280,
+            "height": 720,
+            "update_rate": 30.0,
+            "vfov_rad": 0.7710528099159455
+          }
+        },
+        {
+          "id": "lidar3d_0",
+          "name": "lidar3d_0",
+          "type": "lidar_3d",
+          "model": "Seyond Robin W",
+          "fov_degrees": 70.0,
+          "parent_link": "lidar3d_0_laser",
+          "offset": {
+            "position": {
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0
+            },
+            "rotation": {
+              "w": 1.0,
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0
+            }
+          },
+          "parameters": {
+            "update_rate": 20.0,
+            "vfov_rad": 1.2217304763960306,
+            "hfov_rad": 2.0943951023931953,
+            "min_range": 0.1,
+            "max_range": 150.0,
+            "points_per_second": 509960,
+            "horizontal_samples": 209,
+            "vertical_samples": 122
+          }
+        },
+        {
+          "id": "ins_0_gps_0",
+          "name": "ins_0_gps_0",
+          "type": "gps",
+          "model": null,
+          "parent_link": "ins_0_gps_0_link",
+          "offset": {
+            "position": {
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0
+            },
+            "rotation": {
+              "w": 1.0,
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0
+            }
+          },
+          "parameters": {
+            "update_rate": 1.0
+          }
+        },
+        {
+          "id": "ins_0_gps_1",
+          "name": "ins_0_gps_1",
+          "type": "gps",
+          "model": null,
+          "parent_link": "ins_0_gps_1_link",
+          "offset": {
+            "position": {
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0
+            },
+            "rotation": {
+              "w": 1.0,
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0
+            }
+          },
+          "parameters": {
+            "update_rate": 1.0
+          }
+        }
+      ]
+    },
+    "registry_id": "clearpath_robotics/husky_amp",
+    "registry_id_alias": null
+  },
+  "rover-robotics/rover-pro-4wd": {
+    "uuid": "5762cd30-e72c-4475-b900-6e55ae5833ef",
+    "name": "Rover Robotics Rover Pro 4WD",
+    "capabilities": {
+      "has_joints": true,
+      "can_actuate": true,
+      "wheel_joints": [
+        "fl_wheel_to_chassis",
+        "fr_wheel_to_chassis",
+        "rl_wheel_to_chassis",
+        "rr_wheel_to_chassis"
+      ],
+      "can_locomote": true,
+      "can_fly": false,
+      "has_legs": false,
+      "has_wheels": true,
+      "locomotion_mode": "wheeled",
+      "locomotion_config": {
+        "dof": 2,
+        "max_linear_velocity": 2.5,
+        "max_angular_velocity": 4.84,
+        "drive": {
+          "type": "differential",
+          "left_joint": "fl_wheel_to_chassis",
+          "right_joint": "fr_wheel_to_chassis",
+          "wheel_radius_m": 0.127,
+          "wheel_separation_m": 0.36,
+          "max_wheel_velocity_rad_s": 19.69,
+          "max_wheel_acceleration_rad_s2": 39.4
+        }
+      },
+      "can_grip": false,
+      "manipulator_count": 0,
+      "payload_capacity_kg": 50,
+      "reach_m": null,
+      "power_source": "battery",
+      "power_capacity_wh": 294,
+      "navigation_autonomy_level": "semi_autonomous",
+      "navigation_obstacle_avoidance": false,
+      "maximum_frequency_hz": 20,
+      "minimum_frequency_hz": 0,
+      "sensors": [
+        {
+          "id": "imu",
+          "name": "imu",
+          "type": "imu",
+          "model": null,
+          "parent_link": "imu_link",
+          "offset": {
+            "position": {
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0
+            },
+            "rotation": {
+              "w": 1.0,
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0
+            }
+          },
+          "parameters": {
+            "update_rate": 50.0
+          }
+        },
+        {
+          "id": "lidar",
+          "name": "lidar",
+          "type": "lidar_2d",
+          "model": "Slamtec RPLidar S2",
+          "parent_link": "lidar_link",
+          "offset": {
+            "position": {
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0
+            },
+            "rotation": {
+              "w": 1.0,
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0
+            }
+          },
+          "parameters": {
+            "update_rate": 10.0,
+            "hfov_rad": 6.283185307179586,
+            "min_range": 0.15,
+            "max_range": 10.0,
+            "points_per_second": 6400
+          }
+        }
+      ]
+    },
+    "registry_id": "rover-robotics/rover-pro-4wd",
+    "registry_id_alias": null
+  },
+  "robotnik_automation/rb_watcher": {
+    "uuid": "4f5b60b1-0701-4ef0-8214-423438203c96",
+    "name": "Robotnik RB-Watcher",
+    "capabilities": {
+      "has_joints": true,
+      "can_actuate": true,
+      "wheel_joints": [
+        "back_left_wheel_joint",
+        "back_right_wheel_joint",
+        "front_left_wheel_joint",
+        "front_right_wheel_joint"
+      ],
+      "can_locomote": true,
+      "can_fly": false,
+      "has_legs": false,
+      "has_wheels": true,
+      "locomotion_mode": "wheeled",
+      "locomotion_config": {
+        "dof": 2,
+        "max_linear_velocity": 2.5,
+        "max_angular_velocity": 2.0,
+        "drive": {
+          "type": "differential",
+          "left_joint": "front_left_wheel_joint",
+          "right_joint": "front_right_wheel_joint",
+          "wheel_radius_m": 0.11,
+          "wheel_separation_m": 0.452,
+          "max_wheel_velocity_rad_s": 22.73,
+          "max_wheel_acceleration_rad_s2": 9.0
+        }
+      },
+      "can_grip": false,
+      "manipulator_count": 0,
+      "payload_capacity_kg": 0,
+      "reach_m": null,
+      "power_source": "battery",
+      "power_capacity_wh": 720,
+      "navigation_autonomy_level": "semi_autonomous",
+      "navigation_obstacle_avoidance": true,
+      "maximum_frequency_hz": 50,
+      "minimum_frequency_hz": 0,
+      "sensors": [
+        {
+          "id": "imu",
+          "name": "imu",
+          "type": "imu",
+          "model": null,
+          "parent_link": "imu_link",
+          "offset": {
+            "position": {
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0
+            },
+            "rotation": {
+              "w": 1.0,
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0
+            }
+          },
+          "parameters": {
+            "update_rate": 200.0
+          }
+        },
+        {
+          "id": "top_lidar",
+          "name": "top_lidar",
+          "type": "lidar_3d",
+          "model": "RoboSense Helios 16P",
+          "fov_degrees": 29.999999999999996,
+          "parent_link": "top_3d_laser_link",
+          "offset": {
+            "position": {
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0
+            },
+            "rotation": {
+              "w": 1.0,
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0
+            }
+          },
+          "parameters": {
+            "update_rate": 10.0,
+            "vfov_rad": 0.5235987755982988,
+            "hfov_rad": 6.283185307179586,
+            "min_range": 0.2,
+            "max_range": 150.0,
+            "points_per_second": 288000,
+            "horizontal_samples": 1800,
+            "vertical_samples": 16
+          }
+        },
+        {
+          "id": "front_camera_color",
+          "name": "front_camera_color",
+          "type": "rgb",
+          "model": null,
+          "fov_degrees": 39.0,
+          "parent_link": "front_rgbd_camera_color_optical_frame",
+          "offset": {
+            "position": {
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.02
+            },
+            "rotation": {
+              "w": 0.0,
+              "x": 1.0,
+              "y": 0.0,
+              "z": 0.0
+            }
+          },
+          "parameters": {
+            "width": 1280,
+            "height": 720,
+            "update_rate": 30.0,
+            "vfov_rad": 0.6806784082777885
+          }
+        },
+        {
+          "id": "front_camera_depth",
+          "name": "front_camera_depth",
+          "type": "depth",
+          "model": "Intel RealSense D435",
+          "fov_degrees": 39.0,
+          "parent_link": "front_rgbd_camera_depth_optical_frame",
+          "offset": {
+            "position": {
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.02
+            },
+            "rotation": {
+              "w": 0.0,
+              "x": 1.0,
+              "y": 0.0,
+              "z": 0.0
+            }
+          },
+          "parameters": {
+            "width": 1280,
+            "height": 720,
+            "update_rate": 30.0,
+            "vfov_rad": 0.6806784082777885,
+            "min_depth": 0.2,
+            "max_depth": 10.0,
+            "color_mode": "grayscale",
+            "registered_to": "front_camera_color"
+          }
+        },
+        {
+          "id": "top_ptz_camera",
+          "name": "top_ptz_camera",
+          "type": "rgb",
+          "model": null,
+          "fov_degrees": 32.0,
+          "parent_link": "top_ptz_camera_optical_frame_link",
+          "offset": {
+            "position": {
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.01
+            },
+            "rotation": {
+              "w": 0.0,
+              "x": 1.0,
+              "y": 0.0,
+              "z": 0.0
+            }
+          },
+          "parameters": {
+            "width": 1280,
+            "height": 720,
+            "update_rate": 30.0,
+            "vfov_rad": 0.5585053606381855
+          }
+        },
+        {
+          "id": "gps",
+          "name": "gps",
+          "type": "gps",
+          "model": null,
+          "parent_link": "gps_base_link",
+          "offset": {
+            "position": {
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0
+            },
+            "rotation": {
+              "w": 1.0,
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0
+            }
+          },
+          "parameters": {
+            "update_rate": 5.0
+          }
+        }
+      ]
+    },
+    "registry_id": "robotnik_automation/rb_watcher",
+    "registry_id_alias": null
+  },
+  "agile-x-robotics/ranger_mini_3": {
+    "uuid": "94c5b48c-f000-4e9d-b845-1fe963899bc8",
+    "name": "AgileX Ranger Mini 3.0",
+    "capabilities": {
+      "has_joints": true,
+      "can_actuate": true,
+      "wheel_joints": [
+        "fl_wheel",
+        "fr_wheel",
+        "rl_wheel",
+        "rr_wheel"
+      ],
+      "can_locomote": true,
+      "can_fly": false,
+      "has_legs": false,
+      "has_wheels": true,
+      "locomotion_mode": "wheeled",
+      "locomotion_config": {
+        "dof": 3,
+        "max_linear_velocity": 2.0,
+        "max_angular_velocity": 2.1,
+        "drive": {
+          "type": "steered",
+          "wheels": [
+            {
+              "x_m": 0.25,
+              "y_m": 0.19,
+              "joint": "fl_wheel",
+              "radius_m": 0.1,
+              "steering_sign": -1,
+              "steering_joint": "fl_steering_joint",
+              "rolling_direction_rad": 0.0,
+              "max_steering_angle_rad": 2.1
+            },
+            {
+              "x_m": 0.25,
+              "y_m": -0.19,
+              "joint": "fr_wheel",
+              "radius_m": 0.1,
+              "steering_sign": -1,
+              "steering_joint": "fr_steering_joint",
+              "rolling_direction_rad": 0.0,
+              "max_steering_angle_rad": 2.1
+            },
+            {
+              "x_m": -0.25,
+              "y_m": 0.19,
+              "joint": "rl_wheel",
+              "radius_m": 0.1,
+              "steering_sign": -1,
+              "steering_joint": "rl_steering_joint",
+              "rolling_direction_rad": 0.0,
+              "max_steering_angle_rad": 2.1
+            },
+            {
+              "x_m": -0.25,
+              "y_m": -0.19,
+              "joint": "rr_wheel",
+              "radius_m": 0.1,
+              "steering_sign": -1,
+              "steering_joint": "rr_steering_joint",
+              "rolling_direction_rad": 0.0,
+              "max_steering_angle_rad": 2.1
+            }
+          ],
+          "max_wheel_velocity_rad_s": 20.0,
+          "max_steering_velocity_rad_s": 6.28,
+          "max_wheel_acceleration_rad_s2": 10.0
+        }
+      },
+      "can_grip": false,
+      "manipulator_count": 0,
+      "payload_capacity_kg": 100,
+      "reach_m": null,
+      "power_source": "battery",
+      "power_capacity_wh": 1152,
+      "navigation_autonomy_level": "semi_autonomous",
+      "navigation_obstacle_avoidance": false,
+      "maximum_frequency_hz": 50,
+      "minimum_frequency_hz": 0,
+      "sensors": []
+    },
+    "registry_id": "agile-x-robotics/ranger_mini_3",
+    "registry_id_alias": null
+  },
+  "deep-robotics/lite3": {
+    "uuid": "d85787c8-96a2-4552-9049-0285aeadc27b",
+    "name": "DEEP Robotics Lite3",
+    "capabilities": {
+      "has_joints": true,
+      "can_actuate": true,
+      "can_locomote": true,
+      "can_fly": false,
+      "has_legs": true,
+      "has_wheels": false,
+      "locomotion_mode": "legged",
+      "locomotion_config": {
+        "dof": 12,
+        "max_linear_velocity": 2.2,
+        "max_angular_velocity": 0.7
+      },
+      "can_grip": false,
+      "manipulator_count": 0,
+      "payload_capacity_kg": 5,
+      "reach_m": null,
+      "power_source": "battery",
+      "power_capacity_wh": 126.7,
+      "navigation_autonomy_level": "waypoint",
+      "navigation_obstacle_avoidance": true,
+      "maximum_frequency_hz": 200,
+      "minimum_frequency_hz": 0,
+      "sensors": [
+        {
+          "id": "lidar",
+          "name": "lidar",
+          "type": "lidar_3d",
+          "model": "Livox Mid-360",
+          "fov_degrees": 59.00000000000001,
+          "parent_link": "MID360_LINK",
+          "offset": {
+            "position": {
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0
+            },
+            "rotation": {
+              "w": 1.0,
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0
+            }
+          },
+          "parameters": {
+            "update_rate": 10.0,
+            "vfov_rad": 1.0297442586766545,
+            "hfov_rad": 6.283185307179586,
+            "min_range": 0.1,
+            "max_range": 70.0,
+            "horizontal_samples": 128,
+            "vertical_samples": 32,
+            "pitch_offset": 0.39269908169872414,
+            "ground_min_z": 0.0,
+            "voxel_resolution": 0.0
+          }
+        },
+        {
+          "id": "front_camera",
+          "name": "front_camera",
+          "type": "rgb",
+          "model": null,
+          "fov_degrees": 42.0,
+          "parent_link": "D435I_LINK",
+          "offset": {
+            "position": {
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0
+            },
+            "rotation": {
+              "w": 0.5,
+              "x": 0.5,
+              "y": -0.5,
+              "z": -0.5
+            }
+          },
+          "parameters": {
+            "width": 1280,
+            "height": 720,
+            "update_rate": 30.0,
+            "vfov_rad": 0.7330382858376184
+          }
+        },
+        {
+          "id": "front_depth_camera",
+          "name": "front_depth_camera",
+          "type": "depth",
+          "model": "Intel RealSense D435i",
+          "fov_degrees": 58.00000000000001,
+          "parent_link": "D435I_LINK",
+          "offset": {
+            "position": {
+              "x": 0.01,
+              "y": 0.0,
+              "z": 0.0
+            },
+            "rotation": {
+              "w": 0.5,
+              "x": 0.5,
+              "y": -0.5,
+              "z": -0.5
+            }
+          },
+          "parameters": {
+            "width": 848,
+            "height": 480,
+            "update_rate": 30.0,
+            "vfov_rad": 1.0122909661567112,
+            "min_depth": 0.2,
+            "max_depth": 10.0,
+            "color_mode": "grayscale"
+          }
+        },
+        {
+          "id": "imu",
+          "name": "imu",
+          "type": "imu",
+          "model": null,
+          "parent_link": "IMU_LINK",
+          "offset": {
+            "position": {
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0
+            },
+            "rotation": {
+              "w": 1.0,
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0
+            }
+          },
+          "parameters": {
+            "update_rate": 200.0
+          }
+        }
+      ]
+    },
+    "registry_id": "deep-robotics/lite3",
+    "registry_id_alias": null
+  },
+  "epson/ax6": {
+    "uuid": "3cff4946-9406-434d-96e3-c93ccb720158",
+    "name": "Epson AX6",
+    "capabilities": {
+      "has_joints": true,
+      "can_actuate": true,
+      "can_locomote": false,
+      "can_fly": false,
+      "has_legs": false,
+      "has_wheels": false,
+      "locomotion_mode": "stationary",
+      "locomotion_config": {
+        "dof": 0,
+        "max_linear_velocity": 0.0,
+        "max_angular_velocity": 0.0
+      },
+      "can_grip": true,
+      "manipulator_count": 1,
+      "payload_capacity_kg": 6.0,
+      "reach_m": 1.235,
+      "power_source": "tethered",
+      "power_capacity_wh": -1,
+      "navigation_autonomy_level": "none",
+      "navigation_obstacle_avoidance": false,
+      "maximum_frequency_hz": 30,
+      "minimum_frequency_hz": 0,
+      "sensors": []
+    },
+    "registry_id": "epson/ax6",
+    "registry_id_alias": null
+  },
+  "duatic/dynaarm": {
+    "uuid": "ea079013-1995-4d84-ab49-4df083cc5ef4",
+    "name": "Duatic DynaArm",
+    "capabilities": {
+      "has_joints": true,
+      "can_actuate": true,
+      "can_locomote": false,
+      "can_fly": false,
+      "has_legs": false,
+      "has_wheels": false,
+      "locomotion_mode": "stationary",
+      "locomotion_config": {
+        "dof": 0,
+        "max_linear_velocity": 0.0,
+        "max_angular_velocity": 0.0
+      },
+      "can_grip": true,
+      "manipulator_count": 1,
+      "payload_capacity_kg": 12.0,
+      "reach_m": 1.101,
+      "power_source": "tethered",
+      "power_capacity_wh": -1,
+      "navigation_autonomy_level": "none",
+      "navigation_obstacle_avoidance": false,
+      "maximum_frequency_hz": 30,
+      "minimum_frequency_hz": 0,
+      "sensors": []
+    },
+    "registry_id": "duatic/dynaarm",
+    "registry_id_alias": null
+  },
+  "ascento/ascento_research": {
+    "uuid": "9c1cd8f7-c944-4068-923c-6584efcfdff9",
+    "name": "Ascento Research",
+    "capabilities": {
+      "has_joints": true,
+      "can_actuate": true,
+      "wheel_joints": [
+        "ascento_ankle_left",
+        "ascento_ankle_right"
+      ],
+      "can_locomote": true,
+      "can_fly": false,
+      "has_legs": true,
+      "has_wheels": true,
+      "locomotion_mode": "hybrid",
+      "locomotion_config": {
+        "dof": 2,
+        "max_linear_velocity": 1.39,
+        "max_angular_velocity": 1.5,
+        "drive": {
+          "type": "balancing",
+          "left_joint": "ascento_ankle_left",
+          "right_joint": "ascento_ankle_right",
+          "wheel_radius_m": 0.2725,
+          "wheel_separation_m": 0.573,
+          "max_wheel_torque_nm": 40.0,
+          "max_wheel_velocity_rad_s": 20.0
+        }
+      },
+      "can_grip": false,
+      "manipulator_count": 0,
+      "payload_capacity_kg": 0,
+      "reach_m": null,
+      "power_source": "battery",
+      "power_capacity_wh": 882,
+      "navigation_autonomy_level": "semi_autonomous",
+      "navigation_obstacle_avoidance": true,
+      "maximum_frequency_hz": 50,
+      "minimum_frequency_hz": 0,
+      "sensors": [
+        {
+          "id": "imu",
+          "name": "imu",
+          "type": "imu",
+          "model": null,
+          "parent_link": "imu_link",
+          "offset": {
+            "position": {
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0
+            },
+            "rotation": {
+              "w": 1.0,
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0
+            }
+          },
+          "parameters": {
+            "update_rate": 100.0
+          }
+        },
+        {
+          "id": "lidar",
+          "name": "lidar",
+          "type": "lidar_3d",
+          "model": "Hesai JT16",
+          "fov_degrees": 40.0,
+          "parent_link": "hesai_lidar_link",
+          "offset": {
+            "position": {
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.1
+            },
+            "rotation": {
+              "w": 1.0,
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0
+            }
+          },
+          "parameters": {
+            "update_rate": 10.0,
+            "vfov_rad": 0.6981317007977318,
+            "hfov_rad": 6.283185307179586,
+            "min_range": 0.15,
+            "max_range": 30.0,
+            "points_per_second": 48000,
+            "horizontal_samples": 300,
+            "vertical_samples": 16,
+            "pitch_offset": 0.3490658503988659
+          }
+        },
+        {
+          "id": "front_camera_color",
+          "name": "front_camera_color",
+          "type": "rgb",
+          "model": null,
+          "fov_degrees": 42.0,
+          "parent_link": "realsense_d435i_front_color_optical_frame",
+          "offset": {
+            "position": {
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0
+            },
+            "rotation": {
+              "w": 0.0,
+              "x": 1.0,
+              "y": 0.0,
+              "z": 0.0
+            }
+          },
+          "parameters": {
+            "width": 1280,
+            "height": 720,
+            "update_rate": 30.0,
+            "vfov_rad": 0.7330382858376184
+          }
+        },
+        {
+          "id": "front_camera_depth",
+          "name": "front_camera_depth",
+          "type": "depth",
+          "model": "Intel RealSense D435i",
+          "fov_degrees": 58.00000000000001,
+          "parent_link": "realsense_d435i_front_depth_optical_frame",
+          "offset": {
+            "position": {
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.01
+            },
+            "rotation": {
+              "w": 0.0,
+              "x": 1.0,
+              "y": 0.0,
+              "z": 0.0
+            }
+          },
+          "parameters": {
+            "width": 848,
+            "height": 480,
+            "update_rate": 30.0,
+            "vfov_rad": 1.0122909661567112,
+            "min_depth": 0.2,
+            "max_depth": 10.0,
+            "color_mode": "grayscale",
+            "registered_to": "front_camera_color"
+          }
+        },
+        {
+          "id": "zed2i_left_camera",
+          "name": "zed2i_left_camera",
+          "type": "rgb",
+          "model": null,
+          "fov_degrees": 70.0,
+          "parent_link": "zed2i_left_camera_optical_frame",
+          "offset": {
+            "position": {
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.03
+            },
+            "rotation": {
+              "w": 0.0,
+              "x": 1.0,
+              "y": 0.0,
+              "z": 0.0
+            }
+          },
+          "parameters": {
+            "width": 1280,
+            "height": 720,
+            "update_rate": 30.0,
+            "vfov_rad": 1.2217304763960306
+          }
+        }
+      ]
+    },
+    "registry_id": "ascento/ascento_research",
+    "registry_id_alias": null
+  },
+  "flir/a70": {
+    "uuid": "757d6119-924b-4fb8-b620-ed2a242fc0b3",
+    "name": "A70",
+    "capabilities": {
+      "has_joints": false,
+      "can_actuate": false,
+      "can_locomote": false,
+      "can_fly": false,
+      "has_legs": false,
+      "has_wheels": false,
+      "locomotion_mode": "stationary",
+      "can_grip": false,
+      "manipulator_count": 0,
+      "payload_capacity_kg": 0,
+      "reach_m": null,
+      "power_source": null,
+      "power_capacity_wh": -1,
+      "navigation_autonomy_level": null,
+      "navigation_obstacle_avoidance": false,
+      "maximum_frequency_hz": 30,
+      "minimum_frequency_hz": 0,
+      "sensors": [
+        {
+          "id": "thermal_imager",
+          "name": "thermal_imager",
+          "type": "rgb",
+          "model": null,
+          "fov_degrees": 74.0,
+          "parent_link": "thermal_optical_frame",
+          "offset": {
+            "position": {
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0
+            },
+            "rotation": {
+              "w": 6.123233995736766e-17,
+              "x": 1.0,
+              "y": 0.0,
+              "z": 0.0
+            }
+          },
+          "parameters": {
+            "width": 640,
+            "height": 480,
+            "update_rate": 30,
+            "vfov_rad": 1.2915436464758039
+          },
+          "extensions": {
+            "cyberwave": {
+              "display_palette": "thermal"
+            },
+            "generation": {
+              "assumptions": [
+                "User confirmed FLIR A70 with the 95 degree lens. Manufacturer specifies 640x480 thermal resolution and 30 Hz.",
+                "Manufacturer specifies 95 degrees horizontal by 74 degrees vertical. Canonical camera parameters store vfov_rad=1.2915436464758039; horizontal manufacturer FOV is reference evidence only.",
+                "Documented hardware properties: uncooled microbolometer, 7.5\u201314.0 \u00b5m spectral range and radiometric infrared output. No temperature calibration, accuracy emulation or running thermal simulation is claimed.",
+                "type=rgb with display_palette=thermal is the thermal transport contract, not a visible-light substitution. color_mode remains unknown.",
+                "Optical origin is a nominal front-lens datum, not a calibrated entrance pupil. Optical Z aligns with body +X, optical X with -Y and optical Y with -Z.",
+                "MSX is unsupported for 95\u00b0 lenses. A separate documented visible camera is represented independently; no depth channel is added."
+              ],
+              "reference_optics": {
+                "source_url": "https://support.flir.com/DsDownload/Assets/89995-0101-en-US.html",
+                "projection_note": "Manufacturer nominal 95 x 74 degree optics. Cyberwave stores vertical FOV only; a rectilinear 640x480 preview derives 90.270867 degrees horizontally. Lens distortion and per-unit calibration are not represented.",
+                "manufacturer_hfov_rad": 1.6580627893946132,
+                "manufacturer_vfov_rad": 1.2915436464758039
+              },
+              "hardware_calibrated": false
+            }
+          }
+        },
+        {
+          "id": "visible_imager",
+          "name": "visible_imager",
+          "type": "rgb",
+          "model": null,
+          "fov_degrees": 43.31915567941523,
+          "parent_link": "visible_optical_frame",
+          "offset": {
+            "position": {
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0
+            },
+            "rotation": {
+              "w": 6.123233995736766e-17,
+              "x": 1.0,
+              "y": 0.0,
+              "z": 0.0
+            }
+          },
+          "parameters": {
+            "width": 1280,
+            "height": 960,
+            "update_rate": null,
+            "vfov_rad": 0.756061895789797
+          },
+          "extensions": {
+            "generation": {
+              "assumptions": [
+                "Visible camera and 1280 \u00d7 960 resolution are documented in the supplied R&D datasheet, page 2.",
+                "This is the separate visible-light channel, not the thermal transport. No thermal palette or MSX capability is assigned.",
+                "Extrinsics are nominal preview estimates based on the generic front drawing; Frame rate, color encoding and clipping are unspecified.",
+                "The optional visible channel has documented 67 degree diagonal FOV; vertical FOV is a derived nominal pinhole value. MSX/blending is unavailable with the 95 degree IR lens."
+              ],
+              "reference_optics": {
+                "source_url": "https://support.flir.com/DsDownload/Assets/89995-0101-en-US.html",
+                "projection_note": "Nominal vertical FOV derived from documented 67 degree diagonal FOV and 1280x960 aspect ratio, assuming a rectilinear pinhole. Not per-unit calibration.",
+                "manufacturer_dfov_rad": 1.1693705988362009
+              },
+              "hardware_calibrated": false
+            }
+          }
+        }
+      ]
+    },
+    "registry_id": "flir/a70",
+    "registry_id_alias": null
+  },
+  "flir/a40": {
+    "uuid": "02702456-1338-4c5b-a8c4-0f16004fd41c",
+    "name": "A40",
+    "capabilities": {
+      "has_joints": false,
+      "can_actuate": false,
+      "can_locomote": false,
+      "can_fly": false,
+      "has_legs": false,
+      "has_wheels": false,
+      "locomotion_mode": "stationary",
+      "can_grip": false,
+      "manipulator_count": 0,
+      "payload_capacity_kg": 0,
+      "reach_m": null,
+      "power_source": null,
+      "power_capacity_wh": -1,
+      "navigation_autonomy_level": null,
+      "navigation_obstacle_avoidance": false,
+      "maximum_frequency_hz": 30,
+      "minimum_frequency_hz": 0,
+      "sensors": [
+        {
+          "id": "thermal_imager",
+          "name": "thermal_imager",
+          "type": "rgb",
+          "model": null,
+          "fov_degrees": 74.0,
+          "parent_link": "thermal_optical_frame",
+          "offset": {
+            "position": {
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0
+            },
+            "rotation": {
+              "w": 6.123233995736766e-17,
+              "x": 1.0,
+              "y": 0.0,
+              "z": 0.0
+            }
+          },
+          "parameters": {
+            "width": 320,
+            "height": 240,
+            "update_rate": 30,
+            "vfov_rad": 1.2915436464758039
+          },
+          "extensions": {
+            "cyberwave": {
+              "display_palette": "thermal"
+            },
+            "generation": {
+              "assumptions": [
+                "FLIR A40 with 95 degree thermal lens; geometry reused from flir/a70 by user request.",
+                "Optical extrinsics, center of mass and inertia are inherited nominal estimates, not hardware calibration.",
+                "Native radiometric resolution is 320x240, 76800 detector pixels, 25 micrometre pitch, 30 Hz.",
+                "Do not confuse an upscaled 640x480 video stream with native radiometric resolution.",
+                "Thermal transport uses type=rgb and extensions.cyberwave.display_palette=thermal; this is not a visible-light sensor.",
+                "Manufacturer optics are 95 degrees horizontal by 74 degrees vertical. The nominal pinhole preview preserves vertical FOV; lens distortion is not calibrated.",
+                "Spectral range 7.5\u201314 micrometres. No temperature-measurement accuracy or operating calibration is simulated.",
+                "Minimum focus distance 0.1 m is an optical specification, not a simulator near clipping plane."
+              ],
+              "reference_optics": {
+                "source_url": "https://www.flir.com/en-eu/products/a40_a50_a70-image-streaming/",
+                "manufacturer_hfov_rad": 1.6580627893946132,
+                "manufacturer_vfov_rad": 1.2915436464758039
+              },
+              "reference_detector": {
+                "source_url": "https://www.flir.com/en-eu/products/a40_a50_a70-image-streaming/",
+                "pixel_count": 76800,
+                "pixel_pitch_m": 2.4999999999999998e-05
+              },
+              "hardware_calibrated": false
+            }
+          }
+        },
+        {
+          "id": "visible_imager",
+          "name": "visible_imager",
+          "type": "rgb",
+          "model": null,
+          "fov_degrees": 43.31915567941523,
+          "parent_link": "visible_optical_frame",
+          "offset": {
+            "position": {
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0
+            },
+            "rotation": {
+              "w": 6.123233995736766e-17,
+              "x": 1.0,
+              "y": 0.0,
+              "z": 0.0
+            }
+          },
+          "parameters": {
+            "width": 1280,
+            "height": 960,
+            "update_rate": null,
+            "vfov_rad": 0.756061895789797
+          },
+          "extensions": {
+            "generation": {
+              "assumptions": [
+                "FLIR A40 with 95 degree thermal lens; geometry reused from flir/a70 by user request.",
+                "Optical extrinsics, center of mass and inertia are inherited nominal estimates, not hardware calibration.",
+                "Visible camera is included; not the thermal channel.",
+                "1280x960 visible resolution; nominal vertical FOV derived from family documented 67 degree diagonal FOV. Frame rate, clipping and color encoding remain unspecified."
+              ],
+              "reference_optics": {
+                "source_url": "https://www.flir.com/en-eu/products/a40_a50_a70-image-streaming/",
+                "projection_note": "Vertical FOV derived from 67 degree diagonal and 4:3 aspect ratio; nominal, not calibration.",
+                "manufacturer_dfov_rad": 1.1693705988362009
+              },
+              "hardware_calibrated": false
+            }
+          }
+        }
+      ]
+    },
+    "registry_id": "flir/a40",
+    "registry_id_alias": null
+  },
+  "flir/a50": {
+    "uuid": "0fca357e-03cc-4991-a854-c5150faef71a",
+    "name": "A50",
+    "capabilities": {
+      "has_joints": false,
+      "can_actuate": false,
+      "can_locomote": false,
+      "can_fly": false,
+      "has_legs": false,
+      "has_wheels": false,
+      "locomotion_mode": "stationary",
+      "can_grip": false,
+      "manipulator_count": 0,
+      "payload_capacity_kg": 0,
+      "reach_m": null,
+      "power_source": null,
+      "power_capacity_wh": -1,
+      "navigation_autonomy_level": null,
+      "navigation_obstacle_avoidance": false,
+      "maximum_frequency_hz": 30,
+      "minimum_frequency_hz": 0,
+      "sensors": [
+        {
+          "id": "thermal_imager",
+          "name": "thermal_imager",
+          "type": "rgb",
+          "model": null,
+          "fov_degrees": 74.0,
+          "parent_link": "thermal_optical_frame",
+          "offset": {
+            "position": {
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0
+            },
+            "rotation": {
+              "w": 6.123233995736766e-17,
+              "x": 1.0,
+              "y": 0.0,
+              "z": 0.0
+            }
+          },
+          "parameters": {
+            "width": 464,
+            "height": 348,
+            "update_rate": 30,
+            "vfov_rad": 1.2915436464758039
+          },
+          "extensions": {
+            "cyberwave": {
+              "display_palette": "thermal"
+            },
+            "generation": {
+              "assumptions": [
+                "FLIR A50 with 95 degree thermal lens; geometry reused from flir/a70 by user request.",
+                "Optical extrinsics, center of mass and inertia are inherited nominal estimates, not hardware calibration.",
+                "Native radiometric resolution is 464x348, 161472 detector pixels, 17 micrometre pitch, 30 Hz.",
+                "Do not confuse an upscaled 640x480 video stream with native radiometric resolution.",
+                "Thermal transport uses type=rgb and extensions.cyberwave.display_palette=thermal; this is not a visible-light sensor.",
+                "Manufacturer optics are 95 degrees horizontal by 74 degrees vertical. The nominal pinhole preview preserves vertical FOV; lens distortion is not calibrated.",
+                "Spectral range 7.5\u201314 micrometres. No temperature-measurement accuracy or operating calibration is simulated.",
+                "Minimum focus distance 0.1 m is an optical specification, not a simulator near clipping plane."
+              ],
+              "reference_optics": {
+                "source_url": "https://www.flir.com/en-eu/products/a40_a50_a70-image-streaming/",
+                "manufacturer_hfov_rad": 1.6580627893946132,
+                "manufacturer_vfov_rad": 1.2915436464758039
+              },
+              "reference_detector": {
+                "source_url": "https://www.flir.com/en-eu/products/a40_a50_a70-image-streaming/",
+                "pixel_count": 161472,
+                "pixel_pitch_m": 1.7e-05
+              },
+              "hardware_calibrated": false
+            }
+          }
+        },
+        {
+          "id": "visible_imager",
+          "name": "visible_imager",
+          "type": "rgb",
+          "model": null,
+          "fov_degrees": 43.31915567941523,
+          "parent_link": "visible_optical_frame",
+          "offset": {
+            "position": {
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0
+            },
+            "rotation": {
+              "w": 6.123233995736766e-17,
+              "x": 1.0,
+              "y": 0.0,
+              "z": 0.0
+            }
+          },
+          "parameters": {
+            "width": 1280,
+            "height": 960,
+            "update_rate": null,
+            "vfov_rad": 0.756061895789797
+          },
+          "extensions": {
+            "generation": {
+              "assumptions": [
+                "FLIR A50 with 95 degree thermal lens; geometry reused from flir/a70 by user request.",
+                "Optical extrinsics, center of mass and inertia are inherited nominal estimates, not hardware calibration.",
+                "Visible camera is an optional accessory represented in this variant; not the thermal channel.",
+                "1280x960 visible resolution; nominal vertical FOV derived from family documented 67 degree diagonal FOV. Frame rate, clipping and color encoding remain unspecified."
+              ],
+              "reference_optics": {
+                "source_url": "https://www.flir.com/en-eu/products/a40_a50_a70-image-streaming/",
+                "projection_note": "Vertical FOV derived from 67 degree diagonal and 4:3 aspect ratio; nominal, not calibration.",
+                "manufacturer_dfov_rad": 1.1693705988362009
+              },
+              "hardware_calibrated": false
+            }
+          }
+        }
+      ]
+    },
+    "registry_id": "flir/a50",
+    "registry_id_alias": null
+  },
+  "safegas/sg100d": {
+    "uuid": "0bc299ac-357f-4044-b5ca-84e1550f2c54",
+    "name": "SG100-D",
+    "capabilities": {
+      "has_joints": false,
+      "can_actuate": false,
+      "can_locomote": false,
+      "can_fly": false,
+      "has_legs": false,
+      "has_wheels": false,
+      "locomotion_mode": "stationary",
+      "can_grip": false,
+      "manipulator_count": 0,
+      "payload_capacity_kg": 0,
+      "reach_m": null,
+      "power_source": null,
+      "power_capacity_wh": -1,
+      "navigation_autonomy_level": null,
+      "navigation_obstacle_avoidance": false,
+      "maximum_frequency_hz": 30,
+      "minimum_frequency_hz": 0,
+      "sensors": [
+        {
+          "id": "co",
+          "name": "co",
+          "type": "generic",
+          "model": null,
+          "parent_link": "detector_body",
+          "offset": {
+            "position": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "rotation": {
+              "w": 1,
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          },
+          "parameters": {
+            "update_rate": null,
+            "unit": "ppm",
+            "operating_range": {
+              "max": 1000,
+              "min": 0
+            }
+          }
+        },
+        {
+          "id": "co2",
+          "name": "co2",
+          "type": "generic",
+          "model": null,
+          "parent_link": "detector_body",
+          "offset": {
+            "position": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "rotation": {
+              "w": 1,
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          },
+          "parameters": {
+            "update_rate": null,
+            "unit": "ppm",
+            "operating_range": {
+              "max": 5000,
+              "min": 0
+            }
+          }
+        },
+        {
+          "id": "o2",
+          "name": "o2",
+          "type": "generic",
+          "model": null,
+          "parent_link": "detector_body",
+          "offset": {
+            "position": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "rotation": {
+              "w": 1,
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          },
+          "parameters": {
+            "update_rate": null,
+            "unit": "%VOL",
+            "operating_range": {
+              "max": 25,
+              "min": 0
+            }
+          }
+        },
+        {
+          "id": "ex",
+          "name": "ex",
+          "type": "generic",
+          "model": null,
+          "parent_link": "detector_body",
+          "offset": {
+            "position": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "rotation": {
+              "w": 1,
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          },
+          "parameters": {
+            "update_rate": null,
+            "unit": "%LEL",
+            "operating_range": {
+              "max": 100,
+              "min": 0
+            }
+          }
+        }
+      ]
+    },
+    "registry_id": "safegas/sg100d",
+    "registry_id_alias": null
+  },
+  "guardmex/gmja400-mob": {
+    "uuid": "39086ee6-dd65-4769-88eb-c66b75a8dc0d",
+    "name": "GMJA400-MOB",
+    "capabilities": {
+      "has_joints": false,
+      "can_actuate": false,
+      "can_locomote": false,
+      "can_fly": false,
+      "has_legs": false,
+      "has_wheels": false,
+      "locomotion_mode": "stationary",
+      "can_grip": false,
+      "manipulator_count": 0,
+      "payload_capacity_kg": 0,
+      "reach_m": null,
+      "power_source": null,
+      "power_capacity_wh": -1,
+      "navigation_autonomy_level": null,
+      "navigation_obstacle_avoidance": false,
+      "maximum_frequency_hz": 30,
+      "minimum_frequency_hz": 0,
+      "sensors": [
+        {
+          "id": "combustible_gas_ex",
+          "name": "combustible_gas_ex",
+          "type": "generic",
+          "model": null,
+          "parent_link": "module_body",
+          "offset": {
+            "position": {
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0
+            },
+            "rotation": {
+              "w": 1.0,
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0
+            }
+          },
+          "parameters": {
+            "update_rate": null,
+            "unit": "%LEL",
+            "operating_range": {
+              "max": 100,
+              "min": 0
+            }
+          },
+          "extensions": {
+            "generation": {
+              "assumptions": [
+                "Supplied gmja400-s-mob-4.webp nameplate: EX, 0-100 %LEL. Gas configuration is order-specific.",
+                "Module-body origin is an uncalibrated sensor-frame placeholder; acquisition rate is unspecified.",
+                "Combustible species and calibration gas are unspecified."
+              ],
+              "hardware_calibrated": false
+            }
+          }
+        },
+        {
+          "id": "oxygen_o2",
+          "name": "oxygen_o2",
+          "type": "generic",
+          "model": null,
+          "parent_link": "module_body",
+          "offset": {
+            "position": {
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0
+            },
+            "rotation": {
+              "w": 1.0,
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0
+            }
+          },
+          "parameters": {
+            "update_rate": null,
+            "unit": "%VOL",
+            "operating_range": {
+              "max": 30,
+              "min": 0
+            }
+          },
+          "extensions": {
+            "generation": {
+              "assumptions": [
+                "Supplied gmja400-s-mob-4.webp nameplate: O2, 0-30 %VOL. Gas configuration is order-specific.",
+                "Module-body origin is an uncalibrated sensor-frame placeholder; acquisition rate is unspecified."
+              ],
+              "hardware_calibrated": false
+            }
+          }
+        },
+        {
+          "id": "hydrogen_sulfide_h2s",
+          "name": "hydrogen_sulfide_h2s",
+          "type": "generic",
+          "model": null,
+          "parent_link": "module_body",
+          "offset": {
+            "position": {
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0
+            },
+            "rotation": {
+              "w": 1.0,
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0
+            }
+          },
+          "parameters": {
+            "update_rate": null,
+            "unit": "ppm",
+            "operating_range": {
+              "max": 100,
+              "min": 0
+            }
+          },
+          "extensions": {
+            "generation": {
+              "assumptions": [
+                "Supplied gmja400-s-mob-4.webp nameplate: H2S, 0-100 ppm. Gas configuration is order-specific.",
+                "Module-body origin is an uncalibrated sensor-frame placeholder; acquisition rate is unspecified."
+              ],
+              "hardware_calibrated": false
+            }
+          }
+        },
+        {
+          "id": "carbon_monoxide_co",
+          "name": "carbon_monoxide_co",
+          "type": "generic",
+          "model": null,
+          "parent_link": "module_body",
+          "offset": {
+            "position": {
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0
+            },
+            "rotation": {
+              "w": 1.0,
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0
+            }
+          },
+          "parameters": {
+            "update_rate": null,
+            "unit": "ppm",
+            "operating_range": {
+              "max": 10000,
+              "min": 0
+            }
+          },
+          "extensions": {
+            "generation": {
+              "assumptions": [
+                "Supplied gmja400-s-mob-4.webp nameplate: CO, 0-10000 ppm. Gas configuration is order-specific.",
+                "Module-body origin is an uncalibrated sensor-frame placeholder; acquisition rate is unspecified."
+              ],
+              "hardware_calibrated": false
+            }
+          }
+        },
+        {
+          "id": "temperature",
+          "name": "temperature",
+          "type": "temperature",
+          "model": null,
+          "parent_link": "module_body",
+          "offset": {
+            "position": {
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0
+            },
+            "rotation": {
+              "w": 1.0,
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0
+            }
+          },
+          "parameters": {
+            "update_rate": null,
+            "unit": "\u00b0C"
+          },
+          "extensions": {
+            "generation": {
+              "assumptions": [
+                "Temperature and humidity measurement documented in gmja400-s-mob-datasheet.pdf, pages 1-3. Measurement span, resolution and acquisition rate are unspecified; environmental limits are not measurement ranges.",
+                "Module-body origin is an uncalibrated sensor-frame placeholder; acquisition rate is unspecified."
+              ],
+              "hardware_calibrated": false
+            }
+          }
+        },
+        {
+          "id": "relative_humidity",
+          "name": "relative_humidity",
+          "type": "humidity",
+          "model": null,
+          "parent_link": "module_body",
+          "offset": {
+            "position": {
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0
+            },
+            "rotation": {
+              "w": 1.0,
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0
+            }
+          },
+          "parameters": {
+            "update_rate": null,
+            "unit": "%RH"
+          },
+          "extensions": {
+            "generation": {
+              "assumptions": [
+                "Temperature and humidity measurement documented in gmja400-s-mob-datasheet.pdf, pages 1-3. Measurement span, resolution and acquisition rate are unspecified; environmental limits are not measurement ranges.",
+                "Module-body origin is an uncalibrated sensor-frame placeholder; acquisition rate is unspecified."
+              ],
+              "hardware_calibrated": false
+            }
+          }
+        }
+      ]
+    },
+    "registry_id": "guardmex/gmja400-mob",
+    "registry_id_alias": null
+  },
+  "cyberwave-hw/cyberbox": {
+    "uuid": "8eb05466-9a1f-421e-9e8b-2a40ea88dff2",
+    "name": "cyberbox",
+    "capabilities": {
+      "has_joints": false,
+      "can_actuate": false,
+      "can_locomote": false,
+      "can_fly": false,
+      "has_legs": false,
+      "has_wheels": false,
+      "locomotion_mode": "stationary",
+      "can_grip": false,
+      "manipulator_count": 0,
+      "payload_capacity_kg": 0,
+      "reach_m": null,
+      "power_source": null,
+      "power_capacity_wh": -1,
+      "navigation_autonomy_level": null,
+      "navigation_obstacle_avoidance": false,
+      "maximum_frequency_hz": 30,
+      "minimum_frequency_hz": 0,
+      "sensors": []
+    },
+    "registry_id": "cyberwave-hw/cyberbox",
+    "registry_id_alias": null
+  },
+  "cyberwave-hw/cybermount-go2": {
+    "uuid": "60b492ba-3aa7-4c8c-a2d6-1dc347c10967",
+    "name": "cybermount go2",
+    "capabilities": {
+      "has_joints": false,
+      "can_actuate": false,
+      "can_locomote": false,
+      "can_fly": false,
+      "has_legs": false,
+      "has_wheels": false,
+      "locomotion_mode": "stationary",
+      "can_grip": false,
+      "manipulator_count": 0,
+      "payload_capacity_kg": 0,
+      "reach_m": null,
+      "power_source": null,
+      "power_capacity_wh": -1,
+      "navigation_autonomy_level": null,
+      "navigation_obstacle_avoidance": false,
+      "maximum_frequency_hz": 30,
+      "minimum_frequency_hz": 0,
+      "sensors": []
+    },
+    "registry_id": "cyberwave-hw/cybermount-go2",
     "registry_id_alias": null
   }
 }

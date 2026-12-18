@@ -34,13 +34,12 @@ class SensorSourceSlotSchema(BaseModel):
     label: StrictStr
     unit: StrictStr
     type: StrictStr
-    use_recorded: StrictBool
     dataset_missing: StrictBool
     type_mismatch: StrictBool
     unit_mismatch: StrictBool
     allow_type_mismatch: StrictBool
     operating_range: Optional[SensorSourceOperatingRangeSchema] = None
-    __properties: ClassVar[List[str]] = ["slot", "dataset_uuid", "channel_id", "label", "unit", "type", "use_recorded", "dataset_missing", "type_mismatch", "unit_mismatch", "allow_type_mismatch", "operating_range"]
+    __properties: ClassVar[List[str]] = ["slot", "dataset_uuid", "channel_id", "label", "unit", "type", "dataset_missing", "type_mismatch", "unit_mismatch", "allow_type_mismatch", "operating_range"]
 
     model_config = ConfigDict(
         validate_by_name=True,
@@ -107,7 +106,6 @@ class SensorSourceSlotSchema(BaseModel):
             "label": obj.get("label"),
             "unit": obj.get("unit"),
             "type": obj.get("type"),
-            "use_recorded": obj.get("use_recorded"),
             "dataset_missing": obj.get("dataset_missing"),
             "type_mismatch": obj.get("type_mismatch"),
             "unit_mismatch": obj.get("unit_mismatch"),

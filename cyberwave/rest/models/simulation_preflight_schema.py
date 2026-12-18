@@ -17,7 +17,7 @@ import pprint
 import re  # noqa: F401
 import json
 
-from pydantic import BaseModel, ConfigDict, StrictBool, StrictStr, field_validator
+from pydantic import BaseModel, ConfigDict, StrictBool, StrictInt, StrictStr, field_validator
 from typing import Any, ClassVar, Dict, List, Optional
 from cyberwave.rest.models.simulation_blocking_asset_schema import SimulationBlockingAssetSchema
 from cyberwave.rest.models.simulation_capacity_schema import SimulationCapacitySchema
@@ -42,9 +42,10 @@ class SimulationPreflightSchema(BaseModel):
     reasons: Optional[List[StrictStr]] = None
     bundle: SimulationSceneBundleStatusSchema
     environment_revision: Optional[StrictStr] = None
+    pending_overdue_after_seconds: Optional[StrictInt] = None
     capacity: Optional[SimulationCapacitySchema] = None
     warnings: Optional[List[SimulationPreflightWarningSchema]] = None
-    __properties: ClassVar[List[str]] = ["backend", "execution_profile", "enabled", "eligible", "available_backends", "execution_profiles", "experimental_execution_profiles", "blocking_assets", "reasons", "bundle", "environment_revision", "capacity", "warnings"]
+    __properties: ClassVar[List[str]] = ["backend", "execution_profile", "enabled", "eligible", "available_backends", "execution_profiles", "experimental_execution_profiles", "blocking_assets", "reasons", "bundle", "environment_revision", "pending_overdue_after_seconds", "capacity", "warnings"]
 
     @field_validator('backend')
     def backend_validate_enum(cls, value):
@@ -132,6 +133,11 @@ class SimulationPreflightSchema(BaseModel):
         if self.environment_revision is None and "environment_revision" in self.model_fields_set:
             _dict['environment_revision'] = None
 
+        # set to None if pending_overdue_after_seconds (nullable) is None
+        # and model_fields_set contains the field
+        if self.pending_overdue_after_seconds is None and "pending_overdue_after_seconds" in self.model_fields_set:
+            _dict['pending_overdue_after_seconds'] = None
+
         # set to None if capacity (nullable) is None
         # and model_fields_set contains the field
         if self.capacity is None and "capacity" in self.model_fields_set:
@@ -160,6 +166,7 @@ class SimulationPreflightSchema(BaseModel):
             "reasons": obj.get("reasons"),
             "bundle": SimulationSceneBundleStatusSchema.from_dict(obj["bundle"]) if obj.get("bundle") is not None else None,
             "environment_revision": obj.get("environment_revision"),
+            "pending_overdue_after_seconds": obj.get("pending_overdue_after_seconds"),
             "capacity": SimulationCapacitySchema.from_dict(obj["capacity"]) if obj.get("capacity") is not None else None,
             "warnings": [SimulationPreflightWarningSchema.from_dict(_item) for _item in obj["warnings"]] if obj.get("warnings") is not None else None
         })

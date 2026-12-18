@@ -293,3 +293,71 @@ def test_old_acquisition_does_not_claim_freshness_or_a_new_capture_clock():
     assert track.captured_frame_count == 1
     assert track._current_capture_wall_time is None
     assert track._current_capture_monotonic is None
+
+
+def _record_conversions(monkeypatch, formats: list[str]) -> None:
+    """Record the pixel format of every ``VideoFrame.from_ndarray`` call in recv."""
+    from av import VideoFrame
+
+    from cyberwave.sensor import camera_virtual
+
+    class Recording:
+        @staticmethod
+        def from_ndarray(array, format):
+            formats.append(format)
+            return VideoFrame.from_ndarray(array, format=format)
+
+    monkeypatch.setattr(camera_virtual, "VideoFrame", Recording)
+
+
+def test_a_repeated_sample_is_converted_once(monkeypatch):
+    from cyberwave.sensor.frame import CapturedVideoFrame
+
+    formats: list[str] = []
+    _record_conversions(monkeypatch, formats)
+    pixels = np.zeros((8, 8, 3), dtype=np.uint8)
+    pixels[:, :4] = 200
+    supplied = [CapturedVideoFrame(pixels, 1700000000.25, 12.5, 7)]
+    track = VirtualVideoTrack(
+        lambda: supplied[0], fps=1000, width=8, height=8, keyframe_interval=1
+    )
+
+    frames = [asyncio.run(track.recv()) for _ in range(3)]
+
+    assert formats == ["rgb24", "yuv420p", "yuv420p"]
+    assert [frame.pts for frame in frames] == [0, 1, 2]
+    assert len({id(frame) for frame in frames}) == 3
+    for frame in frames[1:]:
+        assert np.array_equal(frame.to_ndarray(), frames[0].to_ndarray())
+    assert frames[1].key_frame != 1
+    assert frames[2].key_frame == 1
+    assert track.captured_frame_count == 1
+
+    supplied[0] = CapturedVideoFrame(pixels, 1700000000.5, 12.75, 8)
+    asyncio.run(track.recv())
+    assert formats[-1] == "rgb24"
+
+
+def test_arrays_and_samples_after_a_placeholder_are_converted_again(monkeypatch):
+    from cyberwave.sensor.frame import CapturedVideoFrame
+
+    formats: list[str] = []
+    _record_conversions(monkeypatch, formats)
+    pixels = np.full((8, 8, 3), 90, dtype=np.uint8)
+    # A provider may refill the same array in place between ticks.
+    track = VirtualVideoTrack(lambda: pixels, fps=1000, width=8, height=8)
+    asyncio.run(track.recv())
+    asyncio.run(track.recv())
+    assert formats == ["rgb24", "rgb24"]
+
+    formats.clear()
+    sample = CapturedVideoFrame(pixels, 1700000000.25, 12.5, 7)
+    supplied = [sample]
+    track = VirtualVideoTrack(lambda: supplied[0], fps=1000, width=8, height=8)
+    asyncio.run(track.recv())
+    supplied[0] = None
+    asyncio.run(track.recv())
+    supplied[0] = sample
+    asyncio.run(track.recv())
+    assert formats == ["rgb24", "rgb24", "rgb24"]
+    assert np.array_equal(track._current_frame, pixels)

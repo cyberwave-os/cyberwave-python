@@ -49,17 +49,14 @@ interleaved mode's STAP-B/MTAP/FU-B are counted and force a resync.
 from __future__ import annotations
 
 import base64
-import contextlib
 import logging
 import random
-import socket
 import struct
 import threading
 import time
 from collections import deque
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
-from typing_extensions import Self
 
 from .h264_bitstream import (
     NAL_AUD,
@@ -76,11 +73,24 @@ from .h264_bitstream import (
     split_annexb,
 )
 
+# The codec-agnostic RTP layer lives in ``rtp``; re-exported here so existing
+# imports from this module keep working.
+from .rtp import (
+    RESYNC_BACKWARD_JUMP,
+    RTP_HEADER_SIZE,
+    RTP_VERSION,
+    VIDEO_CLOCK_HZ,
+    RtpPacket,
+    RtpParseError,
+    UdpDatagramReceiver,
+    is_dynamic_payload_type,
+    parse_bind,
+    sequence_delta,
+)
+
 logger = logging.getLogger(__name__)
 
-RTP_VERSION = 2
-RTP_HEADER_SIZE = 12
-H264_CLOCK_RATE = 90_000
+H264_CLOCK_RATE = VIDEO_CLOCK_HZ
 DEFAULT_PAYLOAD_TYPE = 96
 DEFAULT_MTU = 1200  # RTP payload bytes; leaves room for IP/UDP/RTP on 1500 links
 
@@ -94,120 +104,6 @@ NAL_FU_B = 29
 
 _UNSUPPORTED_AGGREGATES = frozenset({NAL_STAP_B, NAL_MTAP16, NAL_MTAP24, NAL_FU_B})
 _AU_LEADING_NALS = frozenset({NAL_SEI, NAL_SPS, NAL_PPS, NAL_AUD})
-
-# A sequence number this far *behind* the last one is not a late packet but a
-# sender restart that kept its SSRC (otherwise every packet would be discarded
-# as "reordered" until the counter caught up: up to 32768 packets of freeze).
-RESYNC_BACKWARD_JUMP = 100
-
-
-class RtpParseError(ValueError):
-    """A datagram is not a well-formed RTP version 2 packet."""
-
-
-# -- RTP (RFC 3550) -------------------------------------------------------------
-
-
-@dataclass(frozen=True)
-class RtpPacket:
-    """One RTP packet with padding and header extension already stripped."""
-
-    payload_type: int
-    sequence: int
-    timestamp: int
-    ssrc: int
-    payload: bytes
-    marker: bool = False
-    padding: bool = False
-    extension: bool = False
-    csrcs: tuple[int, ...] = ()
-    extension_profile: int | None = None
-    extension_data: bytes = b""
-
-    @classmethod
-    def parse(cls, data: bytes) -> RtpPacket:
-        if len(data) < RTP_HEADER_SIZE:
-            raise RtpParseError(f"datagram too short for RTP ({len(data)} bytes)")
-        b0, b1, sequence, timestamp, ssrc = struct.unpack_from("!BBHII", data)
-        version = b0 >> 6
-        if version != RTP_VERSION:
-            raise RtpParseError(f"RTP version {version}, expected 2")
-        padding = bool(b0 & 0x20)
-        extension = bool(b0 & 0x10)
-        csrc_count = b0 & 0x0F
-        marker = bool(b1 & 0x80)
-        payload_type = b1 & 0x7F
-
-        offset = RTP_HEADER_SIZE
-        end = len(data)
-        if offset + 4 * csrc_count > end:
-            raise RtpParseError("CSRC list runs past the end of the datagram")
-        csrcs = struct.unpack_from(f"!{csrc_count}I", data, offset)
-        offset += 4 * csrc_count
-
-        extension_profile: int | None = None
-        extension_data = b""
-        if extension:
-            if offset + 4 > end:
-                raise RtpParseError("header extension runs past the datagram")
-            extension_profile, words = struct.unpack_from("!HH", data, offset)
-            offset += 4
-            if offset + 4 * words > end:
-                raise RtpParseError("header extension runs past the datagram")
-            extension_data = bytes(data[offset : offset + 4 * words])
-            offset += 4 * words
-
-        if padding:
-            pad = data[-1]
-            if pad == 0 or offset + pad > end:
-                raise RtpParseError(f"invalid RTP padding length {pad}")
-            end -= pad
-
-        return cls(
-            payload_type=payload_type,
-            sequence=sequence,
-            timestamp=timestamp,
-            ssrc=ssrc,
-            payload=bytes(data[offset:end]),
-            marker=marker,
-            padding=padding,
-            extension=extension,
-            csrcs=tuple(csrcs),
-            extension_profile=extension_profile,
-            extension_data=extension_data,
-        )
-
-    def serialize(self) -> bytes:
-        """Encode without padding (the packetizer never needs it)."""
-        b0 = (RTP_VERSION << 6) | (0x10 if self.extension else 0) | len(self.csrcs)
-        b1 = (0x80 if self.marker else 0) | (self.payload_type & 0x7F)
-        header = struct.pack(
-            "!BBHII",
-            b0,
-            b1,
-            self.sequence & 0xFFFF,
-            self.timestamp & 0xFFFFFFFF,
-            self.ssrc & 0xFFFFFFFF,
-        )
-        header += b"".join(struct.pack("!I", csrc) for csrc in self.csrcs)
-        if self.extension:
-            ext = self.extension_data
-            if len(ext) % 4:
-                raise ValueError("RTP header extension must be a multiple of 4 bytes")
-            header += struct.pack("!HH", self.extension_profile or 0, len(ext) // 4)
-            header += ext
-        return header + self.payload
-
-
-def sequence_delta(previous: int, current: int) -> int:
-    """Signed distance between 16-bit RTP sequence numbers (handles wrap)."""
-    delta = (current - previous) & 0xFFFF
-    return delta - 0x10000 if delta >= 0x8000 else delta
-
-
-def is_dynamic_payload_type(payload_type: int) -> bool:
-    return 96 <= payload_type <= 127
-
 
 # -- SDP and RFC 6184 helpers --------------------------------------------------
 
@@ -615,26 +511,19 @@ class ReceiverStats:
     depayloader: DepayloaderStats = field(default_factory=DepayloaderStats)
 
 
-def parse_bind(value: str, *, default_port: int = 5600) -> tuple[str, int]:
-    """``host:port`` / ``host`` / ``:port`` -> (host, port)."""
-    value = value.strip()
-    host, sep, port_text = value.rpartition(":")
-    if not sep:
-        host, port_text = value, ""
-    host = host.strip("[]") or "0.0.0.0"  # noqa: S104 - listening for a push is the point
-    port = int(port_text) if port_text else default_port
-    if not 0 <= port <= 65535:
-        raise ValueError(f"port out of range: {port}")
-    return host, port
-
-
-class UdpRtpReceiver:
+class UdpRtpReceiver(UdpDatagramReceiver):
     """Receive an H.264/RTP push on a socket thread and queue access units.
+
+    The socket, its thread and multicast joins come from
+    :class:`~cyberwave.sensor.rtp.UdpDatagramReceiver`.
 
     ``get_packet`` matches the SDK's ``H264PacketCameraStreamer`` contract: it
     never blocks and hands each access unit over exactly once (encoded frames
     are not idempotent, so repeating one would corrupt the reference chain).
     """
+
+    THREAD_NAME = "rtp-h264-rx"
+    DESCRIPTION = "H.264/RTP"
 
     def __init__(
         self,
@@ -647,15 +536,14 @@ class UdpRtpReceiver:
         queue_size: int = 30,
         receive_buffer_bytes: int = 4 * 1024 * 1024,
         clock: Callable[[], float] = time.monotonic,
+        interface: str | None = None,
     ) -> None:
         if queue_size < 1:
             raise ValueError("queue_size must be >= 1")
-        self.host = host
-        self.port = port
+        super().__init__(host, port, receive_buffer_bytes=receive_buffer_bytes, interface=interface)
         self.allowed_source = allowed_source
         self.payload_type = payload_type
         self.queue_size = queue_size
-        self.receive_buffer_bytes = receive_buffer_bytes
         self.depayloader = H264Depayloader(sprop_parameter_sets=sprop_parameter_sets)
         self._clock = clock
         self._lock = threading.Lock()
@@ -663,81 +551,7 @@ class UdpRtpReceiver:
         self._gate_until_keyframe = False
         self._stats = ReceiverStats()
         self._last_packet_at: float | None = None
-        self._sock: socket.socket | None = None
-        self._thread: threading.Thread | None = None
-        self._stop = threading.Event()
         self._keyframe_seen = threading.Event()
-
-    # -- lifecycle -----------------------------------------------------------
-
-    @property
-    def address(self) -> tuple[str, int]:
-        """The bound address (useful with port 0)."""
-        if self._sock is None:
-            return self.host, self.port
-        host, port = self._sock.getsockname()[:2]
-        return host, port
-
-    def start(self) -> None:
-        if self._thread is not None:
-            return
-        family = socket.AF_INET6 if ":" in self.host else socket.AF_INET
-        sock = socket.socket(family, socket.SOCK_DGRAM)
-        sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-        with contextlib.suppress(OSError):
-            sock.setsockopt(
-                socket.SOL_SOCKET, socket.SO_RCVBUF, self.receive_buffer_bytes
-            )
-        sock.bind((self.host, self.port))
-        sock.settimeout(0.2)  # so stop() is honoured promptly
-        self._sock = sock
-        self._stop.clear()
-        self._thread = threading.Thread(
-            target=self._run, name="rtp-h264-rx", daemon=True
-        )
-        self._thread.start()
-        effective = sock.getsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF)
-        logger.info(
-            "listening for H.264/RTP on udp://%s:%d (SO_RCVBUF=%d, source=%s)",
-            *self.address,
-            effective,
-            self.allowed_source or "any",
-        )
-
-    def stop(self, timeout: float = 2.0) -> None:
-        self._stop.set()
-        if self._thread is not None:
-            self._thread.join(timeout)
-            self._thread = None
-        if self._sock is not None:
-            self._sock.close()
-            self._sock = None
-
-    def __enter__(self) -> Self:
-        self.start()
-        return self
-
-    def __exit__(self, *_exc: object) -> None:
-        self.stop()
-
-    def _run(self) -> None:
-        sock = self._sock
-        assert sock is not None
-        while not self._stop.is_set():
-            try:
-                data, addr = sock.recvfrom(65535)
-            except TimeoutError:
-                continue
-            except OSError:
-                if self._stop.is_set():
-                    return
-                logger.exception("video socket error")
-                time.sleep(0.1)
-                continue
-            try:
-                self.handle_datagram(data, addr[0])
-            except Exception:
-                logger.exception("failed to process RTP datagram")
 
     # -- data path -----------------------------------------------------------
 

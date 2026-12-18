@@ -1,5 +1,12 @@
 import unittest
 from unittest.mock import MagicMock
+
+import pytest
+
+# cyberwave.schema re-exports cyberwave-robot-format (the ``schema`` extra); the
+# standalone self-containment job installs no extras.
+pytest.importorskip("cyberwave_robot_format")
+
 from cyberwave.schema import GeometryType
 from cyberwave.scene import Scene
 

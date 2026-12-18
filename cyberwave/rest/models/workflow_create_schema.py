@@ -33,6 +33,7 @@ class WorkflowCreateSchema(BaseModel):
     is_active: Optional[StrictBool] = False
     workspace_uuid: Optional[StrictStr] = None
     environment_uuid: Optional[StrictStr] = None
+    simulation_backend: Optional[StrictStr] = None
     run_on_edge: Optional[StrictBool] = False
     allow_concurrent_executions: Optional[StrictBool] = False
     concurrency_blocked_by_workflow_uuids: Optional[List[StrictStr]] = None
@@ -43,7 +44,7 @@ class WorkflowCreateSchema(BaseModel):
     metadata: Optional[Dict[str, Any]] = None
     tags: Optional[List[StrictStr]] = None
     is_template: Optional[StrictBool] = None
-    __properties: ClassVar[List[str]] = ["name", "slug", "description", "is_active", "workspace_uuid", "environment_uuid", "run_on_edge", "allow_concurrent_executions", "concurrency_blocked_by_workflow_uuids", "execution_target", "execution_engine", "cyberwave_log", "visibility", "metadata", "tags", "is_template"]
+    __properties: ClassVar[List[str]] = ["name", "slug", "description", "is_active", "workspace_uuid", "environment_uuid", "simulation_backend", "run_on_edge", "allow_concurrent_executions", "concurrency_blocked_by_workflow_uuids", "execution_target", "execution_engine", "cyberwave_log", "visibility", "metadata", "tags", "is_template"]
 
     @field_validator('execution_engine')
     def execution_engine_validate_enum(cls, value):
@@ -119,6 +120,11 @@ class WorkflowCreateSchema(BaseModel):
         if self.environment_uuid is None and "environment_uuid" in self.model_fields_set:
             _dict['environment_uuid'] = None
 
+        # set to None if simulation_backend (nullable) is None
+        # and model_fields_set contains the field
+        if self.simulation_backend is None and "simulation_backend" in self.model_fields_set:
+            _dict['simulation_backend'] = None
+
         # set to None if execution_target (nullable) is None
         # and model_fields_set contains the field
         if self.execution_target is None and "execution_target" in self.model_fields_set:
@@ -167,6 +173,7 @@ class WorkflowCreateSchema(BaseModel):
             "is_active": obj.get("is_active") if obj.get("is_active") is not None else False,
             "workspace_uuid": obj.get("workspace_uuid"),
             "environment_uuid": obj.get("environment_uuid"),
+            "simulation_backend": obj.get("simulation_backend"),
             "run_on_edge": obj.get("run_on_edge") if obj.get("run_on_edge") is not None else False,
             "allow_concurrent_executions": obj.get("allow_concurrent_executions") if obj.get("allow_concurrent_executions") is not None else False,
             "concurrency_blocked_by_workflow_uuids": obj.get("concurrency_blocked_by_workflow_uuids"),

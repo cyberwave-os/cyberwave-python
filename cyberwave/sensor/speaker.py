@@ -40,6 +40,12 @@ import numpy as np
 from aiortc.mediastreams import MediaStreamError
 from av import AudioFrame
 
+from .audio_mixing import (  # noqa: F401  (re-exported; they lived here)
+    PriorityMixer,
+    _AudioSource,
+    _MixingAudioSource,
+    _QueueAudioSource,
+)
 from .audio_resample import InboundAudioAdapter, infer_webrtc_frame_channels
 from .microphone import (
     AUDIO_PTIME,
@@ -282,23 +288,6 @@ class DSPState:
         return audio
 
 
-class _AudioSource:
-    """Pulls 20 ms s16 chunks. ``read()`` runs on the PortAudio realtime thread
-    and must be **non-blocking** (return ``None`` for "no data right now").
-
-    :attr:`eof` is set permanently once the source is exhausted or closed.
-    """
-
-    def __init__(self) -> None:
-        self.eof: threading.Event = threading.Event()
-
-    def read(self) -> np.ndarray | None:  # pragma: no cover - interface
-        raise NotImplementedError
-
-    def close(self) -> None:  # pragma: no cover - interface
-        self.eof.set()
-
-
 class _FileAudioSource(_AudioSource):
     """PyAV-decoded file source. Decode runs on a producer thread; the realtime
     callback only pops from a bounded queue.
@@ -484,125 +473,6 @@ def open_file_audio_source(
     return _FileAudioSource(
         path, target_sample_rate=sample_rate, target_channels=channels, loop=loop
     )
-
-
-class _QueueAudioSource(_AudioSource):
-    """Bounded-queue source fed by WebRTC or Zenoh subscribers. Non-blocking read."""
-
-    def __init__(self, *, target_channels: int, max_chunks: int = 64) -> None:
-        super().__init__()
-        self._target_channels = target_channels
-        self._queue: queue.Queue[np.ndarray] = queue.Queue(maxsize=max(1, max_chunks))
-
-    def push(self, chunk: np.ndarray) -> None:
-        try:
-            self._queue.put_nowait(chunk)
-        except queue.Full:
-            # Drop oldest to keep latency bounded.
-            with contextlib.suppress(queue.Empty):
-                self._queue.get_nowait()
-            with contextlib.suppress(queue.Full):
-                self._queue.put_nowait(chunk)
-
-    def read(self) -> np.ndarray | None:
-        try:
-            return self._queue.get_nowait()
-        except queue.Empty:
-            return None
-
-    def close(self) -> None:
-        with contextlib.suppress(queue.Empty):
-            while True:
-                self._queue.get_nowait()
-        self.eof.set()
-
-
-class _MixingAudioSource(_AudioSource):
-    """Sum-mixing fan-in: each producer feeds an independent bounded queue;
-    ``read()`` pops one chunk per producer, aligns lengths, and sums in int32
-    before clipping back to int16.
-
-    Producers with nothing ready in a slot contribute silence — no stalling.
-    """
-
-    def __init__(
-        self,
-        *,
-        target_channels: int,
-        frames_per_chunk: int,
-        max_chunks_per_input: int = 32,
-    ) -> None:
-        super().__init__()
-        self._target_channels = target_channels
-        self._frames_per_chunk = frames_per_chunk
-        self._max_chunks = max(1, max_chunks_per_input)
-        self._inputs: dict[Any, queue.Queue[np.ndarray]] = {}
-        self._lock = threading.Lock()
-
-    def add_input(self, key: Any) -> Callable[[np.ndarray], None]:
-        """Register a producer; returns a ``push(chunk)`` callable."""
-        with self._lock:
-            q: queue.Queue[np.ndarray] = queue.Queue(maxsize=self._max_chunks)
-            self._inputs[key] = q
-
-        def _push(chunk: np.ndarray) -> None:
-            try:
-                q.put_nowait(chunk)
-            except queue.Full:
-                with contextlib.suppress(queue.Empty):
-                    q.get_nowait()
-                with contextlib.suppress(queue.Full):
-                    q.put_nowait(chunk)
-
-        return _push
-
-    def remove_input(self, key: Any) -> None:
-        with self._lock:
-            self._inputs.pop(key, None)
-
-    def read(self) -> np.ndarray | None:
-        with self._lock:
-            queues = list(self._inputs.values())
-        if not queues:
-            return None
-        acc: np.ndarray | None = None
-        contributors = 0
-        for q in queues:
-            try:
-                chunk = q.get_nowait()
-            except queue.Empty:
-                continue
-            if chunk.ndim == 1:
-                chunk = chunk.reshape(-1, self._target_channels)
-            if chunk.shape[1] != self._target_channels:
-                if chunk.shape[1] == 1 and self._target_channels > 1:
-                    chunk = np.repeat(chunk, self._target_channels, axis=1)
-                elif chunk.shape[1] > 1 and self._target_channels == 1:
-                    chunk = np.rint(chunk.mean(axis=1, keepdims=True)).astype(np.int16)
-                else:
-                    chunk = chunk[:, : self._target_channels]
-            if chunk.shape[0] > self._frames_per_chunk:
-                chunk = chunk[: self._frames_per_chunk]
-            elif chunk.shape[0] < self._frames_per_chunk:
-                pad = np.zeros(
-                    (self._frames_per_chunk - chunk.shape[0], self._target_channels),
-                    dtype=np.int16,
-                )
-                chunk = np.concatenate([chunk, pad], axis=0)
-            if acc is None:
-                acc = chunk.astype(np.int32, copy=True)
-            else:
-                acc += chunk.astype(np.int32, copy=False)
-            contributors += 1
-        if acc is None or contributors == 0:
-            return None
-        np.clip(acc, -32768, 32767, out=acc)
-        return acc.astype(np.int16, copy=False)
-
-    def close(self) -> None:
-        with self._lock:
-            self._inputs.clear()
-        self.eof.set()
 
 
 class HostSpeakerCapture:
@@ -1188,6 +1058,13 @@ class SpeakerAudioStreamer(BaseAudioStreamer):
                     in_channels = infer_webrtc_frame_channels(frame)
                     arr = np.asarray(frame.to_ndarray(), dtype=np.int16)
                     if arr.ndim == 1:
+                        arr = arr.reshape(-1, in_channels)
+                    elif (
+                        arr.shape[0] == 1
+                        and in_channels > 1
+                        and arr.shape[1] % in_channels == 0
+                    ):
+                        # Packed s16 from aiortc's Opus decoder: (1, samples * channels).
                         arr = arr.reshape(-1, in_channels)
                     elif arr.shape[0] == in_channels and arr.shape[0] != arr.shape[1]:
                         arr = np.ascontiguousarray(arr.T, dtype=np.int16)

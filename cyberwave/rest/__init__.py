@@ -23,6 +23,7 @@ __all__ = [
     "AssetGenerationsApi",
     "AssetDriversApi",
     "AssetKitsApi",
+    "BlocksApi",
     "CatalogApi",
     "CloudNodeApi",
     "CloudNodeWorkloadsApi",
@@ -32,8 +33,10 @@ __all__ = [
     "DockerRegistryApi",
     "DriverReleasesApi",
     "DriverTokensApi",
+    "EnvironmentGenerationsApi",
     "EvidenceApi",
     "FeaturesApi",
+    "FlightPlanningProjectsApi",
     "FlightPlansApi",
     "GTMGrowthApi",
     "IntegrationsApi",
@@ -45,10 +48,12 @@ __all__ = [
     "OperationsApi",
     "PartnerIntegrationsApi",
     "PolicyJointBindingsApi",
+    "PrivateDriversApi",
     "TwinCommandGovernanceApi",
     "TwinDriversApi",
     "WorkflowActionsApi",
     "ApiTokensApi",
+    "CliDeviceLoginApi",
     "ContractsApi",
     "DefaultApi",
     "ProfileApi",
@@ -170,6 +175,16 @@ __all__ = [
     "BillingDetailsUpdateSchema",
     "BillingPlan",
     "BindingCreate",
+    "BlockCatalogSchema",
+    "BlockCreateSchema",
+    "BlockFleetOut",
+    "BlockPackageSchema",
+    "BlockRouteSchema",
+    "BlockSchema",
+    "BlockStatusReportResponse",
+    "BlockStatusReportSchema",
+    "BlockUpdateSchema",
+    "BlockVersionSchema",
     "BlogSourceInput",
     "BookingInput",
     "BulkJointStatesUpdateSchema",
@@ -268,6 +283,7 @@ __all__ = [
     "CreateAlertSchema",
     "CreateAssetFromPromptOrImageRequestSchema",
     "CreateEvidenceReviewInput",
+    "CreateLocationEnvironmentSchema",
     "CreateMissionExecutionSchema",
     "CreateMissionSchema",
     "CreatePartnerIntegrationResponseSchema",
@@ -297,10 +313,16 @@ __all__ = [
     "DatasetZipUrlSchema",
     "DefaultPaymentMethodSchema",
     "DeferredTaskExecutionResponseSchema",
+    "DeleteResponse",
     "DeliveryAddressCreateSchema",
     "DeliveryAddressSchema",
     "DeliveryAddressUpdateSchema",
     "DeliveryInput",
+    "DeviceChallenge",
+    "DeviceCredential",
+    "DeviceDecision",
+    "DeviceError",
+    "DevicePoll",
     "DiscoveryResponseSchema",
     "DockerTagInfoSchema",
     "DockerTagSchema",
@@ -330,13 +352,25 @@ __all__ = [
     "EnvironmentAgentResponseSchema",
     "EnvironmentCloneSchema",
     "EnvironmentCreateSchema",
+    "EnvironmentGenerationSchema",
     "EnvironmentGeoSettingsPatchSchema",
     "EnvironmentModeSchema",
     "EnvironmentMoveDestinationSchema",
     "EnvironmentNavigationSettingsPatchSchema",
+    "EnvironmentOccupancyMapAnchorRefusalSchema",
+    "EnvironmentOccupancyMapAnchorResultSchema",
     "EnvironmentOccupancyMapGenerateSchema",
     "EnvironmentOccupancyMapResultSchema",
+    "EnvironmentPhotoClassMapSchema",
+    "EnvironmentPhotoExifSchema",
+    "EnvironmentPhotoUploadSchema",
     "EnvironmentPresenceRequestSchema",
+    "EnvironmentProceduralPrimitiveBulkCreateResultSchema",
+    "EnvironmentProceduralPrimitiveBulkCreateSchema",
+    "EnvironmentProceduralPrimitiveBulkDeleteResultSchema",
+    "EnvironmentProceduralPrimitiveBulkDeleteSchema",
+    "EnvironmentProceduralPrimitiveBulkUpdateItemSchema",
+    "EnvironmentProceduralPrimitiveBulkUpdateSchema",
     "EnvironmentProceduralPrimitiveCreateSchema",
     "EnvironmentProceduralPrimitiveDeleteSchema",
     "EnvironmentProceduralPrimitivePatchSchema",
@@ -348,6 +382,7 @@ __all__ = [
     "EnvironmentSensorStatusWindowSchema",
     "EnvironmentSnapshotCreateSchema",
     "EnvironmentSnapshotSchema",
+    "EnvironmentSpatialChangesSchema",
     "EnvironmentStopEverythingSchema",
     "EnvironmentUniversalSchemaPatchSchema",
     "EnvironmentVisualObservationSchema",
@@ -374,6 +409,7 @@ __all__ = [
     "EvidenceReferenceInput",
     "EvidenceReviewSchema",
     "ExecuteTaskSchema",
+    "ExpectedTotalCredits",
     "ExportInput",
     "ExportSeries",
     "FeatureMetadataSchema",
@@ -388,11 +424,19 @@ __all__ = [
     "FlightPlanPageSchema",
     "FlightPlanSchema",
     "FlightPlanSummarySchema",
+    "FlightPlanningProjectInput",
+    "FlightPlanningProjectPage",
+    "FlightPlanningProjectSchema",
+    "FlightPlanningProjectUpdate",
     "GTMInput",
+    "GenerationInput",
+    "GenerationResultSchema",
+    "Geometry",
     "HardwareOrderCreateSchema",
     "HardwareOrderLineItemCreateSchema",
     "HardwareOrderLineItemSchema",
     "HardwareOrderSchema",
+    "HardwareOrderStatus",
     "HistoryTurnSchema",
     "HumanActionResponse",
     "HumanActionSchema",
@@ -443,6 +487,7 @@ __all__ = [
     "LinkShareCreateSchema",
     "LinkShareRevokeSchema",
     "LinkShareSchema",
+    "LocationRequestSchema",
     "MLModelArtifactCompleteFileSchema",
     "MLModelArtifactCompleteResponseSchema",
     "MLModelArtifactCompleteSchema",
@@ -530,9 +575,11 @@ __all__ = [
     "OrganizationWorkspaceSchema",
     "PackageOut",
     "PackageRolloutOut",
+    "PackageUpdateIn",
     "PairTwinSchema",
     "PaperDetails",
     "PaperReference",
+    "ParquetArtifact",
     "PartnerIntegrationAuthenticationType",
     "PartnerIntegrationCreateSchema",
     "PartnerIntegrationCredentialType",
@@ -541,6 +588,7 @@ __all__ = [
     "PartnerIntegrationSecretType",
     "PartnerIntegrationUpdateSchema",
     "PasswordChangeSchema",
+    "PathDefinition",
     "Payload",
     "PaymentConfigSchema",
     "PaymentMethodSchema",
@@ -550,11 +598,13 @@ __all__ = [
     "PinnedWorkspaceMapViewSchema",
     "PinnedWorkspaceViewSchema",
     "PlanSchema",
+    "PlannedHome",
     "PointCloudFromAttachmentSchema",
     "PointCloudImportOptionsSchema",
     "PointCloudImportResultSchema",
     "PolicyImprovementPlanSchema",
     "PolicyJointBindingRequest",
+    "PolygonDefinition",
     "PopularTagSchema",
     "PopularTagsResponseSchema",
     "PoseProofClaimSchema",
@@ -578,6 +628,7 @@ __all__ = [
     "ProfileResponseSchema",
     "ProfileUpdateSchema",
     "ProjectCreateSchema",
+    "ProjectDefinition",
     "ProjectSchema",
     "ProjectShareResponseSchema",
     "ProposalInput",
@@ -639,6 +690,7 @@ __all__ = [
     "RecordCheckSchema",
     "RecordingAvailabilityDay",
     "RecordingAvailabilityResponse",
+    "RecordingBlock",
     "RecordingDetailSchema",
     "RecordingGenerationRequestSchema",
     "RecordingGenerationRequestSchemaByDate",
@@ -670,10 +722,6 @@ __all__ = [
     "RemoteAccessSessionSchema",
     "RemoteAccessStateSchema",
     "RemoveMemberResponse",
-    "ReplayFeedBindingSchema",
-    "ReplayFeedSchema",
-    "ReplayFeedStartSchema",
-    "ReplayFeedUpdateSchema",
     "ReplayTimelineEventSchema",
     "ReplayTimelineWindowEventsResponseSchema",
     "ReplayTimelineWindowSchema",
@@ -704,6 +752,7 @@ __all__ = [
     "SampleAppendInput",
     "SampleCollectionInput",
     "SampleReviewInput",
+    "SaveGenerationInput",
     "SceneGroupSchema",
     "SceneHierarchyRefSchema",
     "SceneHierarchyStateSchema",
@@ -715,11 +764,16 @@ __all__ = [
     "SensorSourceSlotSchema",
     "SensorSourceTimeRangeSchema",
     "SensorSourceTwinSchema",
+    "SensorsOffRequestSchema",
+    "SensorsOffResponseSchema",
+    "SensorsOffTwinSchema",
     "SetupIntentResponseSchema",
     "ShareSchema",
     "SharesResponseSchema",
     "Shipment",
     "ShipmentLine",
+    "ShippingEstimateRequestSchema",
+    "ShippingEstimateResponseSchema",
     "SimulationBackendErrorSchema",
     "SimulationBlockingAssetSchema",
     "SimulationCapacitySchema",
@@ -758,6 +812,7 @@ __all__ = [
     "StorageMetricsSchema",
     "StorageUsageDayBucket",
     "StorageUsageSummary",
+    "StreamInfo",
     "StructuredActionCatalogSchema",
     "StructuredImageActionSchema",
     "Style",
@@ -782,6 +837,7 @@ __all__ = [
     "TemplateEnvironmentSchema",
     "TemplateTwinSummarySchema",
     "TemplateWorkflowSummarySchema",
+    "TerrainHeightsSchema",
     "TerrainPointSchema",
     "TerrainProfileRequestSchema",
     "ThresholdCredits",
@@ -923,6 +979,7 @@ __all__ = [
     "WorkflowsConfigSchema",
     "WorkspaceCreateSchema",
     "WorkspaceRefSchema",
+    "WorkspaceReleaseSubmission",
     "WorkspaceResponseSchema",
     "WorkspaceSchema",
     "WorkspaceUpdateSchema",
@@ -935,6 +992,7 @@ from cyberwave.rest.api.agents_api import AgentsApi as AgentsApi
 from cyberwave.rest.api.asset_generations_api import AssetGenerationsApi as AssetGenerationsApi
 from cyberwave.rest.api.asset_drivers_api import AssetDriversApi as AssetDriversApi
 from cyberwave.rest.api.asset_kits_api import AssetKitsApi as AssetKitsApi
+from cyberwave.rest.api.blocks_api import BlocksApi as BlocksApi
 from cyberwave.rest.api.catalog_api import CatalogApi as CatalogApi
 from cyberwave.rest.api.cloud_node_api import CloudNodeApi as CloudNodeApi
 from cyberwave.rest.api.cloud_node_workloads_api import CloudNodeWorkloadsApi as CloudNodeWorkloadsApi
@@ -944,8 +1002,10 @@ from cyberwave.rest.api.delivery_planning_api import DeliveryPlanningApi as Deli
 from cyberwave.rest.api.docker_registry_api import DockerRegistryApi as DockerRegistryApi
 from cyberwave.rest.api.driver_releases_api import DriverReleasesApi as DriverReleasesApi
 from cyberwave.rest.api.driver_tokens_api import DriverTokensApi as DriverTokensApi
+from cyberwave.rest.api.environment_generations_api import EnvironmentGenerationsApi as EnvironmentGenerationsApi
 from cyberwave.rest.api.evidence_api import EvidenceApi as EvidenceApi
 from cyberwave.rest.api.features_api import FeaturesApi as FeaturesApi
+from cyberwave.rest.api.flight_planning_projects_api import FlightPlanningProjectsApi as FlightPlanningProjectsApi
 from cyberwave.rest.api.flight_plans_api import FlightPlansApi as FlightPlansApi
 from cyberwave.rest.api.gtm_growth_api import GTMGrowthApi as GTMGrowthApi
 from cyberwave.rest.api.integrations_api import IntegrationsApi as IntegrationsApi
@@ -957,10 +1017,12 @@ from cyberwave.rest.api.modems_api import ModemsApi as ModemsApi
 from cyberwave.rest.api.operations_api import OperationsApi as OperationsApi
 from cyberwave.rest.api.partner_integrations_api import PartnerIntegrationsApi as PartnerIntegrationsApi
 from cyberwave.rest.api.policy_joint_bindings_api import PolicyJointBindingsApi as PolicyJointBindingsApi
+from cyberwave.rest.api.private_drivers_api import PrivateDriversApi as PrivateDriversApi
 from cyberwave.rest.api.twin_command_governance_api import TwinCommandGovernanceApi as TwinCommandGovernanceApi
 from cyberwave.rest.api.twin_drivers_api import TwinDriversApi as TwinDriversApi
 from cyberwave.rest.api.workflow_actions_api import WorkflowActionsApi as WorkflowActionsApi
 from cyberwave.rest.api.api_tokens_api import ApiTokensApi as ApiTokensApi
+from cyberwave.rest.api.cli_device_login_api import CliDeviceLoginApi as CliDeviceLoginApi
 from cyberwave.rest.api.contracts_api import ContractsApi as ContractsApi
 from cyberwave.rest.api.default_api import DefaultApi as DefaultApi
 from cyberwave.rest.api.profile_api import ProfileApi as ProfileApi
@@ -1086,6 +1148,16 @@ from cyberwave.rest.models.billing_details_schema import BillingDetailsSchema as
 from cyberwave.rest.models.billing_details_update_schema import BillingDetailsUpdateSchema as BillingDetailsUpdateSchema
 from cyberwave.rest.models.billing_plan import BillingPlan as BillingPlan
 from cyberwave.rest.models.binding_create import BindingCreate as BindingCreate
+from cyberwave.rest.models.block_catalog_schema import BlockCatalogSchema as BlockCatalogSchema
+from cyberwave.rest.models.block_create_schema import BlockCreateSchema as BlockCreateSchema
+from cyberwave.rest.models.block_fleet_out import BlockFleetOut as BlockFleetOut
+from cyberwave.rest.models.block_package_schema import BlockPackageSchema as BlockPackageSchema
+from cyberwave.rest.models.block_route_schema import BlockRouteSchema as BlockRouteSchema
+from cyberwave.rest.models.block_schema import BlockSchema as BlockSchema
+from cyberwave.rest.models.block_status_report_response import BlockStatusReportResponse as BlockStatusReportResponse
+from cyberwave.rest.models.block_status_report_schema import BlockStatusReportSchema as BlockStatusReportSchema
+from cyberwave.rest.models.block_update_schema import BlockUpdateSchema as BlockUpdateSchema
+from cyberwave.rest.models.block_version_schema import BlockVersionSchema as BlockVersionSchema
 from cyberwave.rest.models.blog_source_input import BlogSourceInput as BlogSourceInput
 from cyberwave.rest.models.booking_input import BookingInput as BookingInput
 from cyberwave.rest.models.bulk_joint_states_update_schema import BulkJointStatesUpdateSchema as BulkJointStatesUpdateSchema
@@ -1184,6 +1256,7 @@ from cyberwave.rest.models.controller_settings_write_schema import ControllerSet
 from cyberwave.rest.models.create_alert_schema import CreateAlertSchema as CreateAlertSchema
 from cyberwave.rest.models.create_asset_from_prompt_or_image_request_schema import CreateAssetFromPromptOrImageRequestSchema as CreateAssetFromPromptOrImageRequestSchema
 from cyberwave.rest.models.create_evidence_review_input import CreateEvidenceReviewInput as CreateEvidenceReviewInput
+from cyberwave.rest.models.create_location_environment_schema import CreateLocationEnvironmentSchema as CreateLocationEnvironmentSchema
 from cyberwave.rest.models.create_mission_execution_schema import CreateMissionExecutionSchema as CreateMissionExecutionSchema
 from cyberwave.rest.models.create_mission_schema import CreateMissionSchema as CreateMissionSchema
 from cyberwave.rest.models.create_partner_integration_response_schema import CreatePartnerIntegrationResponseSchema as CreatePartnerIntegrationResponseSchema
@@ -1213,10 +1286,16 @@ from cyberwave.rest.models.dataset_validate_asset_schema import DatasetValidateA
 from cyberwave.rest.models.dataset_zip_url_schema import DatasetZipUrlSchema as DatasetZipUrlSchema
 from cyberwave.rest.models.default_payment_method_schema import DefaultPaymentMethodSchema as DefaultPaymentMethodSchema
 from cyberwave.rest.models.deferred_task_execution_response_schema import DeferredTaskExecutionResponseSchema as DeferredTaskExecutionResponseSchema
+from cyberwave.rest.models.delete_response import DeleteResponse as DeleteResponse
 from cyberwave.rest.models.delivery_address_create_schema import DeliveryAddressCreateSchema as DeliveryAddressCreateSchema
 from cyberwave.rest.models.delivery_address_schema import DeliveryAddressSchema as DeliveryAddressSchema
 from cyberwave.rest.models.delivery_address_update_schema import DeliveryAddressUpdateSchema as DeliveryAddressUpdateSchema
 from cyberwave.rest.models.delivery_input import DeliveryInput as DeliveryInput
+from cyberwave.rest.models.device_challenge import DeviceChallenge as DeviceChallenge
+from cyberwave.rest.models.device_credential import DeviceCredential as DeviceCredential
+from cyberwave.rest.models.device_decision import DeviceDecision as DeviceDecision
+from cyberwave.rest.models.device_error import DeviceError as DeviceError
+from cyberwave.rest.models.device_poll import DevicePoll as DevicePoll
 from cyberwave.rest.models.discovery_response_schema import DiscoveryResponseSchema as DiscoveryResponseSchema
 from cyberwave.rest.models.docker_tag_info_schema import DockerTagInfoSchema as DockerTagInfoSchema
 from cyberwave.rest.models.docker_tag_schema import DockerTagSchema as DockerTagSchema
@@ -1246,13 +1325,25 @@ from cyberwave.rest.models.environment_agent_request_schema import EnvironmentAg
 from cyberwave.rest.models.environment_agent_response_schema import EnvironmentAgentResponseSchema as EnvironmentAgentResponseSchema
 from cyberwave.rest.models.environment_clone_schema import EnvironmentCloneSchema as EnvironmentCloneSchema
 from cyberwave.rest.models.environment_create_schema import EnvironmentCreateSchema as EnvironmentCreateSchema
+from cyberwave.rest.models.environment_generation_schema import EnvironmentGenerationSchema as EnvironmentGenerationSchema
 from cyberwave.rest.models.environment_geo_settings_patch_schema import EnvironmentGeoSettingsPatchSchema as EnvironmentGeoSettingsPatchSchema
 from cyberwave.rest.models.environment_mode_schema import EnvironmentModeSchema as EnvironmentModeSchema
 from cyberwave.rest.models.environment_move_destination_schema import EnvironmentMoveDestinationSchema as EnvironmentMoveDestinationSchema
 from cyberwave.rest.models.environment_navigation_settings_patch_schema import EnvironmentNavigationSettingsPatchSchema as EnvironmentNavigationSettingsPatchSchema
+from cyberwave.rest.models.environment_occupancy_map_anchor_refusal_schema import EnvironmentOccupancyMapAnchorRefusalSchema as EnvironmentOccupancyMapAnchorRefusalSchema
+from cyberwave.rest.models.environment_occupancy_map_anchor_result_schema import EnvironmentOccupancyMapAnchorResultSchema as EnvironmentOccupancyMapAnchorResultSchema
 from cyberwave.rest.models.environment_occupancy_map_generate_schema import EnvironmentOccupancyMapGenerateSchema as EnvironmentOccupancyMapGenerateSchema
 from cyberwave.rest.models.environment_occupancy_map_result_schema import EnvironmentOccupancyMapResultSchema as EnvironmentOccupancyMapResultSchema
+from cyberwave.rest.models.environment_photo_class_map_schema import EnvironmentPhotoClassMapSchema as EnvironmentPhotoClassMapSchema
+from cyberwave.rest.models.environment_photo_exif_schema import EnvironmentPhotoExifSchema as EnvironmentPhotoExifSchema
+from cyberwave.rest.models.environment_photo_upload_schema import EnvironmentPhotoUploadSchema as EnvironmentPhotoUploadSchema
 from cyberwave.rest.models.environment_presence_request_schema import EnvironmentPresenceRequestSchema as EnvironmentPresenceRequestSchema
+from cyberwave.rest.models.environment_procedural_primitive_bulk_create_result_schema import EnvironmentProceduralPrimitiveBulkCreateResultSchema as EnvironmentProceduralPrimitiveBulkCreateResultSchema
+from cyberwave.rest.models.environment_procedural_primitive_bulk_create_schema import EnvironmentProceduralPrimitiveBulkCreateSchema as EnvironmentProceduralPrimitiveBulkCreateSchema
+from cyberwave.rest.models.environment_procedural_primitive_bulk_delete_result_schema import EnvironmentProceduralPrimitiveBulkDeleteResultSchema as EnvironmentProceduralPrimitiveBulkDeleteResultSchema
+from cyberwave.rest.models.environment_procedural_primitive_bulk_delete_schema import EnvironmentProceduralPrimitiveBulkDeleteSchema as EnvironmentProceduralPrimitiveBulkDeleteSchema
+from cyberwave.rest.models.environment_procedural_primitive_bulk_update_item_schema import EnvironmentProceduralPrimitiveBulkUpdateItemSchema as EnvironmentProceduralPrimitiveBulkUpdateItemSchema
+from cyberwave.rest.models.environment_procedural_primitive_bulk_update_schema import EnvironmentProceduralPrimitiveBulkUpdateSchema as EnvironmentProceduralPrimitiveBulkUpdateSchema
 from cyberwave.rest.models.environment_procedural_primitive_create_schema import EnvironmentProceduralPrimitiveCreateSchema as EnvironmentProceduralPrimitiveCreateSchema
 from cyberwave.rest.models.environment_procedural_primitive_delete_schema import EnvironmentProceduralPrimitiveDeleteSchema as EnvironmentProceduralPrimitiveDeleteSchema
 from cyberwave.rest.models.environment_procedural_primitive_patch_schema import EnvironmentProceduralPrimitivePatchSchema as EnvironmentProceduralPrimitivePatchSchema
@@ -1264,6 +1355,7 @@ from cyberwave.rest.models.environment_sensor_status_schema import EnvironmentSe
 from cyberwave.rest.models.environment_sensor_status_window_schema import EnvironmentSensorStatusWindowSchema as EnvironmentSensorStatusWindowSchema
 from cyberwave.rest.models.environment_snapshot_create_schema import EnvironmentSnapshotCreateSchema as EnvironmentSnapshotCreateSchema
 from cyberwave.rest.models.environment_snapshot_schema import EnvironmentSnapshotSchema as EnvironmentSnapshotSchema
+from cyberwave.rest.models.environment_spatial_changes_schema import EnvironmentSpatialChangesSchema as EnvironmentSpatialChangesSchema
 from cyberwave.rest.models.environment_stop_everything_schema import EnvironmentStopEverythingSchema as EnvironmentStopEverythingSchema
 from cyberwave.rest.models.environment_universal_schema_patch_schema import EnvironmentUniversalSchemaPatchSchema as EnvironmentUniversalSchemaPatchSchema
 from cyberwave.rest.models.environment_visual_observation_schema import EnvironmentVisualObservationSchema as EnvironmentVisualObservationSchema
@@ -1290,6 +1382,7 @@ from cyberwave.rest.models.evidence_record_schema import EvidenceRecordSchema as
 from cyberwave.rest.models.evidence_reference_input import EvidenceReferenceInput as EvidenceReferenceInput
 from cyberwave.rest.models.evidence_review_schema import EvidenceReviewSchema as EvidenceReviewSchema
 from cyberwave.rest.models.execute_task_schema import ExecuteTaskSchema as ExecuteTaskSchema
+from cyberwave.rest.models.expected_total_credits import ExpectedTotalCredits as ExpectedTotalCredits
 from cyberwave.rest.models.export_input import ExportInput as ExportInput
 from cyberwave.rest.models.export_series import ExportSeries as ExportSeries
 from cyberwave.rest.models.feature_metadata_schema import FeatureMetadataSchema as FeatureMetadataSchema
@@ -1304,11 +1397,19 @@ from cyberwave.rest.models.flight_plan_loaded_schema import FlightPlanLoadedSche
 from cyberwave.rest.models.flight_plan_page_schema import FlightPlanPageSchema as FlightPlanPageSchema
 from cyberwave.rest.models.flight_plan_schema import FlightPlanSchema as FlightPlanSchema
 from cyberwave.rest.models.flight_plan_summary_schema import FlightPlanSummarySchema as FlightPlanSummarySchema
+from cyberwave.rest.models.flight_planning_project_input import FlightPlanningProjectInput as FlightPlanningProjectInput
+from cyberwave.rest.models.flight_planning_project_page import FlightPlanningProjectPage as FlightPlanningProjectPage
+from cyberwave.rest.models.flight_planning_project_schema import FlightPlanningProjectSchema as FlightPlanningProjectSchema
+from cyberwave.rest.models.flight_planning_project_update import FlightPlanningProjectUpdate as FlightPlanningProjectUpdate
 from cyberwave.rest.models.gtm_input import GTMInput as GTMInput
+from cyberwave.rest.models.generation_input import GenerationInput as GenerationInput
+from cyberwave.rest.models.generation_result_schema import GenerationResultSchema as GenerationResultSchema
+from cyberwave.rest.models.geometry import Geometry as Geometry
 from cyberwave.rest.models.hardware_order_create_schema import HardwareOrderCreateSchema as HardwareOrderCreateSchema
 from cyberwave.rest.models.hardware_order_line_item_create_schema import HardwareOrderLineItemCreateSchema as HardwareOrderLineItemCreateSchema
 from cyberwave.rest.models.hardware_order_line_item_schema import HardwareOrderLineItemSchema as HardwareOrderLineItemSchema
 from cyberwave.rest.models.hardware_order_schema import HardwareOrderSchema as HardwareOrderSchema
+from cyberwave.rest.models.hardware_order_status import HardwareOrderStatus as HardwareOrderStatus
 from cyberwave.rest.models.history_turn_schema import HistoryTurnSchema as HistoryTurnSchema
 from cyberwave.rest.models.human_action_response import HumanActionResponse as HumanActionResponse
 from cyberwave.rest.models.human_action_schema import HumanActionSchema as HumanActionSchema
@@ -1359,6 +1460,7 @@ from cyberwave.rest.models.lifecycle_event_schema import LifecycleEventSchema as
 from cyberwave.rest.models.link_share_create_schema import LinkShareCreateSchema as LinkShareCreateSchema
 from cyberwave.rest.models.link_share_revoke_schema import LinkShareRevokeSchema as LinkShareRevokeSchema
 from cyberwave.rest.models.link_share_schema import LinkShareSchema as LinkShareSchema
+from cyberwave.rest.models.location_request_schema import LocationRequestSchema as LocationRequestSchema
 from cyberwave.rest.models.ml_model_artifact_complete_file_schema import MLModelArtifactCompleteFileSchema as MLModelArtifactCompleteFileSchema
 from cyberwave.rest.models.ml_model_artifact_complete_response_schema import MLModelArtifactCompleteResponseSchema as MLModelArtifactCompleteResponseSchema
 from cyberwave.rest.models.ml_model_artifact_complete_schema import MLModelArtifactCompleteSchema as MLModelArtifactCompleteSchema
@@ -1446,9 +1548,11 @@ from cyberwave.rest.models.organization_with_workspaces_schema import Organizati
 from cyberwave.rest.models.organization_workspace_schema import OrganizationWorkspaceSchema as OrganizationWorkspaceSchema
 from cyberwave.rest.models.package_out import PackageOut as PackageOut
 from cyberwave.rest.models.package_rollout_out import PackageRolloutOut as PackageRolloutOut
+from cyberwave.rest.models.package_update_in import PackageUpdateIn as PackageUpdateIn
 from cyberwave.rest.models.pair_twin_schema import PairTwinSchema as PairTwinSchema
 from cyberwave.rest.models.paper_details import PaperDetails as PaperDetails
 from cyberwave.rest.models.paper_reference import PaperReference as PaperReference
+from cyberwave.rest.models.parquet_artifact import ParquetArtifact as ParquetArtifact
 from cyberwave.rest.models.partner_integration_authentication_type import PartnerIntegrationAuthenticationType as PartnerIntegrationAuthenticationType
 from cyberwave.rest.models.partner_integration_create_schema import PartnerIntegrationCreateSchema as PartnerIntegrationCreateSchema
 from cyberwave.rest.models.partner_integration_credential_type import PartnerIntegrationCredentialType as PartnerIntegrationCredentialType
@@ -1457,6 +1561,7 @@ from cyberwave.rest.models.partner_integration_schema import PartnerIntegrationS
 from cyberwave.rest.models.partner_integration_secret_type import PartnerIntegrationSecretType as PartnerIntegrationSecretType
 from cyberwave.rest.models.partner_integration_update_schema import PartnerIntegrationUpdateSchema as PartnerIntegrationUpdateSchema
 from cyberwave.rest.models.password_change_schema import PasswordChangeSchema as PasswordChangeSchema
+from cyberwave.rest.models.path_definition import PathDefinition as PathDefinition
 from cyberwave.rest.models.payload import Payload as Payload
 from cyberwave.rest.models.payment_config_schema import PaymentConfigSchema as PaymentConfigSchema
 from cyberwave.rest.models.payment_method_schema import PaymentMethodSchema as PaymentMethodSchema
@@ -1466,11 +1571,13 @@ from cyberwave.rest.models.pinned_workspace_layout_schema import PinnedWorkspace
 from cyberwave.rest.models.pinned_workspace_map_view_schema import PinnedWorkspaceMapViewSchema as PinnedWorkspaceMapViewSchema
 from cyberwave.rest.models.pinned_workspace_view_schema import PinnedWorkspaceViewSchema as PinnedWorkspaceViewSchema
 from cyberwave.rest.models.plan_schema import PlanSchema as PlanSchema
+from cyberwave.rest.models.planned_home import PlannedHome as PlannedHome
 from cyberwave.rest.models.point_cloud_from_attachment_schema import PointCloudFromAttachmentSchema as PointCloudFromAttachmentSchema
 from cyberwave.rest.models.point_cloud_import_options_schema import PointCloudImportOptionsSchema as PointCloudImportOptionsSchema
 from cyberwave.rest.models.point_cloud_import_result_schema import PointCloudImportResultSchema as PointCloudImportResultSchema
 from cyberwave.rest.models.policy_improvement_plan_schema import PolicyImprovementPlanSchema as PolicyImprovementPlanSchema
 from cyberwave.rest.models.policy_joint_binding_request import PolicyJointBindingRequest as PolicyJointBindingRequest
+from cyberwave.rest.models.polygon_definition import PolygonDefinition as PolygonDefinition
 from cyberwave.rest.models.popular_tag_schema import PopularTagSchema as PopularTagSchema
 from cyberwave.rest.models.popular_tags_response_schema import PopularTagsResponseSchema as PopularTagsResponseSchema
 from cyberwave.rest.models.pose_proof_claim_schema import PoseProofClaimSchema as PoseProofClaimSchema
@@ -1494,6 +1601,7 @@ from cyberwave.rest.models.processed_dataset_schema import ProcessedDatasetSchem
 from cyberwave.rest.models.profile_response_schema import ProfileResponseSchema as ProfileResponseSchema
 from cyberwave.rest.models.profile_update_schema import ProfileUpdateSchema as ProfileUpdateSchema
 from cyberwave.rest.models.project_create_schema import ProjectCreateSchema as ProjectCreateSchema
+from cyberwave.rest.models.project_definition import ProjectDefinition as ProjectDefinition
 from cyberwave.rest.models.project_schema import ProjectSchema as ProjectSchema
 from cyberwave.rest.models.project_share_response_schema import ProjectShareResponseSchema as ProjectShareResponseSchema
 from cyberwave.rest.models.proposal_input import ProposalInput as ProposalInput
@@ -1555,6 +1663,7 @@ from cyberwave.rest.models.readiness_input import ReadinessInput as ReadinessInp
 from cyberwave.rest.models.record_check_schema import RecordCheckSchema as RecordCheckSchema
 from cyberwave.rest.models.recording_availability_day import RecordingAvailabilityDay as RecordingAvailabilityDay
 from cyberwave.rest.models.recording_availability_response import RecordingAvailabilityResponse as RecordingAvailabilityResponse
+from cyberwave.rest.models.recording_block import RecordingBlock as RecordingBlock
 from cyberwave.rest.models.recording_detail_schema import RecordingDetailSchema as RecordingDetailSchema
 from cyberwave.rest.models.recording_generation_request_schema import RecordingGenerationRequestSchema as RecordingGenerationRequestSchema
 from cyberwave.rest.models.recording_generation_request_schema_by_date import RecordingGenerationRequestSchemaByDate as RecordingGenerationRequestSchemaByDate
@@ -1586,10 +1695,6 @@ from cyberwave.rest.models.remote_access_ok_schema import RemoteAccessOkSchema a
 from cyberwave.rest.models.remote_access_session_schema import RemoteAccessSessionSchema as RemoteAccessSessionSchema
 from cyberwave.rest.models.remote_access_state_schema import RemoteAccessStateSchema as RemoteAccessStateSchema
 from cyberwave.rest.models.remove_member_response import RemoveMemberResponse as RemoveMemberResponse
-from cyberwave.rest.models.replay_feed_binding_schema import ReplayFeedBindingSchema as ReplayFeedBindingSchema
-from cyberwave.rest.models.replay_feed_schema import ReplayFeedSchema as ReplayFeedSchema
-from cyberwave.rest.models.replay_feed_start_schema import ReplayFeedStartSchema as ReplayFeedStartSchema
-from cyberwave.rest.models.replay_feed_update_schema import ReplayFeedUpdateSchema as ReplayFeedUpdateSchema
 from cyberwave.rest.models.replay_timeline_event_schema import ReplayTimelineEventSchema as ReplayTimelineEventSchema
 from cyberwave.rest.models.replay_timeline_window_events_response_schema import ReplayTimelineWindowEventsResponseSchema as ReplayTimelineWindowEventsResponseSchema
 from cyberwave.rest.models.replay_timeline_window_schema import ReplayTimelineWindowSchema as ReplayTimelineWindowSchema
@@ -1620,6 +1725,7 @@ from cyberwave.rest.models.sample_annotation import SampleAnnotation as SampleAn
 from cyberwave.rest.models.sample_append_input import SampleAppendInput as SampleAppendInput
 from cyberwave.rest.models.sample_collection_input import SampleCollectionInput as SampleCollectionInput
 from cyberwave.rest.models.sample_review_input import SampleReviewInput as SampleReviewInput
+from cyberwave.rest.models.save_generation_input import SaveGenerationInput as SaveGenerationInput
 from cyberwave.rest.models.scene_group_schema import SceneGroupSchema as SceneGroupSchema
 from cyberwave.rest.models.scene_hierarchy_ref_schema import SceneHierarchyRefSchema as SceneHierarchyRefSchema
 from cyberwave.rest.models.scene_hierarchy_state_schema import SceneHierarchyStateSchema as SceneHierarchyStateSchema
@@ -1631,11 +1737,16 @@ from cyberwave.rest.models.sensor_source_operating_range_schema import SensorSou
 from cyberwave.rest.models.sensor_source_slot_schema import SensorSourceSlotSchema as SensorSourceSlotSchema
 from cyberwave.rest.models.sensor_source_time_range_schema import SensorSourceTimeRangeSchema as SensorSourceTimeRangeSchema
 from cyberwave.rest.models.sensor_source_twin_schema import SensorSourceTwinSchema as SensorSourceTwinSchema
+from cyberwave.rest.models.sensors_off_request_schema import SensorsOffRequestSchema as SensorsOffRequestSchema
+from cyberwave.rest.models.sensors_off_response_schema import SensorsOffResponseSchema as SensorsOffResponseSchema
+from cyberwave.rest.models.sensors_off_twin_schema import SensorsOffTwinSchema as SensorsOffTwinSchema
 from cyberwave.rest.models.setup_intent_response_schema import SetupIntentResponseSchema as SetupIntentResponseSchema
 from cyberwave.rest.models.share_schema import ShareSchema as ShareSchema
 from cyberwave.rest.models.shares_response_schema import SharesResponseSchema as SharesResponseSchema
 from cyberwave.rest.models.shipment import Shipment as Shipment
 from cyberwave.rest.models.shipment_line import ShipmentLine as ShipmentLine
+from cyberwave.rest.models.shipping_estimate_request_schema import ShippingEstimateRequestSchema as ShippingEstimateRequestSchema
+from cyberwave.rest.models.shipping_estimate_response_schema import ShippingEstimateResponseSchema as ShippingEstimateResponseSchema
 from cyberwave.rest.models.simulation_backend_error_schema import SimulationBackendErrorSchema as SimulationBackendErrorSchema
 from cyberwave.rest.models.simulation_blocking_asset_schema import SimulationBlockingAssetSchema as SimulationBlockingAssetSchema
 from cyberwave.rest.models.simulation_capacity_schema import SimulationCapacitySchema as SimulationCapacitySchema
@@ -1674,6 +1785,7 @@ from cyberwave.rest.models.start_recording import StartRecording as StartRecordi
 from cyberwave.rest.models.storage_metrics_schema import StorageMetricsSchema as StorageMetricsSchema
 from cyberwave.rest.models.storage_usage_day_bucket import StorageUsageDayBucket as StorageUsageDayBucket
 from cyberwave.rest.models.storage_usage_summary import StorageUsageSummary as StorageUsageSummary
+from cyberwave.rest.models.stream_info import StreamInfo as StreamInfo
 from cyberwave.rest.models.structured_action_catalog_schema import StructuredActionCatalogSchema as StructuredActionCatalogSchema
 from cyberwave.rest.models.structured_image_action_schema import StructuredImageActionSchema as StructuredImageActionSchema
 from cyberwave.rest.models.style import Style as Style
@@ -1698,6 +1810,7 @@ from cyberwave.rest.models.telemetry_metrics_section import TelemetryMetricsSect
 from cyberwave.rest.models.template_environment_schema import TemplateEnvironmentSchema as TemplateEnvironmentSchema
 from cyberwave.rest.models.template_twin_summary_schema import TemplateTwinSummarySchema as TemplateTwinSummarySchema
 from cyberwave.rest.models.template_workflow_summary_schema import TemplateWorkflowSummarySchema as TemplateWorkflowSummarySchema
+from cyberwave.rest.models.terrain_heights_schema import TerrainHeightsSchema as TerrainHeightsSchema
 from cyberwave.rest.models.terrain_point_schema import TerrainPointSchema as TerrainPointSchema
 from cyberwave.rest.models.terrain_profile_request_schema import TerrainProfileRequestSchema as TerrainProfileRequestSchema
 from cyberwave.rest.models.threshold_credits import ThresholdCredits as ThresholdCredits
@@ -1839,6 +1952,7 @@ from cyberwave.rest.models.workflow_worker_source_update_schema import WorkflowW
 from cyberwave.rest.models.workflows_config_schema import WorkflowsConfigSchema as WorkflowsConfigSchema
 from cyberwave.rest.models.workspace_create_schema import WorkspaceCreateSchema as WorkspaceCreateSchema
 from cyberwave.rest.models.workspace_ref_schema import WorkspaceRefSchema as WorkspaceRefSchema
+from cyberwave.rest.models.workspace_release_submission import WorkspaceReleaseSubmission as WorkspaceReleaseSubmission
 from cyberwave.rest.models.workspace_response_schema import WorkspaceResponseSchema as WorkspaceResponseSchema
 from cyberwave.rest.models.workspace_schema import WorkspaceSchema as WorkspaceSchema
 from cyberwave.rest.models.workspace_update_schema import WorkspaceUpdateSchema as WorkspaceUpdateSchema

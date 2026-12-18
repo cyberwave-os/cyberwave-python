@@ -21,6 +21,7 @@ import numpy as np
 from av import VideoFrame
 
 from . import BaseVideoTrack, BaseVideoStreamer
+from .base_video import mark_keyframe
 from .config import CameraConfig, Resolution
 
 if TYPE_CHECKING:
@@ -272,6 +273,9 @@ class CV2VideoTrack(BaseVideoTrack):
     # USB unplug, network flake on an IP camera) wedges the driver until a
     # human restarts the container.
     _RECONNECT_TRIGGER_FAILURES = 3
+
+    # (wall, monotonic) capture time of the last good frame; see recv().
+    _last_good_capture_times: Optional[tuple[float, float]] = None
     _RECONNECT_BACKOFF_INITIAL_S = 0.5
     _RECONNECT_BACKOFF_MAX_S = 8.0
 
@@ -376,6 +380,9 @@ class CV2VideoTrack(BaseVideoTrack):
         # feeding the aiortc encoder a valid frame while the source is down.
         self._consecutive_read_failures = 0
         self._last_good_frame_bgr: Optional[np.ndarray] = None
+        # A freeze tick repeats that frame's capture time, so the video sync
+        # data never presents a repeat as a new capture.
+        self._last_good_capture_times = None
         self._reconnect_task: Optional[asyncio.Task] = None
 
         # Only moves on a successful ``cap.read()``, unlike ``frame_count``,
@@ -1063,12 +1070,20 @@ class CV2VideoTrack(BaseVideoTrack):
                     )
                 return None
             # Freeze fallback: reuse the last good post-normalize, post-callback
-            # frame. We keep stamping fresh timestamps and bumping frame_count
-            # so the WebRTC pipeline keeps ticking; the picture stays still
-            # until the reconnect succeeds.
+            # frame and its capture time. frame_count and pts keep advancing so
+            # the WebRTC pipeline keeps ticking; the video sync data repeats the
+            # original capture time, so the repeat never reads as a fresh
+            # acquisition. The picture stays still until the reconnect succeeds.
             frame = self._last_good_frame_bgr
 
-        timestamp, timestamp_monotonic = self._capture_timestamp(self.time_reference)
+        if ret or self._last_good_capture_times is None:
+            timestamp, timestamp_monotonic = self._capture_timestamp(
+                self.time_reference
+            )
+        else:
+            timestamp, timestamp_monotonic = self._last_good_capture_times
+        if ret:
+            self._last_good_capture_times = (timestamp, timestamp_monotonic)
 
         if self.frame_count == 0:
             self.frame_0_timestamp = timestamp
@@ -1133,16 +1148,7 @@ class CV2VideoTrack(BaseVideoTrack):
                 self._frames_since_keyframe += 1
 
         if force_keyframe:
-            try:
-                from av.video.frame import PictureType
-
-                video_frame.pict_type = PictureType.I
-            except (ImportError, AttributeError):
-                pass
-            try:
-                video_frame.key_frame = 1
-            except AttributeError:
-                pass
+            mark_keyframe(video_frame)
 
         video_frame = video_frame.reformat(format="yuv420p")
 

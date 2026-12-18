@@ -33,7 +33,8 @@ class TwinConnectionEventSchema(BaseModel):
     metadata: Dict[str, Any]
     twin_uuid: Optional[StrictStr] = None
     environment_uuid: Optional[StrictStr] = None
-    __properties: ClassVar[List[str]] = ["uuid", "timestamp", "event_type", "metadata", "twin_uuid", "environment_uuid"]
+    origin: Optional[StrictStr] = None
+    __properties: ClassVar[List[str]] = ["uuid", "timestamp", "event_type", "metadata", "twin_uuid", "environment_uuid", "origin"]
 
     model_config = ConfigDict(
         validate_by_name=True,
@@ -84,6 +85,11 @@ class TwinConnectionEventSchema(BaseModel):
         if self.environment_uuid is None and "environment_uuid" in self.model_fields_set:
             _dict['environment_uuid'] = None
 
+        # set to None if origin (nullable) is None
+        # and model_fields_set contains the field
+        if self.origin is None and "origin" in self.model_fields_set:
+            _dict['origin'] = None
+
         return _dict
 
     @classmethod
@@ -101,7 +107,8 @@ class TwinConnectionEventSchema(BaseModel):
             "event_type": obj.get("event_type"),
             "metadata": obj.get("metadata"),
             "twin_uuid": obj.get("twin_uuid"),
-            "environment_uuid": obj.get("environment_uuid")
+            "environment_uuid": obj.get("environment_uuid"),
+            "origin": obj.get("origin")
         })
         return _obj
 

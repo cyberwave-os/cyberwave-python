@@ -29,7 +29,7 @@ class EnvironmentOccupancyMapGenerateSchema(BaseModel):
     Rasterize an environment's authored geometry into an occupancy grid.  The heights are the traversability band: geometry wholly below ``min_obstacle_height`` is stepped over, geometry wholly above ``max_obstacle_height`` is passed under. Both are optional — omitted, they are resolved from ``twin_uuid``'s locomotion mode, then from a conservative fallback.
     """ # noqa: E501
     twin_uuid: Optional[StrictStr] = None
-    resolution: Optional[Union[Annotated[float, Field(le=1.0, strict=True, gt=0.0)], Annotated[int, Field(le=1, strict=True, gt=0)]]] = 0.05
+    resolution: Optional[Union[Annotated[float, Field(le=1.0, strict=True, gt=0.0)], Annotated[int, Field(le=1, strict=True, gt=0)]]] = Field(default=0.05, description="Metres per pixel. Values below 0.01 are refused with a 400.")
     min_obstacle_height: Optional[Union[Annotated[float, Field(le=10.0, strict=True, ge=0.0)], Annotated[int, Field(le=10, strict=True, ge=0)]]] = None
     max_obstacle_height: Optional[Union[Annotated[float, Field(le=10.0, strict=True, gt=0.0)], Annotated[int, Field(le=10, strict=True, gt=0)]]] = None
     margin_m: Optional[Union[Annotated[float, Field(le=100.0, strict=True, ge=0.0)], Annotated[int, Field(le=100, strict=True, ge=0)]]] = 5.0

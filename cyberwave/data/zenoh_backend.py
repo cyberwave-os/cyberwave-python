@@ -84,13 +84,12 @@ class ZenohSubscription(Subscription):
         self._closed = True
         if self._stop_event is not None:
             self._stop_event.set()
-        # Join before undeclaring: a thread inside ``try_recv()`` holds a
-        # borrow on the subscriber, which makes ``undeclare()`` raise.
-        _join_thread(self._recv_thread)
+        # Undeclare first: it closes the channel the recv thread blocks on.
         try:
             self._subscriber.undeclare()
         except Exception:
             pass
+        _join_thread(self._recv_thread)
         if self._on_close is not None:
             self._on_close()
 
@@ -751,21 +750,25 @@ class ZenohBackend(DataBackend):
                 ch: str,
                 cb: Callable[[Sample], None],
             ) -> None:
+                # Blocks in ``recv()`` with the GIL released, like ``_serve``.
+                # Polling woke this thread every millisecond, and each wake took
+                # the GIL from whichever thread the process was running.
+                # Receiving on the handler, not the subscriber, leaves
+                # ``undeclare()`` free to close the channel, which ends the wait.
+                handler = subscriber.handler
                 while not stop.is_set():
                     try:
-                        zenoh_sample = subscriber.try_recv()
+                        zenoh_sample = handler.recv()
                     except Exception:
+                        if stop.is_set():
+                            break
                         logger.debug(
                             "Zenoh recv exception on '%s' — waiting for reconnect",
                             ch,
                         )
-                        while not stop.is_set() and not backend_ref._connected:
-                            stop.wait(1.0)
-                        if stop.is_set():
-                            break
-                        continue
-                    if zenoh_sample is None:
-                        stop.wait(0.001)
+                        # A closed channel raises at once: pause before retrying.
+                        # The reconnect closes this handle and subscribes anew.
+                        stop.wait(1.0)
                         continue
                     if stop.is_set():
                         break

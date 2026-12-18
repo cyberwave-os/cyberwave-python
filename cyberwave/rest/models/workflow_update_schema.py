@@ -33,6 +33,7 @@ class WorkflowUpdateSchema(BaseModel):
     is_active: Optional[StrictBool] = None
     visibility: Optional[StrictStr] = None
     environment_uuid: Optional[StrictStr] = None
+    simulation_backend: Optional[StrictStr] = None
     run_on_edge: Optional[StrictBool] = None
     allow_concurrent_executions: Optional[StrictBool] = None
     concurrency_blocked_by_workflow_uuids: Optional[List[StrictStr]] = None
@@ -43,7 +44,7 @@ class WorkflowUpdateSchema(BaseModel):
     metadata: Optional[Dict[str, Any]] = None
     tags: Optional[List[StrictStr]] = None
     is_template: Optional[StrictBool] = None
-    __properties: ClassVar[List[str]] = ["name", "slug", "description", "is_active", "visibility", "environment_uuid", "run_on_edge", "allow_concurrent_executions", "concurrency_blocked_by_workflow_uuids", "execution_target", "execution_engine", "params_schema", "cyberwave_log", "metadata", "tags", "is_template"]
+    __properties: ClassVar[List[str]] = ["name", "slug", "description", "is_active", "visibility", "environment_uuid", "simulation_backend", "run_on_edge", "allow_concurrent_executions", "concurrency_blocked_by_workflow_uuids", "execution_target", "execution_engine", "params_schema", "cyberwave_log", "metadata", "tags", "is_template"]
 
     @field_validator('execution_engine')
     def execution_engine_validate_enum(cls, value):
@@ -134,6 +135,11 @@ class WorkflowUpdateSchema(BaseModel):
         if self.environment_uuid is None and "environment_uuid" in self.model_fields_set:
             _dict['environment_uuid'] = None
 
+        # set to None if simulation_backend (nullable) is None
+        # and model_fields_set contains the field
+        if self.simulation_backend is None and "simulation_backend" in self.model_fields_set:
+            _dict['simulation_backend'] = None
+
         # set to None if run_on_edge (nullable) is None
         # and model_fields_set contains the field
         if self.run_on_edge is None and "run_on_edge" in self.model_fields_set:
@@ -202,6 +208,7 @@ class WorkflowUpdateSchema(BaseModel):
             "is_active": obj.get("is_active"),
             "visibility": obj.get("visibility"),
             "environment_uuid": obj.get("environment_uuid"),
+            "simulation_backend": obj.get("simulation_backend"),
             "run_on_edge": obj.get("run_on_edge"),
             "allow_concurrent_executions": obj.get("allow_concurrent_executions"),
             "concurrency_blocked_by_workflow_uuids": obj.get("concurrency_blocked_by_workflow_uuids"),

@@ -43,6 +43,8 @@ catalog. Some examples need optional extras (e.g. `cyberwave[camera]`, `cyberwav
 | [realsense_stream.py](realsense_stream.py) | Intel RealSense RGB + depth streaming |
 | [h264_passthrough_camera.py](h264_passthrough_camera.py) | Camera driver muxing an RTSP/RTP/MPEG-TS camera's H.264 without re-encoding |
 | [h264_push_camera.py](h264_push_camera.py) | Camera driver forwarding H.264 a robot SDK delivers (e.g. its own WebRTC) |
+| [rtp_opus_microphone.py](rtp_opus_microphone.py) | Microphone driver forwarding an intercom's Opus over RTP without decoding it |
+| [push_opus_microphone.py](push_opus_microphone.py) | Microphone driver forwarding Opus a robot SDK delivers (`push_opus`) |
 | [webcam_pose_anonymize.py](webcam_pose_anonymize.py) | Local webcam with frame filters |
 | [notebooks/g1_voice_astra.ipynb](notebooks/g1_voice_astra.ipynb) | Colab voice control for an existing G1 twin using a live camera frame and GPT-6 Astra; preview mode by default |
 | [notebooks/g1_voice_astra_v2.ipynb](notebooks/g1_voice_astra_v2.ipynb) | V2: G1 microphone → Astra with a live camera frame; human-facing replies spoken through the G1 speaker using OpenAI and the same key; motion disabled by default |
@@ -59,6 +61,7 @@ catalog. Some examples need optional extras (e.g. `cyberwave[camera]`, `cyberwav
 
 | Script | Description |
 | --- | --- |
+| [drone_mixin.py](drone_mixin.py) | Offline drone driver interface: print its manifest without a broker, vendor SDK or hardware |
 | [drone_hovering.py](drone_hovering.py) | Takeoff, hover, and land |
 | [drone_dji_mini.py](drone_dji_mini.py) | DJI Mini 4 Pro flight + gimbal |
 | [flying.py](flying.py) | General flight helpers |
@@ -112,3 +115,6 @@ catalog. Some examples need optional extras (e.g. `cyberwave[camera]`, `cyberwav
 | [nl_arm_controller/](nl_arm_controller/) | Natural-language voice control of a robot arm |
 | [so101_mujoco_demo/](so101_mujoco_demo/) | SO-101 arm in MuJoCo simulation |
 | [ur7-santas-little-helper.py](ur7-santas-little-helper.py) | UR-style arm demo |
+
+- `flight_plan_mixin.py`: offline mission/flight mixin composition; manifest only.
+- `flight_plans_offline.py`: twin flight-plan REST facade with fake HTTP, no hardware or network.

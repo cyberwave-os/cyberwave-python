@@ -2,7 +2,7 @@
 
 Not a geometry test -- ``cyberwave-geometry`` has 420 golden vectors and its own
 C++ suite for that. This is a *packaging* test, and it exists because the SDK
-deleted its own quaternion maths: ``twin.py``, ``placement.py``, ``schema.py``
+deleted its own quaternion maths: ``twin/classes.py``, ``placement.py``, ``schema.py``
 and ``calibration/frames.py`` all call the core, each through the lazy
 ``cyberwave/_geometry.py`` shim.
 

@@ -220,6 +220,19 @@ def test_fallback_state_topic_substitutes_the_twin_uuid() -> None:
     )
 
 
+@pytest.mark.parametrize("leaf", ["battery/status", "camera/photo", "gimbal/attitude"])
+def test_nested_twin_topic_export_preserves_its_full_suffix(leaf: str) -> None:
+    registry = DriverInterfaceRegistry()
+    topic = TopicSpec(namespace="twin", leaf=leaf, payload_schema_ref="TestPayload")
+    registry.add_publisher(topic, CallbackGroup(lambda: None))
+    root = registry.to_cw_driver_dict(registry_id="test/nested")
+    assert leaf in root["mqtt"]["twin"]
+    assert (
+        resolve_topic_path(topic, "twin-123", prefix="local")
+        == f"localcyberwave/twin/twin-123/{leaf}"
+    )
+
+
 def test_default_management_commands() -> None:
     registry = DriverInterfaceRegistry()
     default_management_commands(
@@ -454,7 +467,9 @@ def test_command_topic_subscribes_at_qos1() -> None:
 
     probe = Probe()
     probe._interface.add_listener(
-        TopicSpec(namespace="twin", leaf="command", payload_schema_ref="TwinCommandPayload"),
+        TopicSpec(
+            namespace="twin", leaf="command", payload_schema_ref="TwinCommandPayload"
+        ),
         CallbackGroup(lambda _e: None),
         command=CommandArgs(name="grip", args=()),
     )

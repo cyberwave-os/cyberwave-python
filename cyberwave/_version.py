@@ -5,7 +5,7 @@ from __future__ import annotations
 from importlib.metadata import PackageNotFoundError
 from importlib.metadata import version as metadata_version
 
-STATIC_VERSION = "0.7.6"
+STATIC_VERSION = "0.7.8"
 
 try:
     from ._build_version import BUILD_VERSION
@@ -22,5 +22,5 @@ def get_version() -> str:
         return metadata_version("cyberwave")
     except PackageNotFoundError:
         return STATIC_VERSION
-    except Exception:
+    except Exception:  # noqa: BLE001 - unreadable optional package metadata must not break SDK import
         return STATIC_VERSION

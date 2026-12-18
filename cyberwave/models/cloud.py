@@ -118,6 +118,9 @@ class CloudLoadedModel:
         ``camera_pose``, ``history``, ``params``) are forwarded verbatim
         to :meth:`PlaygroundClient.run` so power-user features stay
         reachable without dropping to ``cw.models.playground(...).run()``.
+        ``frames`` sends an ordered image set in one call after
+        ``input_data``, e.g. ``model.predict(frames=["a.jpg", "b.jpg"],
+        prompt="What changed?")`` — see :meth:`PlaygroundHandle.run`.
 
         ``confidence`` and ``classes`` are accepted for signature parity
         with :class:`LoadedModel`. Cloud providers do not share a universal

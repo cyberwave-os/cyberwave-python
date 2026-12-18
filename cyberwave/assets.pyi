@@ -600,6 +600,10 @@ class Robotisturtlebot3WaffleTwin(Twin):
     def move_to(self, position: list[float]) -> None:
         """Move to a specific position [x, y, z]"""
         ...
+    @property
+    def joints(self) -> JointsHandle:
+        """Controller for robot joints"""
+        ...
 
 class Robotisturtlebot3WafflePiTwin(Twin):
     """
@@ -686,12 +690,6 @@ class KukakukaIiwa14Twin(Twin):
     Digital twin for KUKA IIWA 14
     Registry ID: kuka/kuka_iiwa14
     """
-    def move(self, x: float | None = None, y: float | None = None, z: float | None = None) -> None:
-        """Move the twin to a new position"""
-        ...
-    def move_to(self, position: list[float]) -> None:
-        """Move to a specific position [x, y, z]"""
-        ...
     @property
     def joints(self) -> JointsHandle:
         """Controller for robot joints"""
@@ -991,12 +989,7 @@ class UnitreelidarL2Twin(Twin):
     Digital twin for Unitree Lidar L2
     Registry ID: unitree/lidar-l2
     """
-    def move(self, x: float | None = None, y: float | None = None, z: float | None = None) -> None:
-        """Move the twin to a new position"""
-        ...
-    def move_to(self, position: list[float]) -> None:
-        """Move to a specific position [x, y, z]"""
-        ...
+    pass
 
 class CyberwavecylinderTwin(Twin):
     """
@@ -2844,22 +2837,6 @@ class RobotiqepickTwin(Twin):
     """
     pass
 
-class ParrotanafiAiTwin(Twin):
-    """
-    Digital twin for ANAFI Ai
-    Registry ID: parrot/anafi-ai
-    """
-    def move(self, x: float | None = None, y: float | None = None, z: float | None = None) -> None:
-        """Move the twin to a new position"""
-        ...
-    def move_to(self, position: list[float]) -> None:
-        """Move to a specific position [x, y, z]"""
-        ...
-    @property
-    def joints(self) -> JointsHandle:
-        """Controller for robot joints"""
-        ...
-
 class CyberwaveDroneKitsrainShelterDockForParrotAnafiAiPrototypeTwin(Twin):
     """
     Digital twin for Rain-Shelter Dock for Parrot ANAFI Ai - Prototype
@@ -3229,6 +3206,249 @@ class UnitreeunitreeA2Twin(Twin):
         """Controller for robot joints"""
         ...
 
+class ParrotanafiAi3Twin(Twin):
+    """
+    Digital twin for ANAFI Ai
+    Registry ID: parrot/anafi-ai-3
+    """
+    def move(self, x: float | None = None, y: float | None = None, z: float | None = None) -> None:
+        """Move the twin to a new position"""
+        ...
+    def move_to(self, position: list[float]) -> None:
+        """Move to a specific position [x, y, z]"""
+        ...
+    @property
+    def joints(self) -> JointsHandle:
+        """Controller for robot joints"""
+        ...
+
+class DangetiYasasvisWorkspacesCANRSmartCargoAisleNavigationRoverTwin(Twin):
+    """
+    Digital twin for S.C.A.N.R. — Smart Cargo & Aisle Navigation Rover
+    Registry ID: dangeti-yasasvis-workspace/s_c_a_n_r____smart_cargo___aisle_navigation_rover
+    """
+    pass
+
+class TilaksWorkspacefloorPlanTwin(Twin):
+    """
+    Digital twin for floor plan
+    Registry ID: tilaks-workspace/floor_plan
+    """
+    pass
+
+class ClearpathRoboticshuskyA300Twin(Twin):
+    """
+    Digital twin for Clearpath Husky A300
+    Registry ID: clearpath_robotics/husky_a300
+    """
+    def move(self, x: float | None = None, y: float | None = None, z: float | None = None) -> None:
+        """Move the twin to a new position"""
+        ...
+    def move_to(self, position: list[float]) -> None:
+        """Move to a specific position [x, y, z]"""
+        ...
+    @property
+    def joints(self) -> JointsHandle:
+        """Controller for robot joints"""
+        ...
+
+class ClearpathRoboticswarthogW200Twin(Twin):
+    """
+    Digital twin for Clearpath Warthog W200
+    Registry ID: clearpath_robotics/warthog_w200
+    """
+    def move(self, x: float | None = None, y: float | None = None, z: float | None = None) -> None:
+        """Move the twin to a new position"""
+        ...
+    def move_to(self, position: list[float]) -> None:
+        """Move to a specific position [x, y, z]"""
+        ...
+    @property
+    def joints(self) -> JointsHandle:
+        """Controller for robot joints"""
+        ...
+
+class ClearpathRoboticshuskyObserverTwin(Twin):
+    """
+    Digital twin for Clearpath Husky Observer
+    Registry ID: clearpath_robotics/husky_observer
+    """
+    def move(self, x: float | None = None, y: float | None = None, z: float | None = None) -> None:
+        """Move the twin to a new position"""
+        ...
+    def move_to(self, position: list[float]) -> None:
+        """Move to a specific position [x, y, z]"""
+        ...
+    @property
+    def joints(self) -> JointsHandle:
+        """Controller for robot joints"""
+        ...
+
+class ClearpathRoboticshuskyAmpTwin(Twin):
+    """
+    Digital twin for Clearpath Husky AMP
+    Registry ID: clearpath_robotics/husky_amp
+    """
+    def move(self, x: float | None = None, y: float | None = None, z: float | None = None) -> None:
+        """Move the twin to a new position"""
+        ...
+    def move_to(self, position: list[float]) -> None:
+        """Move to a specific position [x, y, z]"""
+        ...
+    @property
+    def joints(self) -> JointsHandle:
+        """Controller for robot joints"""
+        ...
+
+class RoverRoboticsroverPro4wdTwin(Twin):
+    """
+    Digital twin for Rover Robotics Rover Pro 4WD
+    Registry ID: rover-robotics/rover-pro-4wd
+    """
+    def move(self, x: float | None = None, y: float | None = None, z: float | None = None) -> None:
+        """Move the twin to a new position"""
+        ...
+    def move_to(self, position: list[float]) -> None:
+        """Move to a specific position [x, y, z]"""
+        ...
+    @property
+    def joints(self) -> JointsHandle:
+        """Controller for robot joints"""
+        ...
+
+class RobotnikAutomationrbWatcherTwin(Twin):
+    """
+    Digital twin for Robotnik RB-Watcher
+    Registry ID: robotnik_automation/rb_watcher
+    """
+    def move(self, x: float | None = None, y: float | None = None, z: float | None = None) -> None:
+        """Move the twin to a new position"""
+        ...
+    def move_to(self, position: list[float]) -> None:
+        """Move to a specific position [x, y, z]"""
+        ...
+    @property
+    def joints(self) -> JointsHandle:
+        """Controller for robot joints"""
+        ...
+
+class AgileXRoboticsrangerMini3Twin(Twin):
+    """
+    Digital twin for AgileX Ranger Mini 3.0
+    Registry ID: agile-x-robotics/ranger_mini_3
+    """
+    def move(self, x: float | None = None, y: float | None = None, z: float | None = None) -> None:
+        """Move the twin to a new position"""
+        ...
+    def move_to(self, position: list[float]) -> None:
+        """Move to a specific position [x, y, z]"""
+        ...
+    @property
+    def joints(self) -> JointsHandle:
+        """Controller for robot joints"""
+        ...
+
+class DeepRoboticslite3Twin(Twin):
+    """
+    Digital twin for DEEP Robotics Lite3
+    Registry ID: deep-robotics/lite3
+    """
+    def move(self, x: float | None = None, y: float | None = None, z: float | None = None) -> None:
+        """Move the twin to a new position"""
+        ...
+    def move_to(self, position: list[float]) -> None:
+        """Move to a specific position [x, y, z]"""
+        ...
+    @property
+    def joints(self) -> JointsHandle:
+        """Controller for robot joints"""
+        ...
+
+class Epsonax6Twin(Twin):
+    """
+    Digital twin for Epson AX6
+    Registry ID: epson/ax6
+    """
+    @property
+    def joints(self) -> JointsHandle:
+        """Controller for robot joints"""
+        ...
+
+class DuaticdynaarmTwin(Twin):
+    """
+    Digital twin for Duatic DynaArm
+    Registry ID: duatic/dynaarm
+    """
+    @property
+    def joints(self) -> JointsHandle:
+        """Controller for robot joints"""
+        ...
+
+class AscentoascentoResearchTwin(Twin):
+    """
+    Digital twin for Ascento Research
+    Registry ID: ascento/ascento_research
+    """
+    def move(self, x: float | None = None, y: float | None = None, z: float | None = None) -> None:
+        """Move the twin to a new position"""
+        ...
+    def move_to(self, position: list[float]) -> None:
+        """Move to a specific position [x, y, z]"""
+        ...
+    @property
+    def joints(self) -> JointsHandle:
+        """Controller for robot joints"""
+        ...
+
+class Flira70Twin(Twin):
+    """
+    Digital twin for A70
+    Registry ID: flir/a70
+    """
+    pass
+
+class Flira40Twin(Twin):
+    """
+    Digital twin for A40
+    Registry ID: flir/a40
+    """
+    pass
+
+class Flira50Twin(Twin):
+    """
+    Digital twin for A50
+    Registry ID: flir/a50
+    """
+    pass
+
+class Safegassg100dTwin(Twin):
+    """
+    Digital twin for SG100-D
+    Registry ID: safegas/sg100d
+    """
+    pass
+
+class Guardmexgmja400MobTwin(Twin):
+    """
+    Digital twin for GMJA400-MOB
+    Registry ID: guardmex/gmja400-mob
+    """
+    pass
+
+class CyberwaveHwcyberboxTwin(Twin):
+    """
+    Digital twin for cyberbox
+    Registry ID: cyberwave-hw/cyberbox
+    """
+    pass
+
+class CyberwaveHwcybermountGo2Twin(Twin):
+    """
+    Digital twin for cybermount go2
+    Registry ID: cyberwave-hw/cybermount-go2
+    """
+    pass
+
 # Asset registry mapping registry_id to Twin class
 ASSET_REGISTRY: dict[str, type[Twin]] = {
     "the-robot-studio/so101": TheRobotStudioso101Twin,
@@ -3478,7 +3698,6 @@ ASSET_REGISTRY: dict[str, type[Twin]] = {
     "mujoco/fruit-fly-flybody": MujocofruitFlyFlybodyTwin,
     "pollen/microduck": PollenmicroduckTwin,
     "robotiq/epick": RobotiqepickTwin,
-    "parrot/anafi-ai": ParrotanafiAiTwin,
     "cyberwave-drone-kits/rain-shelter-dock-for-parrot-anafi-ai-prototype": CyberwaveDroneKitsrainShelterDockForParrotAnafiAiPrototypeTwin,
     "cyberwave/open-carton-box": CyberwaveopenCartonBoxTwin,
     "sap/penguin-plush": SappenguinPlushTwin,
@@ -3513,4 +3732,25 @@ ASSET_REGISTRY: dict[str, type[Twin]] = {
     "supair/supair-vtol": SupairsupairVtolTwin,
     "sony/fcb-er9500": SonyfcbEr9500Twin,
     "unitree/unitree-a2": UnitreeunitreeA2Twin,
+    "parrot/anafi-ai-3": ParrotanafiAi3Twin,
+    "dangeti-yasasvis-workspace/s_c_a_n_r____smart_cargo___aisle_navigation_rover": DangetiYasasvisWorkspacesCANRSmartCargoAisleNavigationRoverTwin,
+    "tilaks-workspace/floor_plan": TilaksWorkspacefloorPlanTwin,
+    "clearpath_robotics/husky_a300": ClearpathRoboticshuskyA300Twin,
+    "clearpath_robotics/warthog_w200": ClearpathRoboticswarthogW200Twin,
+    "clearpath_robotics/husky_observer": ClearpathRoboticshuskyObserverTwin,
+    "clearpath_robotics/husky_amp": ClearpathRoboticshuskyAmpTwin,
+    "rover-robotics/rover-pro-4wd": RoverRoboticsroverPro4wdTwin,
+    "robotnik_automation/rb_watcher": RobotnikAutomationrbWatcherTwin,
+    "agile-x-robotics/ranger_mini_3": AgileXRoboticsrangerMini3Twin,
+    "deep-robotics/lite3": DeepRoboticslite3Twin,
+    "epson/ax6": Epsonax6Twin,
+    "duatic/dynaarm": DuaticdynaarmTwin,
+    "ascento/ascento_research": AscentoascentoResearchTwin,
+    "flir/a70": Flira70Twin,
+    "flir/a40": Flira40Twin,
+    "flir/a50": Flira50Twin,
+    "safegas/sg100d": Safegassg100dTwin,
+    "guardmex/gmja400-mob": Guardmexgmja400MobTwin,
+    "cyberwave-hw/cyberbox": CyberwaveHwcyberboxTwin,
+    "cyberwave-hw/cybermount-go2": CyberwaveHwcybermountGo2Twin,
 }

@@ -37,7 +37,8 @@ class TimeseriesChannelSchema(BaseModel):
     first_time: Optional[StrictStr] = None
     last_time: Optional[StrictStr] = None
     count: StrictInt
-    __properties: ClassVar[List[str]] = ["channel_id", "signal", "thing", "type", "unit", "label", "hidden", "first_time", "last_time", "count"]
+    categories: Optional[Dict[str, StrictStr]] = None
+    __properties: ClassVar[List[str]] = ["channel_id", "signal", "thing", "type", "unit", "label", "hidden", "first_time", "last_time", "count", "categories"]
 
     model_config = ConfigDict(
         validate_by_name=True,
@@ -88,6 +89,11 @@ class TimeseriesChannelSchema(BaseModel):
         if self.last_time is None and "last_time" in self.model_fields_set:
             _dict['last_time'] = None
 
+        # set to None if categories (nullable) is None
+        # and model_fields_set contains the field
+        if self.categories is None and "categories" in self.model_fields_set:
+            _dict['categories'] = None
+
         return _dict
 
     @classmethod
@@ -109,7 +115,8 @@ class TimeseriesChannelSchema(BaseModel):
             "hidden": obj.get("hidden"),
             "first_time": obj.get("first_time"),
             "last_time": obj.get("last_time"),
-            "count": obj.get("count")
+            "count": obj.get("count"),
+            "categories": obj.get("categories")
         })
         return _obj
 

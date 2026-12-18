@@ -17,8 +17,9 @@ import pprint
 import re  # noqa: F401
 import json
 
-from pydantic import BaseModel, ConfigDict, StrictInt, StrictStr
+from pydantic import BaseModel, ConfigDict, StrictInt, StrictStr, field_validator
 from typing import Any, ClassVar, Dict, List, Optional
+from cyberwave.rest.models.recording_block import RecordingBlock
 from typing import Optional, Set
 from typing_extensions import Self
 from pydantic_core import to_jsonable_python
@@ -30,7 +31,19 @@ class RecordingMaterializingSchema(BaseModel):
     detail: StrictStr
     playback_readiness: Dict[str, Any]
     retry_after_seconds: Optional[StrictInt] = None
-    __properties: ClassVar[List[str]] = ["detail", "playback_readiness", "retry_after_seconds"]
+    recording: Optional[RecordingBlock] = None
+    origin: Optional[StrictStr] = None
+    __properties: ClassVar[List[str]] = ["detail", "playback_readiness", "retry_after_seconds", "recording", "origin"]
+
+    @field_validator('origin')
+    def origin_validate_enum(cls, value):
+        """Validates the enum"""
+        if value is None:
+            return value
+
+        if value not in set(['recording', 'telemetry']):
+            raise ValueError("must be one of enum values ('recording', 'telemetry')")
+        return value
 
     model_config = ConfigDict(
         validate_by_name=True,
@@ -71,10 +84,23 @@ class RecordingMaterializingSchema(BaseModel):
             exclude=excluded_fields,
             exclude_none=True,
         )
+        # override the default output from pydantic by calling `to_dict()` of recording
+        if self.recording:
+            _dict['recording'] = self.recording.to_dict()
         # set to None if retry_after_seconds (nullable) is None
         # and model_fields_set contains the field
         if self.retry_after_seconds is None and "retry_after_seconds" in self.model_fields_set:
             _dict['retry_after_seconds'] = None
+
+        # set to None if recording (nullable) is None
+        # and model_fields_set contains the field
+        if self.recording is None and "recording" in self.model_fields_set:
+            _dict['recording'] = None
+
+        # set to None if origin (nullable) is None
+        # and model_fields_set contains the field
+        if self.origin is None and "origin" in self.model_fields_set:
+            _dict['origin'] = None
 
         return _dict
 
@@ -90,7 +116,9 @@ class RecordingMaterializingSchema(BaseModel):
         _obj = cls.model_validate({
             "detail": obj.get("detail"),
             "playback_readiness": obj.get("playback_readiness"),
-            "retry_after_seconds": obj.get("retry_after_seconds")
+            "retry_after_seconds": obj.get("retry_after_seconds"),
+            "recording": RecordingBlock.from_dict(obj["recording"]) if obj.get("recording") is not None else None,
+            "origin": obj.get("origin")
         })
         return _obj
 

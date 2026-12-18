@@ -17,8 +17,9 @@ import pprint
 import re  # noqa: F401
 import json
 
-from pydantic import BaseModel, ConfigDict, StrictStr
+from pydantic import BaseModel, ConfigDict, StrictBool, StrictInt, StrictStr, field_validator
 from typing import Any, ClassVar, Dict, List, Optional
+from cyberwave.rest.models.stream_info import StreamInfo
 from typing import Optional, Set
 from typing_extensions import Self
 from pydantic_core import to_jsonable_python
@@ -32,7 +33,58 @@ class RecordingListItem(BaseModel):
     environment_uuid: StrictStr
     metadata: Dict[str, Any]
     playback_readiness: Optional[Dict[str, Any]] = None
-    __properties: ClassVar[List[str]] = ["uuid", "twin_uuid", "environment_uuid", "metadata", "playback_readiness"]
+    type: Optional[StrictStr] = None
+    status: Optional[StrictStr] = None
+    kind: Optional[StrictStr] = None
+    session_id: Optional[StrictStr] = None
+    part_number: Optional[StrictInt] = None
+    part_count: Optional[StrictInt] = None
+    is_final_part: Optional[StrictBool] = None
+    playlist_url: Optional[StrictStr] = None
+    session_playlist_url: Optional[StrictStr] = None
+    stream: Optional[StreamInfo] = None
+    origin: Optional[StrictStr] = None
+    __properties: ClassVar[List[str]] = ["uuid", "twin_uuid", "environment_uuid", "metadata", "playback_readiness", "type", "status", "kind", "session_id", "part_number", "part_count", "is_final_part", "playlist_url", "session_playlist_url", "stream", "origin"]
+
+    @field_validator('type')
+    def type_validate_enum(cls, value):
+        """Validates the enum"""
+        if value is None:
+            return value
+
+        if value not in set(['robot', 'camera', 'audio', 'depth_map', 'pointcloud_rgb', 'pointcloud']):
+            raise ValueError("must be one of enum values ('robot', 'camera', 'audio', 'depth_map', 'pointcloud_rgb', 'pointcloud')")
+        return value
+
+    @field_validator('status')
+    def status_validate_enum(cls, value):
+        """Validates the enum"""
+        if value is None:
+            return value
+
+        if value not in set(['recording', 'finalizing', 'processing', 'completed', 'failed', 'unprocessed']):
+            raise ValueError("must be one of enum values ('recording', 'finalizing', 'processing', 'completed', 'failed', 'unprocessed')")
+        return value
+
+    @field_validator('kind')
+    def kind_validate_enum(cls, value):
+        """Validates the enum"""
+        if value is None:
+            return value
+
+        if value not in set(['part', 'bucket', 'robot']):
+            raise ValueError("must be one of enum values ('part', 'bucket', 'robot')")
+        return value
+
+    @field_validator('origin')
+    def origin_validate_enum(cls, value):
+        """Validates the enum"""
+        if value is None:
+            return value
+
+        if value not in set(['recording', 'telemetry']):
+            raise ValueError("must be one of enum values ('recording', 'telemetry')")
+        return value
 
     model_config = ConfigDict(
         validate_by_name=True,
@@ -73,6 +125,9 @@ class RecordingListItem(BaseModel):
             exclude=excluded_fields,
             exclude_none=True,
         )
+        # override the default output from pydantic by calling `to_dict()` of stream
+        if self.stream:
+            _dict['stream'] = self.stream.to_dict()
         # set to None if twin_uuid (nullable) is None
         # and model_fields_set contains the field
         if self.twin_uuid is None and "twin_uuid" in self.model_fields_set:
@@ -82,6 +137,61 @@ class RecordingListItem(BaseModel):
         # and model_fields_set contains the field
         if self.playback_readiness is None and "playback_readiness" in self.model_fields_set:
             _dict['playback_readiness'] = None
+
+        # set to None if type (nullable) is None
+        # and model_fields_set contains the field
+        if self.type is None and "type" in self.model_fields_set:
+            _dict['type'] = None
+
+        # set to None if status (nullable) is None
+        # and model_fields_set contains the field
+        if self.status is None and "status" in self.model_fields_set:
+            _dict['status'] = None
+
+        # set to None if kind (nullable) is None
+        # and model_fields_set contains the field
+        if self.kind is None and "kind" in self.model_fields_set:
+            _dict['kind'] = None
+
+        # set to None if session_id (nullable) is None
+        # and model_fields_set contains the field
+        if self.session_id is None and "session_id" in self.model_fields_set:
+            _dict['session_id'] = None
+
+        # set to None if part_number (nullable) is None
+        # and model_fields_set contains the field
+        if self.part_number is None and "part_number" in self.model_fields_set:
+            _dict['part_number'] = None
+
+        # set to None if part_count (nullable) is None
+        # and model_fields_set contains the field
+        if self.part_count is None and "part_count" in self.model_fields_set:
+            _dict['part_count'] = None
+
+        # set to None if is_final_part (nullable) is None
+        # and model_fields_set contains the field
+        if self.is_final_part is None and "is_final_part" in self.model_fields_set:
+            _dict['is_final_part'] = None
+
+        # set to None if playlist_url (nullable) is None
+        # and model_fields_set contains the field
+        if self.playlist_url is None and "playlist_url" in self.model_fields_set:
+            _dict['playlist_url'] = None
+
+        # set to None if session_playlist_url (nullable) is None
+        # and model_fields_set contains the field
+        if self.session_playlist_url is None and "session_playlist_url" in self.model_fields_set:
+            _dict['session_playlist_url'] = None
+
+        # set to None if stream (nullable) is None
+        # and model_fields_set contains the field
+        if self.stream is None and "stream" in self.model_fields_set:
+            _dict['stream'] = None
+
+        # set to None if origin (nullable) is None
+        # and model_fields_set contains the field
+        if self.origin is None and "origin" in self.model_fields_set:
+            _dict['origin'] = None
 
         return _dict
 
@@ -99,7 +209,18 @@ class RecordingListItem(BaseModel):
             "twin_uuid": obj.get("twin_uuid"),
             "environment_uuid": obj.get("environment_uuid"),
             "metadata": obj.get("metadata"),
-            "playback_readiness": obj.get("playback_readiness")
+            "playback_readiness": obj.get("playback_readiness"),
+            "type": obj.get("type"),
+            "status": obj.get("status"),
+            "kind": obj.get("kind"),
+            "session_id": obj.get("session_id"),
+            "part_number": obj.get("part_number"),
+            "part_count": obj.get("part_count"),
+            "is_final_part": obj.get("is_final_part"),
+            "playlist_url": obj.get("playlist_url"),
+            "session_playlist_url": obj.get("session_playlist_url"),
+            "stream": StreamInfo.from_dict(obj["stream"]) if obj.get("stream") is not None else None,
+            "origin": obj.get("origin")
         })
         return _obj
 

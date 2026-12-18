@@ -22,6 +22,7 @@ Typical usage (inside a worker callback)::
 
 from __future__ import annotations
 
+import math
 import threading
 import time
 import warnings
@@ -168,11 +169,72 @@ def _warn_schema_drift(
         )
 
 
+_IDENTITY_XYZW = (0.0, 0.0, 0.0, 1.0)
+
+
+def _usable_norm(q: list[float]) -> float | None:
+    """The core's magnitude of *q*, or ``None`` when the core refuses it.
+
+    Refused means a NaN or infinite component, or a squared norm that
+    overflows. Geometry 1.0 raises ``GeometryError`` for those; 0.2.x, which
+    the dependency range still allows, returns a NaN or infinite magnitude
+    instead. Both mean the same thing here.
+    """
+    geometry = _geometry_core()
+    try:
+        norm = geometry.quat.norm(geometry.Quaternion.from_xyzw(q))
+    except geometry.GeometryError:
+        return None
+    return norm if math.isfinite(norm) else None
+
+
+def _vetted(value: Any) -> Any:
+    """A buffered sample as stored, minus any orientation the core refuses.
+
+    Every read that hands back a stored sample rather than a blend -- an exact
+    timestamp, constant extrapolation past either end, ``nearest``, two
+    samples sharing a timestamp, a dict key only one side has -- goes through
+    here, so it follows the rule the interpolated path follows: a
+    :class:`Quaternion` the core refuses reads as identity, top-level
+    ``Quaternion`` fields of a dict sample included. A usable quaternion is
+    returned untouched (not normalized), so finite recordings replay exactly
+    as before; the zero quaternion, which an IMU publishes for "no estimate
+    yet", is left as is for the caller to see.
+
+    Everything else passes through unchanged, NaN positions and scalars
+    included: a linear blend of a NaN scalar is NaN as well, so both paths
+    agree there too.
+    """
+    if isinstance(value, Quaternion):
+        if _usable_norm(value.as_list()) is None:
+            return Quaternion()  # identity
+        return value
+    if isinstance(value, dict):
+        refused = [
+            key
+            for key, field in value.items()
+            if isinstance(field, Quaternion) and _usable_norm(field.as_list()) is None
+        ]
+        if refused:
+            return {
+                **value,
+                **{key: Quaternion() for key in refused},
+            }
+    return value
+
+
 def _normalize_quaternion(q: list[float]) -> list[float]:
     """Normalise a quaternion [x, y, z, w] to unit length.
 
     Degenerate input yields identity rather than raising, which is what
     ``_quat_nlerp`` needs for an antipodal pair that cancels.
+
+    So does a sample the core refuses outright (see :func:`_usable_norm`).
+    A buffered stream can hold one glitched reading, and that one sample must
+    not make ``FusionLayer.at`` raise for every time whose bracket includes
+    it, so it is treated like the zero quaternion: identity, with the other
+    endpoint still used as given. Reads that return a stored sample instead
+    of a blend apply the same rule through :func:`_vetted`.
 
     Takes the magnitude from the core but keeps this module's own 1e-12 cut
     rather than deferring to ``quat.normalize``, whose ``kMinQuaternionNorm``
@@ -180,10 +242,9 @@ def _normalize_quaternion(q: list[float]) -> list[float]:
     returned a direction, which in a published SDK is a replay difference --
     identity instead of a half turn -- on a blend that used to interpolate.
     """
-    geometry = _geometry_core()
-    norm = geometry.quat.norm(geometry.Quaternion.from_xyzw(q))
-    if norm < 1e-12:
-        return [0.0, 0.0, 0.0, 1.0]
+    norm = _usable_norm(q)
+    if norm is None or norm < 1e-12:
+        return list(_IDENTITY_XYZW)
     return [c / norm for c in q]
 
 
@@ -266,10 +327,10 @@ def _interp_dict(
     result: dict[str, Any] = {}
     for key in set(a) | set(b):
         if key not in a:
-            result[key] = b[key]
+            result[key] = _vetted(b[key])
             continue
         if key not in b:
-            result[key] = a[key]
+            result[key] = _vetted(a[key])
             continue
         va, vb = a[key], b[key]
         if isinstance(va, Quaternion) and isinstance(vb, Quaternion):
@@ -286,7 +347,7 @@ def _interp_dict(
             else:
                 result[key] = va
         else:
-            result[key] = va
+            result[key] = _vetted(va)
     return result
 
 
@@ -322,7 +383,7 @@ def interpolate_linear(
     required.
     """
     if before.ts == after.ts:
-        return before.value
+        return _vetted(before.value)
 
     alpha = (t - before.ts) / (after.ts - before.ts)
     va, vb = before.value, after.value
@@ -348,7 +409,7 @@ def interpolate_linear(
     if _np is not None and isinstance(va, _np.ndarray) and isinstance(vb, _np.ndarray):
         return va + alpha * (vb - va)
 
-    return va
+    return _vetted(va)
 
 
 def interpolate_slerp(
@@ -366,7 +427,7 @@ def interpolate_slerp(
     non-quaternion types.
     """
     if before.ts == after.ts:
-        return before.value
+        return _vetted(before.value)
 
     alpha = (t - before.ts) / (after.ts - before.ts)
     va, vb = before.value, after.value
@@ -393,10 +454,10 @@ def interpolate_nearest(
 ) -> Any:
     """Return the sample closest in time to *t*."""
     if before.ts == after.ts:
-        return before.value
+        return _vetted(before.value)
     d_before = abs(t - before.ts)
     d_after = abs(t - after.ts)
-    return before.value if d_before <= d_after else after.value
+    return _vetted(before.value if d_before <= d_after else after.value)
 
 
 INTERPOLATION_STRATEGIES = {
@@ -455,8 +516,10 @@ class ChannelBuffer:
 
         bracket: BracketResult[Any] = self.buffer.at(t)
 
+        # A stored sample read back as is still goes through ``_vetted``, so an
+        # exact hit or an extrapolation follows the interpolated path's rule.
         if bracket.exact is not None:
-            return bracket.exact.value
+            return _vetted(bracket.exact.value)
 
         if bracket.before is None and bracket.after is None:
             return None
@@ -465,14 +528,14 @@ class ChannelBuffer:
             return None
 
         if bracket.before is None:
-            return bracket.after.value if bracket.after else None
+            return _vetted(bracket.after.value) if bracket.after else None
 
         if bracket.after is None:
-            return bracket.before.value
+            return _vetted(bracket.before.value)
 
         strategy = INTERPOLATION_STRATEGIES.get(interpolation)
         if strategy is None:
-            return bracket.before.value
+            return _vetted(bracket.before.value)
 
         return strategy(bracket.before, bracket.after, t)
 

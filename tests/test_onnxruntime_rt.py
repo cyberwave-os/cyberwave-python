@@ -1,5 +1,6 @@
 """Tests for cyberwave.models.runtimes.onnxruntime_rt — ONNX Runtime backend."""
 
+from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
 import numpy as np
@@ -1081,3 +1082,112 @@ class TestPostprocessAnchorVsE2EDiscrimination:
         labels = {d.label for d in result}
         assert labels == {"cat", "dog"}
         assert all(0.0 <= d.confidence <= 1.0 for d in result)
+
+
+@pytest.mark.parametrize("size", [224, 384])
+def test_siglip2_uses_rgb_pixels_and_normalizes_the_pooled_vector(size):
+    from PIL import Image
+
+    from cyberwave.models.types import EmbeddingResult
+
+    runtime = OnnxRuntime()
+    ort = MagicMock()
+    path = "/models/vision_model.onnx"
+    session = ort.InferenceSession.return_value
+    session.get_inputs.return_value = [
+        SimpleNamespace(
+            name="pixel_values", shape=["batch", "channels", "height", "width"]
+        ),
+    ]
+    session.get_outputs.return_value = [
+        SimpleNamespace(name="pooler_output", shape=[1, 768]),
+        SimpleNamespace(name="last_hidden_state", shape=[1, (size // 16) ** 2, 768]),
+    ]
+    with patch.dict("sys.modules", {"onnxruntime": ort}):
+        handle = runtime.load(path, device="cpu")
+
+    pooled = np.zeros((1, 768), dtype=np.float32)
+    pooled[0, :2] = [3, 4]
+    session.run.return_value = [pooled]
+    bgr = np.full((18, 30, 3), [0, 127, 255], dtype=np.uint8)
+    for frame in (bgr, Image.fromarray(bgr[:, :, ::-1])):
+        result = runtime.predict(handle, frame)
+        outputs, inputs = session.run.call_args.args
+        assert outputs == ["pooler_output"]
+        pixels = inputs["pixel_values"]
+        assert pixels.shape == (1, 3, size, size)
+        assert pixels.dtype == np.float32
+        np.testing.assert_allclose(pixels[0, :, 5, 10], [1, -1 / 255, -1], atol=1e-7)
+        assert isinstance(result, EmbeddingResult)
+        assert result.dim == 768
+        np.testing.assert_allclose(result.vector[:2], [0.6, 0.8])
+
+    pooled.fill(0)
+    with pytest.raises(ValueError, match="invalid embedding"):
+        runtime.predict(handle, bgr)
+
+
+def test_siglip2_reference_parity_when_checkpoints_are_available(tmp_path):
+    """Set both paths to run the CYB-4647 cosine check without network access."""
+    import os
+
+    checkpoint = os.environ.get("SIGLIP2_ONNX_PATH")
+    reference = os.environ.get("SIGLIP2_TRANSFORMERS_DIR")
+    if not checkpoint or not reference:
+        pytest.skip("requires the catalog ONNX file and the Google B/16 224 checkpoint")
+
+    import torch
+    from PIL import Image
+    from transformers import AutoImageProcessor, SiglipVisionModel
+
+    processor = AutoImageProcessor.from_pretrained(
+        reference, use_fast=False, local_files_only=True
+    )
+    model = SiglipVisionModel.from_pretrained(reference, local_files_only=True).eval()
+    runtime = OnnxRuntime()
+    catalog_path = tmp_path / "siglip2-base-patch16-224.onnx"
+    catalog_path.symlink_to(os.path.abspath(checkpoint))
+    handle = runtime.load(str(catalog_path), device="cpu")
+    rgb = np.random.default_rng(42).integers(0, 256, (317, 493, 3), dtype=np.uint8)
+    image = Image.fromarray(rgb)
+    with torch.inference_mode():
+        expected = (
+            model(**processor(images=image, return_tensors="pt"))
+            .pooler_output[0]
+            .numpy()
+        )
+    actual = runtime.predict(handle, image).vector
+    assert np.dot(expected / np.linalg.norm(expected), actual) >= 0.99
+
+
+def test_siglip2_caches_tensorrt_engines_for_cuda_workers(tmp_path):
+    ort = MagicMock()
+    ort.get_available_providers.return_value = [
+        "TensorrtExecutionProvider",
+        "CUDAExecutionProvider",
+    ]
+    session = ort.InferenceSession.return_value
+    session.get_inputs.return_value = [
+        SimpleNamespace(name="pixel_values", shape=[1, 3, 224, 224])
+    ]
+    session.get_outputs.return_value = [
+        SimpleNamespace(name="pooler_output", shape=[1, 768])
+    ]
+    path = tmp_path / "vision_model.onnx"
+    with patch.dict("sys.modules", {"onnxruntime": ort}):
+        OnnxRuntime().load(str(path), device="cuda", model_kind="embedding")
+
+    providers = ort.InferenceSession.call_args.kwargs["providers"]
+    name, options = providers[0]
+    assert name == "TensorrtExecutionProvider"
+    assert options["trt_fp16_enable"]
+    assert options["trt_engine_cache_enable"]
+    assert options["trt_timing_cache_enable"]
+    cache = tmp_path / ".trt-cache" / path.stem
+    assert cache.is_dir()
+    assert (
+        options["trt_engine_cache_path"]
+        == options["trt_timing_cache_path"]
+        == str(cache)
+    )
+    assert providers[1:] == ["CUDAExecutionProvider", "CPUExecutionProvider"]

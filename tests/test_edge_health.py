@@ -238,7 +238,7 @@ class TestRegisterStreamConfig:
         # Legacy slot stays ``None`` when no camera-kind config is
         # registered — preserved for out-of-tree consumers that read
         # the deprecated top-level field.
-        assert payload["camera_config"] is None
+        assert "camera_config" not in payload  # None fields stay off the wire
 
     def test_payload_without_register_keeps_single_stream_when_frames_flow(
         self,
@@ -272,7 +272,7 @@ class TestRegisterStreamConfig:
         # only the live counters are present.
         assert "stream_config" not in stream_entry
         assert stream_entry["frames_sent"] == 1
-        assert payload["camera_config"] is None
+        assert "camera_config" not in payload  # None fields stay off the wire
 
     def test_camera_kind_stream_config_inlined_into_streams_entry(self) -> None:
         """The registered block lands at ``streams[id].stream_config`` verbatim."""
@@ -382,7 +382,7 @@ class TestRegisterStreamConfig:
 
         _, payload = mqtt.calls[0]
         assert payload["streams"]["stream"]["stream_config"]["kind"] == kind
-        assert payload["camera_config"] is None
+        assert "camera_config" not in payload  # None fields stay off the wire
 
     def test_legacy_camera_config_winner_is_deterministic(self) -> None:
         """Multi-camera devices pick the lexicographically-first stream id.
@@ -502,7 +502,7 @@ class TestRegisterStreamConfig:
 
         _, payload = mqtt.calls[0]
         assert payload["streams"] == {}
-        assert payload["camera_config"] is None
+        assert "camera_config" not in payload  # None fields stay off the wire
 
     def test_unregister_with_frames_keeps_legacy_entry(self) -> None:
         """Legacy compat: drivers that drive ``update_frame_count`` keep their row after unregister.
@@ -538,7 +538,7 @@ class TestRegisterStreamConfig:
         _, payload = mqtt.calls[0]
         assert list(payload["streams"]) == ["stream"]
         assert "stream_config" not in payload["streams"]["stream"]
-        assert payload["camera_config"] is None
+        assert "camera_config" not in payload  # None fields stay off the wire
 
     def test_register_rejects_empty_stream_id(self) -> None:
         checker = EdgeHealthCheck(
@@ -582,7 +582,7 @@ class TestRegisterStreamConfig:
 
         _, payload = mqtt.calls[0]
         assert payload["streams"]["stream"]["stream_config"]["kind"] == "gps"
-        assert payload["camera_config"] is None
+        assert "camera_config" not in payload  # None fields stay off the wire
 
     def test_register_does_not_share_dict_with_caller(self) -> None:
         """Mutating the caller's dict after register must not change the wire.

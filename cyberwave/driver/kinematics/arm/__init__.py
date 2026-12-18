@@ -37,6 +37,13 @@ from .trajectory import (
     time_parameterise,
     waypoint_count,
 )
+from .urdf_source import (
+    URDF_DOWNLOAD_TIMEOUT_S,
+    UrdfResolutionError,
+    absolutize_urdf_url,
+    resolve_asset_urdf,
+    resolve_urdf_url,
+)
 
 __all__ = [
     "ArmKinematicsConfig",
@@ -67,6 +74,11 @@ __all__ = [
     "urdf_joint_limits",
     "waypoint_count",
     "tool_offset_from_xyz_rpy",
+    "URDF_DOWNLOAD_TIMEOUT_S",
+    "UrdfResolutionError",
+    "absolutize_urdf_url",
+    "resolve_asset_urdf",
+    "resolve_urdf_url",
 ]
 
 

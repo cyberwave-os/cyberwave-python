@@ -17,8 +17,10 @@ import pprint
 import re  # noqa: F401
 import json
 
-from pydantic import BaseModel, ConfigDict, StrictStr
+from pydantic import BaseModel, ConfigDict, StrictStr, field_validator
 from typing import Any, ClassVar, Dict, List, Optional
+from uuid import UUID
+from cyberwave.rest.models.expected_total_credits import ExpectedTotalCredits
 from cyberwave.rest.models.hardware_order_line_item_create_schema import HardwareOrderLineItemCreateSchema
 from typing import Optional, Set
 from typing_extensions import Self
@@ -28,8 +30,6 @@ class HardwareOrderCreateSchema(BaseModel):
     """
     HardwareOrderCreateSchema
     """ # noqa: E501
-    purchase_type: StrictStr
-    items: List[HardwareOrderLineItemCreateSchema]
     delivery_address_uuid: Optional[StrictStr] = None
     shipping_label: Optional[StrictStr] = ''
     shipping_contact_name: Optional[StrictStr] = ''
@@ -41,8 +41,24 @@ class HardwareOrderCreateSchema(BaseModel):
     shipping_state: Optional[StrictStr] = ''
     shipping_postal_code: Optional[StrictStr] = ''
     shipping_country: Optional[StrictStr] = ''
+    purchase_type: StrictStr
+    items: List[HardwareOrderLineItemCreateSchema]
     metadata: Optional[Dict[str, Any]] = None
-    __properties: ClassVar[List[str]] = ["purchase_type", "items", "delivery_address_uuid", "shipping_label", "shipping_contact_name", "shipping_contact_phone", "shipping_contact_email", "shipping_address_line1", "shipping_address_line2", "shipping_city", "shipping_state", "shipping_postal_code", "shipping_country", "metadata"]
+    shipping_quote: Optional[StrictStr] = None
+    payment_mode: Optional[StrictStr] = 'on_receipt'
+    idempotency_key: Optional[UUID] = None
+    expected_total_credits: Optional[ExpectedTotalCredits] = None
+    __properties: ClassVar[List[str]] = ["delivery_address_uuid", "shipping_label", "shipping_contact_name", "shipping_contact_phone", "shipping_contact_email", "shipping_address_line1", "shipping_address_line2", "shipping_city", "shipping_state", "shipping_postal_code", "shipping_country", "purchase_type", "items", "metadata", "shipping_quote", "payment_mode", "idempotency_key", "expected_total_credits"]
+
+    @field_validator('payment_mode')
+    def payment_mode_validate_enum(cls, value):
+        """Validates the enum"""
+        if value is None:
+            return value
+
+        if value not in set(['on_receipt', 'credits']):
+            raise ValueError("must be one of enum values ('on_receipt', 'credits')")
+        return value
 
     model_config = ConfigDict(
         validate_by_name=True,
@@ -90,6 +106,9 @@ class HardwareOrderCreateSchema(BaseModel):
                 if _item_items:
                     _items.append(_item_items.to_dict())
             _dict['items'] = _items
+        # override the default output from pydantic by calling `to_dict()` of expected_total_credits
+        if self.expected_total_credits:
+            _dict['expected_total_credits'] = self.expected_total_credits.to_dict()
         # set to None if delivery_address_uuid (nullable) is None
         # and model_fields_set contains the field
         if self.delivery_address_uuid is None and "delivery_address_uuid" in self.model_fields_set:
@@ -99,6 +118,21 @@ class HardwareOrderCreateSchema(BaseModel):
         # and model_fields_set contains the field
         if self.metadata is None and "metadata" in self.model_fields_set:
             _dict['metadata'] = None
+
+        # set to None if shipping_quote (nullable) is None
+        # and model_fields_set contains the field
+        if self.shipping_quote is None and "shipping_quote" in self.model_fields_set:
+            _dict['shipping_quote'] = None
+
+        # set to None if idempotency_key (nullable) is None
+        # and model_fields_set contains the field
+        if self.idempotency_key is None and "idempotency_key" in self.model_fields_set:
+            _dict['idempotency_key'] = None
+
+        # set to None if expected_total_credits (nullable) is None
+        # and model_fields_set contains the field
+        if self.expected_total_credits is None and "expected_total_credits" in self.model_fields_set:
+            _dict['expected_total_credits'] = None
 
         return _dict
 
@@ -112,8 +146,6 @@ class HardwareOrderCreateSchema(BaseModel):
             return cls.model_validate(obj)
 
         _obj = cls.model_validate({
-            "purchase_type": obj.get("purchase_type"),
-            "items": [HardwareOrderLineItemCreateSchema.from_dict(_item) for _item in obj["items"]] if obj.get("items") is not None else None,
             "delivery_address_uuid": obj.get("delivery_address_uuid"),
             "shipping_label": obj.get("shipping_label") if obj.get("shipping_label") is not None else '',
             "shipping_contact_name": obj.get("shipping_contact_name") if obj.get("shipping_contact_name") is not None else '',
@@ -125,7 +157,13 @@ class HardwareOrderCreateSchema(BaseModel):
             "shipping_state": obj.get("shipping_state") if obj.get("shipping_state") is not None else '',
             "shipping_postal_code": obj.get("shipping_postal_code") if obj.get("shipping_postal_code") is not None else '',
             "shipping_country": obj.get("shipping_country") if obj.get("shipping_country") is not None else '',
-            "metadata": obj.get("metadata")
+            "purchase_type": obj.get("purchase_type"),
+            "items": [HardwareOrderLineItemCreateSchema.from_dict(_item) for _item in obj["items"]] if obj.get("items") is not None else None,
+            "metadata": obj.get("metadata"),
+            "shipping_quote": obj.get("shipping_quote"),
+            "payment_mode": obj.get("payment_mode") if obj.get("payment_mode") is not None else 'on_receipt',
+            "idempotency_key": obj.get("idempotency_key"),
+            "expected_total_credits": ExpectedTotalCredits.from_dict(obj["expected_total_credits"]) if obj.get("expected_total_credits") is not None else None
         })
         return _obj
 

@@ -15,7 +15,7 @@ subscribe, rate-limited publishers) are handled here so subclasses focus on hard
 
     run()  →  asyncio.run(run_async())
     run_async()
-        CONFIGURING   →  _connect_cloud_async()     # MQTT, twin, AlertManager
+        CONFIGURING   →  _connect_cloud_async()     # MQTT, twin, AlertManager, rig
                         →  register_interface_on_twin()  # optional; see auto_register_interface
                         →  on_configure()
         CONNECTING    →  on_connect_to_device()
@@ -45,7 +45,7 @@ from typing import Any
 
 from typing_extensions import Self
 
-from ..edge.health import EdgeHealthCheck, heartbeat_source_type
+from ..edge.health import EdgeHealthCheck, known_source_type
 from .cloud.alert_api import DriverAlertsMixin
 from .cloud.alerts import AlertManager
 from .cloud.connection import CloudConnectionMixin
@@ -380,7 +380,7 @@ class BaseDriver(
             edge_id=twin_uuid,
             interval=type(self).EDGE_HEALTH_INTERVAL_S,
             host_metrics_provider=self.edge_health_extras,
-            source_type=heartbeat_source_type(source_type),
+            source_type=known_source_type(source_type),
         )
         for stream_id, config in self.edge_health_streams():
             self._edge_health.register_stream_config(stream_id, config)

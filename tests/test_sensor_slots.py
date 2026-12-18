@@ -95,12 +95,63 @@ def test_an_empty_unit_is_left_out(mqtt_client):
         ({"value": "w" * (MAX_METRIC_STRING_LENGTH + 1)}, TypeError),
         ({"value": {"value": 1, "unit": 5}}, TypeError),
         ({"value": {"value": 1, "at": NOW * 1000}}, ValueError),
+        ({"cyberwave.sensors_off": 1.0}, ValueError),
+        ({"cyberwave": {"value": 1}}, ValueError),
+        ({"source_type": 1.0}, ValueError),
+        ({"s" * 121: 1.0}, ValueError),
+        ({" ": 1.0}, ValueError),
+        ({"a\x00b": 1.0}, ValueError),
+        ({"a\ud800": 1.0}, ValueError),
     ],
 )
 def test_readings_the_backend_would_drop_are_refused(mqtt_client, readings, error):
     with pytest.raises(error):
         _client().publish_readings(TWIN, readings, timestamp=NOW)
 
+    assert _sent(mqtt_client) == []
+
+
+def test_a_reading_carries_its_quality_model_and_uncertainty(mqtt_client):
+    _client().publish_readings(
+        TWIN,
+        {
+            "line_power": {"value": 41250, "unit": "W", "quality": "derived"},
+            "inlet": {
+                "value": 27.1,
+                "quality": "predicted",
+                "model": {"name": "thermal-wm", "version": 3},
+                "uncertainty": 0.4,
+            },
+            "fan": {"value": 1, "model": "plain-name"},
+        },
+        timestamp=NOW,
+    )
+
+    [(_, message)] = _sent(mqtt_client)
+    readings = message["metrics"]["readings"]
+    assert readings["line_power"] == {"value": 41250.0, "unit": "W", "at": NOW, "quality": "derived"}
+    assert readings["inlet"] == {
+        "value": 27.1,
+        "at": NOW,
+        "quality": "predicted",
+        "model": {"name": "thermal-wm", "version": "3"},
+        "uncertainty": 0.4,
+    }
+    assert readings["fan"]["model"] == {"name": "plain-name"}
+
+
+@pytest.mark.parametrize(
+    "reading",
+    [
+        {"value": 1, "quality": "guessed"},
+        {"value": 1, "model": {"version": "1"}},
+        {"value": 1, "uncertainty": -1},
+        {"value": 1, "uncertainty": True},
+    ],
+)
+def test_bad_quality_fields_are_refused(mqtt_client, reading):
+    with pytest.raises(ValueError):
+        _client().publish_readings(TWIN, {"value": reading}, timestamp=NOW)
     assert _sent(mqtt_client) == []
 
 

@@ -23,8 +23,10 @@ from typing_extensions import Self
 
 from cyberwave.mqtt import pass_message, wants_message
 from cyberwave.telemetry.base import BaseTelemetry
+from cyberwave.utils.source_time import enrich_joint_update
+from cyberwave.utils.time_reference import monotonic_ns
 
-from ..command_response import CommandRequest, invoke_command_listener
+from ..command_response import CommandOutcome, CommandRequest, invoke_command_listener
 
 from .args import (
     CallbackGroup,
@@ -37,6 +39,7 @@ from .args import (
 from .registry import (
     DriverInterfaceRegistry,
     default_management_commands,
+    is_joint_update_topic,
     resolve_topic_path,
 )
 from .source_type_policy import filtered_listener
@@ -443,7 +446,7 @@ class InterfaceRegistryMixin:
             return
         await self._set_operation_mode(DriverOperationMode.TELEOP_REMOTE)
 
-    async def _on_stop_cmd(self, envelope: dict[str, Any]) -> None:
+    async def _on_stop_cmd(self, envelope: dict[str, Any]) -> CommandOutcome | None:
         if envelope.get("command") == "status":
             return
         await self._set_operation_mode(DriverOperationMode.NO_OP)
@@ -571,10 +574,17 @@ class InterfaceRegistryMixin:
             self._wired_mqtt_handlers.clear()
             return
         mqtt = cw.mqtt
+        # A re-wire drops only the registry's slot: mixins keep theirs on the
+        # shared command topic. Shutdown still releases the whole topic.
+        shutdown = getattr(self, "_shutdown", None)
+        release_topic = shutdown is not None and shutdown.is_set()
         for path, _handler in self._wired_mqtt_handlers:
             try:
                 if hasattr(mqtt, "unsubscribe"):
-                    mqtt.unsubscribe(path)
+                    if release_topic:
+                        mqtt.unsubscribe(path)
+                    else:
+                        mqtt.unsubscribe(path, subscriber_key=None)
             except Exception:
                 logger.debug("unsubscribe failed for %s", path, exc_info=True)
         self._wired_mqtt_handlers.clear()
@@ -595,9 +605,14 @@ class InterfaceRegistryMixin:
             cb = entry.callbacks.callback
             if cb is None:
                 continue
+            read_ns = monotonic_ns()
             payload = await self._invoke_publisher(cb)
             if payload is None:
                 continue
+            if is_joint_update_topic(entry.topic):
+                payload = enrich_joint_update(
+                    twin_uuid, payload, source_timestamp_ns=read_ns
+                )
             m = mqtt_spec(entry.topic)
             if m is not None and entry.publish_mode in {"mqtt", "dual"}:
                 path = resolve_topic_path(m, twin_uuid, prefix=prefix)
@@ -744,6 +759,12 @@ class InterfaceRegistryMixin:
         asyncio.run(self._wire_interface_from_registry())
 
     def unwire_interface_from_registry_sync(self) -> None:
+        """Synchronous unwire for ROS 2 lifecycle nodes.
+
+        Removes only the registry's own subscriber slot, so mixin command slots
+        survive a deactivate/activate cycle. Set ``_shutdown`` first to release
+        whole topics.
+        """
         asyncio.run(self._unwire_interface_from_registry())
 
     def run_registry_publishers_sync(self) -> None:

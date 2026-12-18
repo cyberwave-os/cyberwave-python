@@ -40,8 +40,15 @@ mirror without an API call.
 
 from __future__ import annotations
 
+import base64
+import io
+import json
 import logging
+import math
+import numbers
+import os
 import uuid as _uuid
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Protocol
 
@@ -58,6 +65,22 @@ logger = logging.getLogger(__name__)
 
 # Generated task-aware workers check this before attempting network execution.
 TYPED_MODEL_RUN_VERSION = 1
+
+#: Largest image the SDK uploads as-is. Bigger images it encodes (``image=`` and
+#: ``frames``) are re-encoded as JPEG, then downscaled, until they fit.
+MAX_IMAGE_BYTES = 1024 * 1024
+
+#: Body cap of ``POST /mlmodels/{uuid}/run``: the 32 MiB Cloud Run request
+#: ceiling, mirrored by the backend's ``DATA_UPLOAD_MAX_MEMORY_SIZE``.
+MAX_RUN_REQUEST_BYTES = 32 * 1024 * 1024
+
+# Never downscale below this longest side; a smaller image stops being useful.
+_MIN_COMPRESSED_SIDE = 256
+
+# Pillow modes of 8-bit colour / greyscale pictures, the only ones compressed.
+_PICTURE_MODES = frozenset(
+    {"RGB", "RGBA", "RGBX", "RGBa", "L", "LA", "La", "P", "PA", "CMYK", "YCbCr"}
+)
 
 
 # ---------------------------------------------------------------------------
@@ -252,7 +275,7 @@ class PlaygroundHandle:
         expected_model_updated_at: str | None = None,
         twin_uuid: str | None = None,
         params: dict[str, Any] | None = None,
-        frames: list[dict[str, Any]] | None = None,
+        frames: Sequence[Any] | None = None,
         depth_base64: str | None = None,
         camera_intrinsics: dict[str, Any] | None = None,
         camera_pose: dict[str, Any] | None = None,
@@ -278,7 +301,12 @@ class PlaygroundHandle:
         Args:
             prompt: User-facing prompt.
             image: File path, bytes, file-like, or PIL image — encoded to
-                base64 automatically.
+                base64 automatically. Images over 1 MiB are re-encoded as JPEG
+                (and downscaled if needed) to fit, see :data:`MAX_IMAGE_BYTES`.
+                This applies to every call, typed tasks included: Gemini's
+                spatial outputs (points, boxes) are normalized to 0-1000 and
+                unaffected, but any pixel-space output refers to the uploaded
+                image. Pass ``image_base64`` to send exact bytes instead.
             image_url: URL the backend can fetch (alternative to ``image``).
             image_base64: Already-encoded base64 payload (rarely needed).
             audio_base64: Base64-encoded audio bytes (raw PCM or WAV).
@@ -290,8 +318,21 @@ class PlaygroundHandle:
             expected_model_updated_at: Exact catalog revision reviewed with the task.
             twin_uuid: Reserved for VLA playground runs.
             params: Extra provider-specific parameters forwarded verbatim.
-            frames: Ordered list of extra image frames for temporal /
-                multi-camera perception.
+            frames: Ordered images sent to the model in one request, after
+                the primary image (or starting at ``frames[0]`` without one).
+                Each item is a file path, bytes, file-like, PIL image, an
+                ``http(s)``/``data:`` image URL, or a dict with one of
+                ``image`` / ``image_url`` / ``image_base64`` plus optional
+                ``camera_id`` and ``timestamp`` (integer ms on any epoch kept
+                consistent within the call; the model sees each time as the
+                offset from the first timestamped frame). Local images are encoded for you and, like
+                ``image``, compressed to at most 1 MiB each; pre-encoded
+                ``image_base64`` and URLs are sent as given. The whole request
+                must stay under 32 MiB (:data:`MAX_RUN_REQUEST_BYTES`). The
+                server caps a call at the model's ``max_input_images`` (at
+                most 8 images in total); a model that declares none takes one
+                image. Gemini, OpenAI and OpenRouter vision models can accept
+                multiple images, other models reject them.
             depth_base64: Optional 16-bit PNG depth map aligned to the
                 primary frame.
             camera_intrinsics: Pinhole intrinsics ``{fx, fy, cx, cy}``.
@@ -325,12 +366,20 @@ class PlaygroundHandle:
             raise ValueError("Pass at most one of image, image_url, image_base64.")
 
         if image is not None:
-            from cyberwave.image import encode_image_base64
-            image_base64 = encode_image_base64(image)
+            image_base64 = encode_image_for_run(image)
+
+        frame_payloads = encode_frames(frames) if frames is not None else None
 
         has_primary = any(
             x is not None
-            for x in (prompt, image_base64, image_url, audio_base64, audio_url, frames)
+            for x in (
+                prompt,
+                image_base64,
+                image_url,
+                audio_base64,
+                audio_url,
+                frame_payloads,
+            )
         )
         if not has_primary:
             raise ValueError(
@@ -367,8 +416,8 @@ class PlaygroundHandle:
         # frames / camera_intrinsics / camera_pose / history are typed
         # sub-schemas; pass through only when provided to avoid validation
         # errors on models that don't accept them.
-        if frames is not None:
-            schema.frames = frames  # type: ignore[assignment]
+        if frame_payloads is not None:
+            schema.frames = frame_payloads  # type: ignore[assignment]
         if camera_intrinsics is not None:
             schema.camera_intrinsics = camera_intrinsics  # type: ignore[assignment]
         if camera_pose is not None:
@@ -614,6 +663,15 @@ def invoke_mlmodel_run(
     # ``param_serialize`` / ``call_api`` / ``response_deserialize`` live on the
     # generated ``ApiClient``, not on the ``DefaultApi`` operations facade that
     # merely holds one. Accept either so callers can pass whichever they have.
+    body_bytes = len(json.dumps(body, default=str))
+    if body_bytes > MAX_RUN_REQUEST_BYTES:
+        # The server would refuse it anyway (HTTP 413); fail before uploading.
+        raise ValueError(
+            f"The run request is {body_bytes / 1024 / 1024:.1f} MiB, above the "
+            f"{MAX_RUN_REQUEST_BYTES // 1024 // 1024} MiB limit of POST "
+            "/mlmodels/{uuid}/run. Send fewer or smaller images, or pass them "
+            "as image URLs."
+        )
     transport = getattr(api, "api_client", api)
     _param = transport.param_serialize(
         method="POST",
@@ -632,6 +690,147 @@ def invoke_mlmodel_run(
             else {"200": "MLModelRunResultSchema", "202": "MLModelRunQueuedSchema"}
         ),
     ).data
+
+
+def compress_image_bytes(data: bytes, *, max_bytes: int = MAX_IMAGE_BYTES) -> bytes:
+    """Return ``data`` unchanged when it fits ``max_bytes``, else a smaller JPEG.
+
+    Re-encodes as JPEG (quality 85 down to 65), then shrinks the image by a
+    quarter per step until it fits, never below a 256 px longest side. EXIF
+    orientation is applied first, since the re-encode drops the tag. Bytes that
+    Pillow cannot decode, images that are not 8-bit pictures (a 16-bit or float
+    depth map would be flattened into a meaningless picture), or a missing
+    Pillow are returned unchanged: the server decides, as it did before
+    compression existed (it rejects such images as ``frames``).
+    """
+    if len(data) <= max_bytes:
+        return data
+    try:
+        from PIL import Image, ImageOps
+    except ImportError:
+        logger.warning(
+            "Image is %d bytes; install Pillow so the SDK can compress it to "
+            "%d bytes before upload.",
+            len(data),
+            max_bytes,
+        )
+        return data
+    try:
+        image = ImageOps.exif_transpose(Image.open(io.BytesIO(data)))
+    except Exception:  # noqa: BLE001 - undecodable input is the server's call
+        return data
+    if image.mode not in _PICTURE_MODES:
+        return data
+    if image.mode in {"RGBA", "LA"} or (
+        image.mode == "P" and "transparency" in image.info
+    ):
+        rgba = image.convert("RGBA")
+        background = Image.new("RGBA", rgba.size, (255, 255, 255, 255))
+        background.alpha_composite(rgba)
+        image = background.convert("RGB")
+    elif image.mode not in {"RGB", "L"}:
+        image = image.convert("RGB")
+
+    quality = 85
+    while True:
+        buf = io.BytesIO()
+        image.save(buf, format="JPEG", quality=quality, optimize=True)
+        encoded = buf.getvalue()
+        if len(encoded) <= max_bytes:
+            return encoded
+        if quality > 65:
+            quality -= 10
+            continue
+        width, height = image.size
+        if max(width, height) <= _MIN_COMPRESSED_SIDE:
+            return encoded
+        scale = max(0.75, _MIN_COMPRESSED_SIDE / max(width, height))
+        image = image.resize(
+            (max(1, int(width * scale)), max(1, int(height * scale))),
+            Image.LANCZOS,
+        )
+
+
+def encode_image_for_run(source: ImageSource) -> str:
+    """Base64 for ``/run``, compressed to at most :data:`MAX_IMAGE_BYTES`.
+
+    Accepts the same sources as :func:`cyberwave.image.encode_image_base64`.
+    """
+    from cyberwave.image import _read_source_bytes
+
+    data = compress_image_bytes(_read_source_bytes(source))
+    return base64.b64encode(data).decode("ascii")
+
+
+_FRAME_META_KEYS = ("camera_id", "timestamp")
+
+
+def _encode_frame_source(source: Any, *, field: str) -> dict[str, Any]:
+    if isinstance(source, str) and not os.path.exists(source):
+        text = source.strip()
+        if text.lower().startswith(("http://", "https://")):
+            return {"image_url": text}
+        if text.startswith("data:image/"):
+            return {"image_base64": text}
+        raise ValueError(
+            f"{field} is neither an existing file nor an http(s)/data: image URL: "
+            f"{source[:80]!r}"
+        )
+    try:
+        return {"image_base64": encode_image_for_run(source)}
+    except TypeError as exc:
+        raise ValueError(f"{field}: {exc}") from exc
+
+
+def encode_frames(frames: Sequence[Any]) -> list[dict[str, Any]]:
+    """Normalize ``frames`` to the ``MLModelFrameSchema`` wire shape, in order.
+
+    Accepts the same image sources as ``image=`` (path, bytes, file-like, PIL
+    image), image URLs (``http(s)://`` or ``data:image/...``), and dicts with
+    one of ``image`` / ``image_url`` / ``image_base64`` plus optional
+    ``camera_id`` / ``timestamp``.
+    """
+    if isinstance(frames, (str, bytes, bytearray, Mapping)) or not isinstance(
+        frames, Sequence
+    ):
+        raise TypeError("frames must be a list of images.")
+    encoded: list[dict[str, Any]] = []
+    for index, frame in enumerate(frames):
+        field = f"frames[{index}]"
+        if not isinstance(frame, Mapping):
+            encoded.append(_encode_frame_source(frame, field=field))
+            continue
+        sources = [
+            key for key in ("image", "image_url", "image_base64") if frame.get(key)
+        ]
+        if len(sources) != 1:
+            raise ValueError(
+                f"{field} must set exactly one of image, image_url, image_base64."
+            )
+        key = sources[0]
+        payload = (
+            _encode_frame_source(frame[key], field=f"{field}.{key}")
+            if key == "image"
+            else {key: frame[key]}
+        )
+        for meta in _FRAME_META_KEYS:
+            if frame.get(meta) is not None:
+                payload[meta] = frame[meta]
+        if "timestamp" in payload:
+            payload["timestamp"] = _frame_timestamp(
+                payload["timestamp"], field=f"{field}.timestamp"
+            )
+        encoded.append(payload)
+    return encoded
+
+
+def _frame_timestamp(value: Any, *, field: str) -> int:
+    """Milliseconds as an int; rejects booleans, non-numbers, NaN and infinity."""
+    if isinstance(value, bool) or not isinstance(value, numbers.Real):
+        raise ValueError(f"{field} must be a number of milliseconds.")
+    if not isinstance(value, numbers.Integral) and not math.isfinite(value):
+        raise ValueError(f"{field} must be a finite number of milliseconds.")
+    return int(value)
 
 
 def _looks_like_uuid(value: str) -> bool:

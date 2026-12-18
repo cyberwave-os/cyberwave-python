@@ -29,7 +29,7 @@ class UniversalSchemaPatchSchema(BaseModel):
     """ # noqa: E501
     op: StrictStr
     path: StrictStr
-    value: Optional[Any]
+    value: Optional[Any] = None
     expected_schema_hash: Optional[StrictStr] = None
     __properties: ClassVar[List[str]] = ["op", "path", "value", "expected_schema_hash"]
 

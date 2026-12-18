@@ -51,7 +51,11 @@ from ._reconnect import (
     signaling_ready,
 )
 from .answer_subscription import answer_topics, wait_for_subscriptions
-from .base_video import _strip_vp8_video, read_liveness_counter
+from .base_video import (
+    _strip_vp8_video,
+    add_stream_clock_id,
+    read_liveness_counter,
+)
 from .ice import complete_ice_lite_answer, effective_ice_servers
 from .ice_consent import ConsentWatch, apply_ice_consent_patch, watch_consent_expiry
 from .microphone import BaseAudioTrack, _strip_non_opus_audio
@@ -94,6 +98,11 @@ class MultimediaStreamer:
         auto_reconnect: Re-establish the connection on drops.
         recording: Whether the SFU should record the video track.
     """
+
+
+    #: The robot this stream aligns to, set by the driver from rig discovery;
+    #: see :func:`~cyberwave.sensor.base_video.add_stream_clock_id`.
+    sync_reference_twin_uuid: Optional[str] = None
 
     def __init__(
         self,
@@ -367,6 +376,7 @@ class MultimediaStreamer:
             "audio_track_id": self.audio_track.id if self.audio_track else None,
             "session_id": f"{self.client.client_id}_multimedia",
         }
+        add_stream_clock_id(offer_payload, self.sync_reference_twin_uuid)
         if self.client.publish(topic, offer_payload, qos=2) is False:
             raise ConnectionError("MQTT client refused the offer; not sent")
         logger.info("Published multimedia offer to %s", topic)
@@ -730,6 +740,7 @@ class MultimediaStreamer:
             "twin_uuid": self.twin_uuid,
             "sensor": self.camera_name,
         }
+        add_stream_clock_id(payload, self.sync_reference_twin_uuid)
         self.client.publish(topic, payload, qos=2)
         logger.info(
             f"Published camera_sync_frame: frame_index={frame_index}, pts={pts}, "

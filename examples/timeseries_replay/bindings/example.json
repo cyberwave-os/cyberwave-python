@@ -1,0 +1,5 @@
+{
+  "filler-1": {"motor_temperature": "plc/motor_temp/machine=7", "total_power": "plc/power/machine=7"},
+  "capper-1": {"motor_temperature": "plc/motor_temp/machine=8", "total_power": "plc/power/machine=8"},
+  "labeler-1": {"motor_temperature": "plc/motor_temp/machine=9", "total_power": "plc/power/machine=9"}
+}

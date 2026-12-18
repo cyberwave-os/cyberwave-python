@@ -102,6 +102,7 @@ class AlertCode(Enum):
     COMMAND_REJECTED = 3002  # Command rejected by robot
     INVALID_COMMAND = 3003  # Command validation failed
     BATTERY_WARNING = 3004  # Battery below warning threshold (<10%)
+    ROBOT_NOT_READY = 3005  # Robot connected but not in a commandable posture
 
     # INFO (4xxx) - Operational notices (non-actionable)
     DRIVER_LIFECYCLE = 4001  # Lifecycle state transition
@@ -242,6 +243,7 @@ ALERT_CODE_TO_ALERT_TYPE = {
     AlertCode.COMMAND_REJECTED: "command_rejected",
     AlertCode.INVALID_COMMAND: "invalid_command",
     AlertCode.BATTERY_WARNING: "battery_warning",
+    AlertCode.ROBOT_NOT_READY: "robot_not_ready",
     AlertCode.DRIVER_LIFECYCLE: "driver_lifecycle",
     AlertCode.DRIVER_ACTIVE: "driver_active",
 }
@@ -265,8 +267,10 @@ _BACKEND_PUSH_SUPPRESSED_CODES = frozenset(
 
 
 def _format_alert_description(alert: "DriverAlert") -> str:
-    """Readable twin-alert description: a Component line + one ``key: value`` per
-    detail, instead of a raw ``json.dumps`` blob."""
+    """Show operator guidance for readiness alerts and format diagnostic alerts."""
+    if alert.alert_code is AlertCode.ROBOT_NOT_READY and alert.recovery_action:
+        return alert.recovery_action
+
     lines: list[str] = []
     if alert.component:
         lines.append(f"Component: {alert.component}")

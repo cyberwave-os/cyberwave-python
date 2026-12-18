@@ -32,9 +32,8 @@ class AutoBindRequestSchema(BaseModel):
     twin_uuids: Optional[List[UUID]] = None
     include_docked_children: Optional[StrictBool] = False
     template: Optional[Dict[str, StrictStr]] = None
-    use_recorded: Optional[StrictBool] = True
     overwrite: Optional[StrictBool] = False
-    __properties: ClassVar[List[str]] = ["dataset_uuid", "twin_uuids", "include_docked_children", "template", "use_recorded", "overwrite"]
+    __properties: ClassVar[List[str]] = ["dataset_uuid", "twin_uuids", "include_docked_children", "template", "overwrite"]
 
     model_config = ConfigDict(
         validate_by_name=True,
@@ -101,7 +100,6 @@ class AutoBindRequestSchema(BaseModel):
             "twin_uuids": obj.get("twin_uuids"),
             "include_docked_children": obj.get("include_docked_children") if obj.get("include_docked_children") is not None else False,
             "template": obj.get("template"),
-            "use_recorded": obj.get("use_recorded") if obj.get("use_recorded") is not None else True,
             "overwrite": obj.get("overwrite") if obj.get("overwrite") is not None else False
         })
         return _obj

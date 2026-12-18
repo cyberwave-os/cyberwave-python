@@ -51,22 +51,11 @@ class _FakeMQTT:
 def _drain_one_publish_cycle(
     checker: EdgeHealthCheck,
 ) -> List[Tuple[str, Dict[str, Any]]]:
-    base_payload = {
-        "type": "edge_health",
-        "timestamp": 1700000000.0,
-        "edge_id": checker.edge_id,
-        "uptime_seconds": 0.0,
-        **checker.get_health_data(),
-        **checker._collect_host_metrics(),
-    }
+    """One real heartbeat to every twin, as the publish loop sends it."""
     mqtt = checker.mqtt_client
-    out: List[Tuple[str, Dict[str, Any]]] = []
-    for twin_uuid in checker.twin_uuids:
-        payload = dict(base_payload, twin_uuid=twin_uuid)
-        topic = f"cyberwave/twin/{twin_uuid}/edge_health"
-        mqtt.publish(topic, payload)
-        out.append((topic, payload))
-    return out
+    before = len(mqtt.calls)
+    checker._publish_once()
+    return mqtt.calls[before:]
 
 
 def _make_streamer() -> MultimediaStreamer:
@@ -234,4 +223,4 @@ def test_audio_heartbeat_carries_audio_stream_config_end_to_end() -> None:
     # Audio twin must NOT pollute the legacy camera_config slot —
     # otherwise the dashboard's deprecated reader would mis-render
     # the row as a camera.
-    assert mqtt.calls[0][1]["camera_config"] is None
+    assert "camera_config" not in mqtt.calls[0][1]  # None fields stay off the wire

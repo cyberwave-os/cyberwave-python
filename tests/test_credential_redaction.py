@@ -278,7 +278,7 @@ def test_insufficient_credits_error_does_not_leak() -> None:
 
 
 def test_logging_a_swallowed_api_error_does_not_leak(caplog: Any) -> None:
-    """``scene.py`` and ``twin.py`` warn-and-continue on API failures, so the
+    """``scene.py`` and ``twin/classes.py`` warn-and-continue on API failures, so the
     token would land in the log without ever surfacing to the user."""
     import logging
 

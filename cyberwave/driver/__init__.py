@@ -16,6 +16,11 @@ from .base import BaseDriver
 from .control import (
     ArmCapabilityMixin,
     CartesianStateMixin,
+    DroneCommand,
+    DroneMixin,
+    FlightPlanMixin,
+    FlightPlanOperation,
+    FlightPlanReference,
     WorldObstaclesMixin,
     DualArmConfig,
     DualArmMixin,
@@ -38,6 +43,7 @@ from .control import (
 from .ros2.joint_names import JointNameMap
 from .kinematics import ArmKinematicsConfig, GripperConfig
 from .motion.backend import MotionBackend
+from .rig import RigDiscoveryStatus, RigNode, RigTopology, discover_rig
 from .status import DriverLifecycleState
 from .cloud import (
     AlertCode,
@@ -84,14 +90,29 @@ from .interface import (
     resolve_topic_path,
 )
 from .sensors import (
+    AudioChannel,
     AudioStreamMixin,
     BaseCameraDriver,
+    BaseMicrophoneDriver,
+    BaseSpeakerDriver,
     CameraConfigurationError,
     CameraHardwareError,
     CameraSourceConfig,
     CameraStatus,
     CameraStream,
     CameraStreamMixin,
+    DeviceStatus,
+    MicrophoneConfigurationError,
+    MicrophoneHardwareError,
+    MicrophoneMixin,
+    MicrophoneSourceConfig,
+    MicrophoneStream,
+    SpeakerConfigurationError,
+    SpeakerHardwareError,
+    SpeakerMixin,
+    SpeakerSink,
+    SpeakerSinkConfig,
+    Subscription,
     VideoStreamMixin,
     VideoSyncRequiredError,
 )
@@ -112,6 +133,11 @@ from .transports import (
 from .command_response import CommandOutcome, CommandRequest, current_command
 
 __all__ = [
+    "FlightPlanMixin",
+    "FlightPlanOperation",
+    "FlightPlanReference",
+    "DroneCommand",
+    "DroneMixin",
     # Driver base
     "BaseDriver",
     "ArmCapabilityMixin",
@@ -137,6 +163,11 @@ __all__ = [
     "TrajectoryWaypoint",
     "trapezoidal_motion",
     "DriverLifecycleState",
+    # Rig discovery from docking
+    "RigDiscoveryStatus",
+    "RigNode",
+    "RigTopology",
+    "discover_rig",
     "resolve_command_vector",
     "resolve_effort_vector",
     "DriverOperationMode",
@@ -171,6 +202,22 @@ __all__ = [
     "CameraHardwareError",
     "CameraConfigurationError",
     "VideoSyncRequiredError",
+    "DeviceStatus",
+    "Subscription",
+    # Microphones and speakers
+    "BaseMicrophoneDriver",
+    "MicrophoneMixin",
+    "MicrophoneSourceConfig",
+    "MicrophoneStream",
+    "MicrophoneHardwareError",
+    "MicrophoneConfigurationError",
+    "BaseSpeakerDriver",
+    "SpeakerMixin",
+    "SpeakerSinkConfig",
+    "SpeakerSink",
+    "AudioChannel",
+    "SpeakerHardwareError",
+    "SpeakerConfigurationError",
     "ZenohFramePublisher",
     "ZenohPublisherMixin",
     "ZenohSubscriberMixin",

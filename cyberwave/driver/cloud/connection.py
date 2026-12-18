@@ -23,6 +23,8 @@ import os
 import time
 from typing import Any
 
+from ...utils.source_time import local_clock_id
+from ..rig import RigClockExchange, RigDiscoveryStatus, RigTopology, discover_rig
 from ..status import DriverLifecycleState
 from .alerts import (
     AlertCode,
@@ -36,8 +38,19 @@ logger = logging.getLogger(__name__)
 class CloudConnectionMixin:
     """MQTT/twin connect + reconnect for the driver lifecycle."""
 
+    #: Read the dock tree at startup. Turn off for a driver that is never docked
+    #: and should not spend the REST lookups.
+    RIG_DISCOVERY: bool = True
+    _rig: RigTopology | None = None
+    _rig_clock_exchange: RigClockExchange | None = None
+
+    @property
+    def rig(self) -> RigTopology | None:
+        """The dock tree read at startup, or ``None`` before the cloud connect."""
+        return self._rig
+
     async def _connect_cloud_async(self) -> None:
-        """Connect MQTT, bind the digital twin, and enable backend alerts.
+        """Connect MQTT, bind the digital twin, enable backend alerts, read the rig.
 
         When ``twin=`` was passed to ``__init__``, reuses ``twin.client`` when present
         instead of fetching the twin again.
@@ -51,6 +64,76 @@ class CloudConnectionMixin:
             self._cw = await self._connect_mqtt_async()
             self._twin = self._fetch_twin()
         self._enable_backend_alerts()
+        await self._discover_rig_async()
+
+    async def _discover_rig_async(self) -> None:
+        """Read the twin's dock tree once, at startup (see :mod:`cyberwave.driver.rig`).
+
+        Docking edits take effect after ``cyberwave edge restart``. A failed
+        lookup leaves the driver standalone rather than stopping it, with a
+        :attr:`~cyberwave.driver.rig.RigTopology.status` that says so.
+        """
+        if self._rig is not None:
+            return
+        twin = self._twin
+        twin_uuid = str(getattr(twin, "uuid", "") or "")
+        twins = getattr(self._cw, "twins", None)
+
+        def standalone(status: RigDiscoveryStatus) -> RigTopology:
+            if twin is None:
+                return RigTopology.standalone(twin_uuid, status=status)
+            return RigTopology.standalone_from_twin(twin, status=status)
+
+        if not self.RIG_DISCOVERY or twin is None or twins is None:
+            rig = standalone(RigDiscoveryStatus.DISABLED)
+        else:
+            try:
+                rig = await asyncio.to_thread(discover_rig, twin, twins.get)
+            except Exception as exc:
+                logger.warning(
+                    "Rig discovery failed for twin %s; running standalone: %s",
+                    twin_uuid,
+                    exc,
+                )
+                rig = standalone(RigDiscoveryStatus.FAILED)
+        self._rig = rig
+        if rig.in_rig:
+            logger.info(
+                "Rig discovered (twin=%s): master=%s, local master=%s, %d member(s)",
+                rig.twin_uuid,
+                rig.master_uuid,
+                rig.local_master,
+                len(rig.members),
+            )
+        self._rig_clock_exchange = RigClockExchange(
+            rig,
+            local_clock_id(),
+            data_bus_for=self._rig_data_bus_for(),
+            publish_telemetry=self._publish_rig_clock_telemetry,
+        )
+        self._rig_clock_exchange.start()
+
+    def _rig_data_bus_for(self) -> Any:
+        """``client.data_bus_for`` when this client has a data bus, else ``None``."""
+        data_bus_for = getattr(self._cw, "data_bus_for", None)
+        return data_bus_for if callable(data_bus_for) else None
+
+    def _publish_rig_clock_telemetry(self, declaration: dict[str, Any]) -> None:
+        """Refresh this process's ``rig_clock`` on the twin's telemetry topic."""
+        mqtt = getattr(self._cw, "mqtt", None)
+        twin_uuid = str(getattr(self._twin, "uuid", "") or "")
+        if mqtt is None or not twin_uuid:
+            return
+        prefix = getattr(mqtt, "topic_prefix", "") or ""
+        mqtt.publish(
+            f"{prefix}cyberwave/twin/{twin_uuid}/telemetry",
+            {
+                "type": "rig_clock",
+                "twin_uuid": twin_uuid,
+                "timestamp": time.time(),
+                "rig_clock": declaration,
+            },
+        )
 
     async def _ensure_mqtt_connected_async(self) -> None:
         """Wait until ``self._cw.mqtt`` is connected (existing SDK client)."""
@@ -209,6 +292,8 @@ class CloudConnectionMixin:
 
     def _disconnect_cloud_client(self) -> None:
         """Release MQTT and Zenoh resources held by the driver's SDK client."""
+        if self._rig_clock_exchange is not None:
+            self._rig_clock_exchange.stop()
         if self._cw is None:
             return
         disconnect = getattr(self._cw, "disconnect", None)

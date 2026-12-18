@@ -48,8 +48,10 @@ class EnvironmentProceduralPrimitiveSchema(BaseModel):
     attach_to: Optional[Dict[str, Any]] = None
     attach_offset: Optional[Dict[str, Any]] = None
     revision: Optional[StrictStr] = None
+    previous_environment_revision: Optional[StrictStr] = None
+    environment_revision: Optional[StrictStr] = None
     validation_warnings: Optional[List[Dict[str, Any]]] = None
-    __properties: ClassVar[List[str]] = ["id", "name", "primitive_type", "template_key", "template_version", "parameters", "position", "size", "rotation", "color", "material", "style", "metadata", "compiled", "visible", "locked", "fixed_base", "attach_to", "attach_offset", "revision", "validation_warnings"]
+    __properties: ClassVar[List[str]] = ["id", "name", "primitive_type", "template_key", "template_version", "parameters", "position", "size", "rotation", "color", "material", "style", "metadata", "compiled", "visible", "locked", "fixed_base", "attach_to", "attach_offset", "revision", "previous_environment_revision", "environment_revision", "validation_warnings"]
 
     model_config = ConfigDict(
         validate_by_name=True,
@@ -148,6 +150,16 @@ class EnvironmentProceduralPrimitiveSchema(BaseModel):
         if self.revision is None and "revision" in self.model_fields_set:
             _dict['revision'] = None
 
+        # set to None if previous_environment_revision (nullable) is None
+        # and model_fields_set contains the field
+        if self.previous_environment_revision is None and "previous_environment_revision" in self.model_fields_set:
+            _dict['previous_environment_revision'] = None
+
+        # set to None if environment_revision (nullable) is None
+        # and model_fields_set contains the field
+        if self.environment_revision is None and "environment_revision" in self.model_fields_set:
+            _dict['environment_revision'] = None
+
         return _dict
 
     @classmethod
@@ -180,6 +192,8 @@ class EnvironmentProceduralPrimitiveSchema(BaseModel):
             "attach_to": obj.get("attach_to"),
             "attach_offset": obj.get("attach_offset"),
             "revision": obj.get("revision"),
+            "previous_environment_revision": obj.get("previous_environment_revision"),
+            "environment_revision": obj.get("environment_revision"),
             "validation_warnings": obj.get("validation_warnings")
         })
         return _obj

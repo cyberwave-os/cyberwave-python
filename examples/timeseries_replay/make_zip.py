@@ -2,8 +2,9 @@
 Time-series upload zip — pack a data folder and its recipe for Datasets > Upload zip.
 
 The recipe lands at the zip root as cyberwave-timeseries.json and the folder is
-stored under its own name next to it (contract section 2). Parquet files are
-stored without recompression.
+stored under its own name next to it
+(https://docs.cyberwave.com/feature-reference/datasets/timeseries#package-a-dataset).
+Parquet files are stored without recompression.
 
 Usage:
     python make_zip.py <data-folder> <recipe.json> <out.zip>

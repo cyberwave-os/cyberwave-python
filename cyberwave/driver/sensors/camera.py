@@ -63,7 +63,6 @@ import threading
 import time
 from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import replace
-from enum import Enum
 from types import MappingProxyType
 from typing import Any
 
@@ -89,6 +88,7 @@ from .camera_source import (
     parse_camera_id,
     resolve_usb_serial,
 )
+from .device import HARDWARE_CONNECTION_EXIT_CODE, DeviceStatus, device_alert_component
 from .frame_filter import FRESHNESS_MS, FrameFilter
 from .overlays import (
     DetectionCache,
@@ -102,8 +102,6 @@ from .video import VideoStreamMixin
 
 logger = logging.getLogger(__name__)
 
-#: Exit code for "the camera hardware is not there", distinct from config errors.
-HARDWARE_CONNECTION_EXIT_CODE = 66
 
 _FILTERED_FRAME_CHANNEL_FALLBACK = "frames/filtered"
 _FRAME_OVERLAY_CHANNEL_FALLBACK = "frames/overlay"
@@ -113,14 +111,9 @@ class VideoSyncRequiredError(RuntimeError):
     """:attr:`CameraStreamMixin.VIDEO_SYNC_REQUIRED` is set but frame sync is unavailable."""
 
 
-class CameraStatus(str, Enum):
-    """State of one camera, reported through :meth:`CameraStreamMixin.on_camera_status`."""
-
-    STARTING = "starting"
-    STREAMING = "streaming"
-    RETRYING = "retrying"
-    STOPPED = "stopped"
-    FAILED = "failed"
+#: State of one camera, reported through :meth:`CameraStreamMixin.on_camera_status`.
+#: The same states as every other device: :class:`~cyberwave.driver.sensors.device.DeviceStatus`.
+CameraStatus = DeviceStatus
 
 
 class CameraStream:
@@ -957,8 +950,23 @@ class CameraStreamMixin(VideoStreamMixin, ZenohPublisherMixin):
         # Tell the UI the stream is live, so its toggle reflects it on load.
         self._publish_video_status("start_video", "ok")
 
+    def _sync_reference_twin_uuid(self) -> str | None:
+        """The robot this driver's camera streams align to, from rig discovery.
+
+        The twin's local master: the robot it is docked under, or the twin
+        itself when it is a robot. ``None`` before discovery, when discovery did
+        not read the whole dock tree, or when no robot is above the twin, so a
+        camera never declares a reference it could not confirm.
+        """
+        rig = getattr(self, "rig", None)
+        if rig is None or not rig.complete:
+            return None
+        return rig.local_master
+
     async def _open_stream(self, stream: CameraStream, config: CameraSourceConfig) -> None:
         streamer = self._build_streamer(stream, config)
+        # Declared with the stream's clock_id in camera_sync_frame and the offer.
+        streamer.sync_reference_twin_uuid = self._sync_reference_twin_uuid()
         # Published before start(): a push-mode source only sees its first
         # keyframe once push_h264() can reach it.
         stream.streamer = streamer
@@ -1038,9 +1046,9 @@ class CameraStreamMixin(VideoStreamMixin, ZenohPublisherMixin):
 
     def _alert_component(self, stream: CameraStream | None) -> str:
         # One camera keeps the v1 component; several get one alert each.
-        if stream is None or len(self._camera_streams or {}) <= 1:
-            return "camera"
-        return f"camera/{stream.name}"
+        return device_alert_component(
+            "camera", stream.name if stream else None, len(self._camera_streams or {})
+        )
 
     def _raise_camera_alert(self, stream: CameraStream | None, camera_id: str, reason: str) -> None:
         try:

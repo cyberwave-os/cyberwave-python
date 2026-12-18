@@ -1,10 +1,11 @@
-"""``publish_metric`` / ``publish_metrics``: structured float/int/bool/str metrics.
+"""``publish_metric`` / ``publish_metrics``: structured metrics.
 
 The backend reads ``twin/{uuid}/metrics/a/b`` as channel ``a.b`` -- the
-channel the bag key ``"a.b"`` names -- and drops any sample that is not one
+channel the bag key ``"a.b"`` names -- and drops a topic sample that is not one
 finite float, int, bool or short string. So these pin what the backend cannot fix up if the
 SDK gets it wrong: the topic path, the one-``value`` body, and refusing a
-sample the backend would drop before it is ever sent.
+sample the backend would drop before it is ever sent. ``publish_metrics`` is an
+alias of ``publish_values`` (``tests/test_sensors_and_channels.py``).
 """
 
 from __future__ import annotations
@@ -20,10 +21,12 @@ import paho.mqtt.client as mqtt
 import pytest
 
 from cyberwave.config import CyberwaveConfig
+import cyberwave.mqtt as cw_mqtt
 from cyberwave.mqtt import (
     MAX_METRIC_CHANNEL_LENGTH,
     MAX_METRIC_STRING_LENGTH,
     CyberwaveMQTTClient,
+    ValueNotStoredWarning,
 )
 from cyberwave.mqtt_client import CyberwaveMQTTClient as WrapperMQTTClient
 
@@ -103,6 +106,8 @@ def test_the_topic_prefix_applies(mqtt_client: MagicMock) -> None:
         "a\x00b",
         "a" * (MAX_METRIC_CHANNEL_LENGTH + 1),
         "source_type",
+        "cyberwave",
+        "cyberwave.sensors_off",
         None,
     ],
 )
@@ -112,6 +117,23 @@ def test_a_channel_that_names_no_topic_is_refused_before_publishing(
     with pytest.raises(ValueError):
         _client().publish_metric(TWIN, channel, 1.0)
     assert not mqtt_client.publish.called
+
+
+@pytest.mark.parametrize("channel", ["cyberwave", "cyberwave.sensors_off", "cyberwave.a.b"])
+def test_the_platform_prefix_is_reserved(mqtt_client: MagicMock, channel: str) -> None:
+    with pytest.raises(ValueError, match="'cyberwave' is reserved for the platform"):
+        _client().publish_metric(TWIN, channel, 1.0)
+    assert not mqtt_client.publish.called
+
+
+@pytest.mark.parametrize("channel", ["cyberwave_power", "cyberwaves.x", "arm.cyberwave"])
+def test_a_name_that_only_starts_like_the_prefix_is_a_channel(
+    mqtt_client: MagicMock, channel: str
+) -> None:
+    _client().publish_metric(TWIN, channel, 1.0)
+
+    [(topic, _)] = _sent(mqtt_client)
+    assert topic == f"cyberwave/twin/{TWIN}/metrics/{channel.replace('.', '/')}"
 
 
 # -- publish_metric: the sample ---------------------------------------------------
@@ -171,6 +193,45 @@ def test_anything_but_a_finite_scalar_is_refused_before_publishing(
 ) -> None:
     with pytest.raises(error, match="arm.gripper"):
         _client().publish_metric(TWIN, "arm.gripper", value)
+    assert not mqtt_client.publish.called
+
+
+@pytest.mark.parametrize("value", [["A"], {"id": "A"}])
+def test_a_json_value_is_pointed_to_the_bag(
+    mqtt_client: MagicMock, value: Any
+) -> None:
+    """This topic carries a number, a bool or a short text (the backend's
+    single-channel path refuses anything else): a JSON value goes to the same
+    channel through ``publish_values`` (CYB-5149)."""
+    with pytest.raises(TypeError, match="publish_values"):
+        _client().publish_metric(TWIN, "health.cpu", value)
+    assert not mqtt_client.publish.called
+
+
+def test_a_text_with_a_lone_surrogate_is_refused(mqtt_client: MagicMock) -> None:
+    """Vector drops a message holding a lone surrogate, as in the bag (CYB-5149)."""
+    with pytest.raises(ValueError, match="lone surrogate"):
+        _client().publish_metric(TWIN, "health.cpu", "ok\ud800")
+    assert not mqtt_client.publish.called
+
+
+def test_a_text_with_a_nul_is_sent_with_a_warning(mqtt_client: MagicMock) -> None:
+    """Vector stores U+FFFD in place of each NUL, as in the bag (CYB-5149)."""
+    cw_mqtt._WARNED.clear()
+    with pytest.warns(ValueNotStoredWarning, match="stored with U\\+FFFD"):
+        _client().publish_metric(TWIN, "health.nul", "ok\x00")
+
+    [(_, message)] = _sent(mqtt_client)
+    assert message["value"] == "ok\x00"
+
+
+def test_a_text_over_the_limit_is_pointed_to_the_bag(mqtt_client: MagicMock) -> None:
+    """A text over ``MAX_METRIC_STRING_LENGTH`` goes in the bag as a reading,
+    which keeps it whole (CYB-5149)."""
+    with pytest.raises(ValueError, match="publish_values"):
+        _client().publish_metric(
+            TWIN, "health.cpu", "k" * (MAX_METRIC_STRING_LENGTH + 1)
+        )
     assert not mqtt_client.publish.called
 
 
@@ -303,8 +364,8 @@ def test_the_bag_nests_its_samples_under_metrics(mqtt_client: MagicMock) -> None
     [
         {},
         {"": 1},
-        {"n": "k" * (MAX_METRIC_STRING_LENGTH + 1)},
-        {"n": {"force_n": 1.0}},
+        {"n": None},
+        {"n": object()},
         {"n": math.nan},
         # Named as ``publish_metric`` names a channel, or not at all.
         {"arm/gripper": 1},
@@ -354,11 +415,11 @@ def test_the_wrapper_forwards_publish_metric() -> None:
     )
 
 
-def test_the_wrapper_forwards_publish_metrics() -> None:
+def test_the_wrapper_forwards_publish_metrics_as_publish_values() -> None:
     wrapper, base = _wrapper()
-    base.publish_metrics.return_value = False
+    base.publish_values.return_value = False
 
     assert wrapper.publish_metrics(TWIN, {"n": 1}, timestamp=NOW) is False
-    base.publish_metrics.assert_called_once_with(
-        TWIN, {"n": 1}, timestamp=NOW, source_type=None
+    base.publish_values.assert_called_once_with(
+        TWIN, {"n": 1}, at=None, quality=None, timestamp=NOW, source_type=None
     )

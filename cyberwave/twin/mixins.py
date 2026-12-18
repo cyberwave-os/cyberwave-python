@@ -12,6 +12,7 @@ from .capabilities.joints import FIRST_READ_TIMEOUT_S
 from .commands import TwinCommandsHandle
 
 if TYPE_CHECKING:
+    from ..flight_plans import TwinFlightPlansHandle
     from ..motion import TwinMotionHandle, TwinNavigationHandle
     from .base import Twin
 
@@ -53,6 +54,13 @@ class FlightCapableMixin:
     """Flight command handle (``can_fly`` twins)."""
 
     _flight: Optional[Any] = None
+
+    @property
+    def flight_plans(self) -> TwinFlightPlansHandle:
+        """Twin-scoped platform plans, separate from flight actuation."""
+        from ..flight_plans import TwinFlightPlansHandle
+
+        return TwinFlightPlansHandle(self)  # type: ignore[arg-type]
 
     @property
     def flight(self) -> Any:

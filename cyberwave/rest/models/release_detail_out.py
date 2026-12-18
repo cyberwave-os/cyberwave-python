@@ -26,7 +26,7 @@ from pydantic_core import to_jsonable_python
 
 class ReleaseDetailOut(BaseModel):
     """
-    A release; with ``include_manifest`` also what it takes to register it elsewhere.  The extra fields are null unless the handler set ``request.include_manifest``, which it only does for staff.
+    A release; with ``include_manifest`` also what it takes to register it elsewhere.  The extra fields are null unless the handler set ``request.include_manifest``, which it only does for staff and for writers of a workspace-owned package.
     """ # noqa: E501
     uuid: StrictStr
     package: StrictStr

@@ -19,11 +19,13 @@ from pydantic import StrictBool, StrictStr
 from typing import List, Optional
 from cyberwave.rest.models.asset_link_in import AssetLinkIn
 from cyberwave.rest.models.asset_link_out import AssetLinkOut
+from cyberwave.rest.models.block_fleet_out import BlockFleetOut
 from cyberwave.rest.models.fleet_twin_out import FleetTwinOut
 from cyberwave.rest.models.mirror_out import MirrorOut
 from cyberwave.rest.models.mirrored_release import MirroredRelease
 from cyberwave.rest.models.package_out import PackageOut
 from cyberwave.rest.models.package_rollout_out import PackageRolloutOut
+from cyberwave.rest.models.package_update_in import PackageUpdateIn
 from cyberwave.rest.models.previous_release_out import PreviousReleaseOut
 from cyberwave.rest.models.release_detail_out import ReleaseDetailOut
 from cyberwave.rest.models.release_out import ReleaseOut
@@ -31,6 +33,7 @@ from cyberwave.rest.models.release_submission import ReleaseSubmission
 from cyberwave.rest.models.release_update_in import ReleaseUpdateIn
 from cyberwave.rest.models.rollout_in import RolloutIn
 from cyberwave.rest.models.rollout_out import RolloutOut
+from cyberwave.rest.models.workspace_release_submission import WorkspaceReleaseSubmission
 
 from cyberwave.rest.api_client import ApiClient, RequestSerialized
 from cyberwave.rest.api_response import ApiResponse
@@ -1733,9 +1736,273 @@ class DriverReleasesApi:
 
 
     @validate_call
+    def src_app_api_driver_releases_list_block_fleet(
+        self,
+        workspace_uuid: Optional[StrictStr] = None,
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> List[BlockFleetOut]:
+        """List Block Fleet
+
+        Every block instance of every block package (staff), or of the workspace's own.  A row per block: the twin or environment it belongs to, the release it is pinned to, where it runs and the state it last reported.
+
+        :param workspace_uuid:
+        :type workspace_uuid: str
+        :param _request_timeout: timeout setting for this request. If one
+                                 number provided, it will be total request
+                                 timeout. It can also be a pair (tuple) of
+                                 (connection, read) timeouts.
+        :type _request_timeout: int, tuple(int, int), optional
+        :param _request_auth: set to override the auth_settings for an a single
+                              request; this effectively ignores the
+                              authentication in the spec for a single request.
+        :type _request_auth: dict, optional
+        :param _content_type: force content-type for the request.
+        :type _content_type: str, Optional
+        :param _headers: set to override the headers for a single
+                         request; this effectively ignores the headers
+                         in the spec for a single request.
+        :type _headers: dict, optional
+        :param _host_index: set to override the host_index for a single
+                            request; this effectively ignores the host_index
+                            in the spec for a single request.
+        :type _host_index: int, optional
+        :return: Returns the result object.
+        """ # noqa: E501
+
+        _param = self._src_app_api_driver_releases_list_block_fleet_serialize(
+            workspace_uuid=workspace_uuid,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': "List[BlockFleetOut]",
+        }
+        response_data = self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout
+        )
+        response_data.read()
+        return self.api_client.response_deserialize(
+            response_data=response_data,
+            response_types_map=_response_types_map,
+        ).data
+
+
+    @validate_call
+    def src_app_api_driver_releases_list_block_fleet_with_http_info(
+        self,
+        workspace_uuid: Optional[StrictStr] = None,
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> ApiResponse[List[BlockFleetOut]]:
+        """List Block Fleet
+
+        Every block instance of every block package (staff), or of the workspace's own.  A row per block: the twin or environment it belongs to, the release it is pinned to, where it runs and the state it last reported.
+
+        :param workspace_uuid:
+        :type workspace_uuid: str
+        :param _request_timeout: timeout setting for this request. If one
+                                 number provided, it will be total request
+                                 timeout. It can also be a pair (tuple) of
+                                 (connection, read) timeouts.
+        :type _request_timeout: int, tuple(int, int), optional
+        :param _request_auth: set to override the auth_settings for an a single
+                              request; this effectively ignores the
+                              authentication in the spec for a single request.
+        :type _request_auth: dict, optional
+        :param _content_type: force content-type for the request.
+        :type _content_type: str, Optional
+        :param _headers: set to override the headers for a single
+                         request; this effectively ignores the headers
+                         in the spec for a single request.
+        :type _headers: dict, optional
+        :param _host_index: set to override the host_index for a single
+                            request; this effectively ignores the host_index
+                            in the spec for a single request.
+        :type _host_index: int, optional
+        :return: Returns the result object.
+        """ # noqa: E501
+
+        _param = self._src_app_api_driver_releases_list_block_fleet_serialize(
+            workspace_uuid=workspace_uuid,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': "List[BlockFleetOut]",
+        }
+        response_data = self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout
+        )
+        response_data.read()
+        return self.api_client.response_deserialize(
+            response_data=response_data,
+            response_types_map=_response_types_map,
+        )
+
+
+    @validate_call
+    def src_app_api_driver_releases_list_block_fleet_without_preload_content(
+        self,
+        workspace_uuid: Optional[StrictStr] = None,
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> RESTResponseType:
+        """List Block Fleet
+
+        Every block instance of every block package (staff), or of the workspace's own.  A row per block: the twin or environment it belongs to, the release it is pinned to, where it runs and the state it last reported.
+
+        :param workspace_uuid:
+        :type workspace_uuid: str
+        :param _request_timeout: timeout setting for this request. If one
+                                 number provided, it will be total request
+                                 timeout. It can also be a pair (tuple) of
+                                 (connection, read) timeouts.
+        :type _request_timeout: int, tuple(int, int), optional
+        :param _request_auth: set to override the auth_settings for an a single
+                              request; this effectively ignores the
+                              authentication in the spec for a single request.
+        :type _request_auth: dict, optional
+        :param _content_type: force content-type for the request.
+        :type _content_type: str, Optional
+        :param _headers: set to override the headers for a single
+                         request; this effectively ignores the headers
+                         in the spec for a single request.
+        :type _headers: dict, optional
+        :param _host_index: set to override the host_index for a single
+                            request; this effectively ignores the host_index
+                            in the spec for a single request.
+        :type _host_index: int, optional
+        :return: Returns the result object.
+        """ # noqa: E501
+
+        _param = self._src_app_api_driver_releases_list_block_fleet_serialize(
+            workspace_uuid=workspace_uuid,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': "List[BlockFleetOut]",
+        }
+        response_data = self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout
+        )
+        return response_data.response
+
+
+    def _src_app_api_driver_releases_list_block_fleet_serialize(
+        self,
+        workspace_uuid,
+        _request_auth,
+        _content_type,
+        _headers,
+        _host_index,
+    ) -> RequestSerialized:
+
+        _host = None
+
+        _collection_formats: Dict[str, str] = {
+        }
+
+        _path_params: Dict[str, str] = {}
+        _query_params: List[Tuple[str, str]] = []
+        _header_params: Dict[str, Optional[str]] = _headers or {}
+        _form_params: List[Tuple[str, str]] = []
+        _files: Dict[
+            str, Union[str, bytes, List[str], List[bytes], List[Tuple[str, bytes]]]
+        ] = {}
+        _body_params: Optional[bytes] = None
+
+        # process the path parameters
+        # process the query parameters
+        if workspace_uuid is not None:
+            
+            _query_params.append(('workspace_uuid', workspace_uuid))
+            
+        # process the header parameters
+        # process the form parameters
+        # process the body parameter
+
+
+        # set the HTTP header `Accept`
+        if 'Accept' not in _header_params:
+            _header_params['Accept'] = self.api_client.select_header_accept(
+                [
+                    'application/json'
+                ]
+            )
+
+
+        # authentication setting
+        _auth_settings: List[str] = [
+            'CustomTokenAuthentication'
+        ]
+
+        return self.api_client.param_serialize(
+            method='GET',
+            resource_path='/api/v1/driver-packages/block-fleet',
+            path_params=_path_params,
+            query_params=_query_params,
+            header_params=_header_params,
+            body=_body_params,
+            post_params=_form_params,
+            files=_files,
+            auth_settings=_auth_settings,
+            collection_formats=_collection_formats,
+            _host=_host,
+            _request_auth=_request_auth
+        )
+
+
+
+
+    @validate_call
     def src_app_api_driver_releases_list_fleet(
         self,
         package: Optional[StrictStr] = None,
+        workspace_uuid: Optional[StrictStr] = None,
         _request_timeout: Union[
             None,
             Annotated[StrictFloat, Field(gt=0)],
@@ -1751,10 +2018,12 @@ class DriverReleasesApi:
     ) -> List[FleetTwinOut]:
         """List Fleet
 
-        Every twin that runs a driver package, across organizations.  A row per twin and package: the twins with a pin (``state`` is the pin's), and the twins that run the package without one (``state`` is ``no_pin``). With ``package``, only that package's rows.
+        Every twin that runs a driver package, across organizations (staff) or in the workspace.  A row per twin and package: the twins with a pin (``state`` is the pin's), and the twins that run the package without one (``state`` is ``no_pin``). With ``package``, only that package's rows. Non-staff users see only the twins of their workspace, for the packages it owns.
 
         :param package:
         :type package: str
+        :param workspace_uuid:
+        :type workspace_uuid: str
         :param _request_timeout: timeout setting for this request. If one
                                  number provided, it will be total request
                                  timeout. It can also be a pair (tuple) of
@@ -1779,6 +2048,7 @@ class DriverReleasesApi:
 
         _param = self._src_app_api_driver_releases_list_fleet_serialize(
             package=package,
+            workspace_uuid=workspace_uuid,
             _request_auth=_request_auth,
             _content_type=_content_type,
             _headers=_headers,
@@ -1803,6 +2073,7 @@ class DriverReleasesApi:
     def src_app_api_driver_releases_list_fleet_with_http_info(
         self,
         package: Optional[StrictStr] = None,
+        workspace_uuid: Optional[StrictStr] = None,
         _request_timeout: Union[
             None,
             Annotated[StrictFloat, Field(gt=0)],
@@ -1818,10 +2089,12 @@ class DriverReleasesApi:
     ) -> ApiResponse[List[FleetTwinOut]]:
         """List Fleet
 
-        Every twin that runs a driver package, across organizations.  A row per twin and package: the twins with a pin (``state`` is the pin's), and the twins that run the package without one (``state`` is ``no_pin``). With ``package``, only that package's rows.
+        Every twin that runs a driver package, across organizations (staff) or in the workspace.  A row per twin and package: the twins with a pin (``state`` is the pin's), and the twins that run the package without one (``state`` is ``no_pin``). With ``package``, only that package's rows. Non-staff users see only the twins of their workspace, for the packages it owns.
 
         :param package:
         :type package: str
+        :param workspace_uuid:
+        :type workspace_uuid: str
         :param _request_timeout: timeout setting for this request. If one
                                  number provided, it will be total request
                                  timeout. It can also be a pair (tuple) of
@@ -1846,6 +2119,7 @@ class DriverReleasesApi:
 
         _param = self._src_app_api_driver_releases_list_fleet_serialize(
             package=package,
+            workspace_uuid=workspace_uuid,
             _request_auth=_request_auth,
             _content_type=_content_type,
             _headers=_headers,
@@ -1870,6 +2144,7 @@ class DriverReleasesApi:
     def src_app_api_driver_releases_list_fleet_without_preload_content(
         self,
         package: Optional[StrictStr] = None,
+        workspace_uuid: Optional[StrictStr] = None,
         _request_timeout: Union[
             None,
             Annotated[StrictFloat, Field(gt=0)],
@@ -1885,10 +2160,12 @@ class DriverReleasesApi:
     ) -> RESTResponseType:
         """List Fleet
 
-        Every twin that runs a driver package, across organizations.  A row per twin and package: the twins with a pin (``state`` is the pin's), and the twins that run the package without one (``state`` is ``no_pin``). With ``package``, only that package's rows.
+        Every twin that runs a driver package, across organizations (staff) or in the workspace.  A row per twin and package: the twins with a pin (``state`` is the pin's), and the twins that run the package without one (``state`` is ``no_pin``). With ``package``, only that package's rows. Non-staff users see only the twins of their workspace, for the packages it owns.
 
         :param package:
         :type package: str
+        :param workspace_uuid:
+        :type workspace_uuid: str
         :param _request_timeout: timeout setting for this request. If one
                                  number provided, it will be total request
                                  timeout. It can also be a pair (tuple) of
@@ -1913,6 +2190,7 @@ class DriverReleasesApi:
 
         _param = self._src_app_api_driver_releases_list_fleet_serialize(
             package=package,
+            workspace_uuid=workspace_uuid,
             _request_auth=_request_auth,
             _content_type=_content_type,
             _headers=_headers,
@@ -1932,6 +2210,7 @@ class DriverReleasesApi:
     def _src_app_api_driver_releases_list_fleet_serialize(
         self,
         package,
+        workspace_uuid,
         _request_auth,
         _content_type,
         _headers,
@@ -1957,6 +2236,10 @@ class DriverReleasesApi:
         if package is not None:
             
             _query_params.append(('package', package))
+            
+        if workspace_uuid is not None:
+            
+            _query_params.append(('workspace_uuid', workspace_uuid))
             
         # process the header parameters
         # process the form parameters
@@ -2259,6 +2542,7 @@ class DriverReleasesApi:
     @validate_call
     def src_app_api_driver_releases_list_packages(
         self,
+        workspace_uuid: Optional[StrictStr] = None,
         _request_timeout: Union[
             None,
             Annotated[StrictFloat, Field(gt=0)],
@@ -2274,8 +2558,10 @@ class DriverReleasesApi:
     ) -> List[PackageOut]:
         """List Packages
 
-        Every package with how many releases it has and its newest one (any stage).
+        Every package with how many releases it has and its newest one (any stage).  Staff see every package; others the packages their workspace owns.
 
+        :param workspace_uuid:
+        :type workspace_uuid: str
         :param _request_timeout: timeout setting for this request. If one
                                  number provided, it will be total request
                                  timeout. It can also be a pair (tuple) of
@@ -2299,6 +2585,7 @@ class DriverReleasesApi:
         """ # noqa: E501
 
         _param = self._src_app_api_driver_releases_list_packages_serialize(
+            workspace_uuid=workspace_uuid,
             _request_auth=_request_auth,
             _content_type=_content_type,
             _headers=_headers,
@@ -2322,6 +2609,7 @@ class DriverReleasesApi:
     @validate_call
     def src_app_api_driver_releases_list_packages_with_http_info(
         self,
+        workspace_uuid: Optional[StrictStr] = None,
         _request_timeout: Union[
             None,
             Annotated[StrictFloat, Field(gt=0)],
@@ -2337,8 +2625,10 @@ class DriverReleasesApi:
     ) -> ApiResponse[List[PackageOut]]:
         """List Packages
 
-        Every package with how many releases it has and its newest one (any stage).
+        Every package with how many releases it has and its newest one (any stage).  Staff see every package; others the packages their workspace owns.
 
+        :param workspace_uuid:
+        :type workspace_uuid: str
         :param _request_timeout: timeout setting for this request. If one
                                  number provided, it will be total request
                                  timeout. It can also be a pair (tuple) of
@@ -2362,6 +2652,7 @@ class DriverReleasesApi:
         """ # noqa: E501
 
         _param = self._src_app_api_driver_releases_list_packages_serialize(
+            workspace_uuid=workspace_uuid,
             _request_auth=_request_auth,
             _content_type=_content_type,
             _headers=_headers,
@@ -2385,6 +2676,7 @@ class DriverReleasesApi:
     @validate_call
     def src_app_api_driver_releases_list_packages_without_preload_content(
         self,
+        workspace_uuid: Optional[StrictStr] = None,
         _request_timeout: Union[
             None,
             Annotated[StrictFloat, Field(gt=0)],
@@ -2400,8 +2692,10 @@ class DriverReleasesApi:
     ) -> RESTResponseType:
         """List Packages
 
-        Every package with how many releases it has and its newest one (any stage).
+        Every package with how many releases it has and its newest one (any stage).  Staff see every package; others the packages their workspace owns.
 
+        :param workspace_uuid:
+        :type workspace_uuid: str
         :param _request_timeout: timeout setting for this request. If one
                                  number provided, it will be total request
                                  timeout. It can also be a pair (tuple) of
@@ -2425,6 +2719,7 @@ class DriverReleasesApi:
         """ # noqa: E501
 
         _param = self._src_app_api_driver_releases_list_packages_serialize(
+            workspace_uuid=workspace_uuid,
             _request_auth=_request_auth,
             _content_type=_content_type,
             _headers=_headers,
@@ -2443,6 +2738,7 @@ class DriverReleasesApi:
 
     def _src_app_api_driver_releases_list_packages_serialize(
         self,
+        workspace_uuid,
         _request_auth,
         _content_type,
         _headers,
@@ -2465,6 +2761,10 @@ class DriverReleasesApi:
 
         # process the path parameters
         # process the query parameters
+        if workspace_uuid is not None:
+            
+            _query_params.append(('workspace_uuid', workspace_uuid))
+            
         # process the header parameters
         # process the form parameters
         # process the body parameter
@@ -2507,6 +2807,8 @@ class DriverReleasesApi:
         self,
         slug: StrictStr,
         organization_uuid: Optional[StrictStr] = None,
+        workspace_uuid: Optional[StrictStr] = None,
+        twin_uuid: Optional[StrictStr] = None,
         flavor: Optional[StrictStr] = None,
         all: Optional[StrictBool] = None,
         include_manifest: Optional[StrictBool] = None,
@@ -2525,12 +2827,16 @@ class DriverReleasesApi:
     ) -> List[ReleaseDetailOut]:
         """List Releases
 
-        Releases of ``slug`` visible to the organization, newest first.  Staff also see ``published`` releases; with ``all=true`` they see every release, including ``rollout`` and ``yanked`` ones for any organization. ``include_manifest=true`` (staff) adds each release's manifest.
+        Releases of ``slug`` visible to the organization, newest first.  Staff also see ``published`` releases; with ``all=true`` they see every release, including ``rollout`` and ``yanked`` ones for any organization. ``twin_uuid`` makes the twin's workspace and organization the consumer. ``include_manifest=true`` adds each release's manifest. Members of the owning workspace get ``all`` for a workspace-owned package; whoever may write to it also gets the manifest. A package the caller may not read is reported as missing.
 
         :param slug: (required)
         :type slug: str
         :param organization_uuid:
         :type organization_uuid: str
+        :param workspace_uuid:
+        :type workspace_uuid: str
+        :param twin_uuid:
+        :type twin_uuid: str
         :param flavor:
         :type flavor: str
         :param all:
@@ -2562,6 +2868,8 @@ class DriverReleasesApi:
         _param = self._src_app_api_driver_releases_list_releases_serialize(
             slug=slug,
             organization_uuid=organization_uuid,
+            workspace_uuid=workspace_uuid,
+            twin_uuid=twin_uuid,
             flavor=flavor,
             all=all,
             include_manifest=include_manifest,
@@ -2590,6 +2898,8 @@ class DriverReleasesApi:
         self,
         slug: StrictStr,
         organization_uuid: Optional[StrictStr] = None,
+        workspace_uuid: Optional[StrictStr] = None,
+        twin_uuid: Optional[StrictStr] = None,
         flavor: Optional[StrictStr] = None,
         all: Optional[StrictBool] = None,
         include_manifest: Optional[StrictBool] = None,
@@ -2608,12 +2918,16 @@ class DriverReleasesApi:
     ) -> ApiResponse[List[ReleaseDetailOut]]:
         """List Releases
 
-        Releases of ``slug`` visible to the organization, newest first.  Staff also see ``published`` releases; with ``all=true`` they see every release, including ``rollout`` and ``yanked`` ones for any organization. ``include_manifest=true`` (staff) adds each release's manifest.
+        Releases of ``slug`` visible to the organization, newest first.  Staff also see ``published`` releases; with ``all=true`` they see every release, including ``rollout`` and ``yanked`` ones for any organization. ``twin_uuid`` makes the twin's workspace and organization the consumer. ``include_manifest=true`` adds each release's manifest. Members of the owning workspace get ``all`` for a workspace-owned package; whoever may write to it also gets the manifest. A package the caller may not read is reported as missing.
 
         :param slug: (required)
         :type slug: str
         :param organization_uuid:
         :type organization_uuid: str
+        :param workspace_uuid:
+        :type workspace_uuid: str
+        :param twin_uuid:
+        :type twin_uuid: str
         :param flavor:
         :type flavor: str
         :param all:
@@ -2645,6 +2959,8 @@ class DriverReleasesApi:
         _param = self._src_app_api_driver_releases_list_releases_serialize(
             slug=slug,
             organization_uuid=organization_uuid,
+            workspace_uuid=workspace_uuid,
+            twin_uuid=twin_uuid,
             flavor=flavor,
             all=all,
             include_manifest=include_manifest,
@@ -2673,6 +2989,8 @@ class DriverReleasesApi:
         self,
         slug: StrictStr,
         organization_uuid: Optional[StrictStr] = None,
+        workspace_uuid: Optional[StrictStr] = None,
+        twin_uuid: Optional[StrictStr] = None,
         flavor: Optional[StrictStr] = None,
         all: Optional[StrictBool] = None,
         include_manifest: Optional[StrictBool] = None,
@@ -2691,12 +3009,16 @@ class DriverReleasesApi:
     ) -> RESTResponseType:
         """List Releases
 
-        Releases of ``slug`` visible to the organization, newest first.  Staff also see ``published`` releases; with ``all=true`` they see every release, including ``rollout`` and ``yanked`` ones for any organization. ``include_manifest=true`` (staff) adds each release's manifest.
+        Releases of ``slug`` visible to the organization, newest first.  Staff also see ``published`` releases; with ``all=true`` they see every release, including ``rollout`` and ``yanked`` ones for any organization. ``twin_uuid`` makes the twin's workspace and organization the consumer. ``include_manifest=true`` adds each release's manifest. Members of the owning workspace get ``all`` for a workspace-owned package; whoever may write to it also gets the manifest. A package the caller may not read is reported as missing.
 
         :param slug: (required)
         :type slug: str
         :param organization_uuid:
         :type organization_uuid: str
+        :param workspace_uuid:
+        :type workspace_uuid: str
+        :param twin_uuid:
+        :type twin_uuid: str
         :param flavor:
         :type flavor: str
         :param all:
@@ -2728,6 +3050,8 @@ class DriverReleasesApi:
         _param = self._src_app_api_driver_releases_list_releases_serialize(
             slug=slug,
             organization_uuid=organization_uuid,
+            workspace_uuid=workspace_uuid,
+            twin_uuid=twin_uuid,
             flavor=flavor,
             all=all,
             include_manifest=include_manifest,
@@ -2751,6 +3075,8 @@ class DriverReleasesApi:
         self,
         slug,
         organization_uuid,
+        workspace_uuid,
+        twin_uuid,
         flavor,
         all,
         include_manifest,
@@ -2781,6 +3107,14 @@ class DriverReleasesApi:
         if organization_uuid is not None:
             
             _query_params.append(('organization_uuid', organization_uuid))
+            
+        if workspace_uuid is not None:
+            
+            _query_params.append(('workspace_uuid', workspace_uuid))
+            
+        if twin_uuid is not None:
+            
+            _query_params.append(('twin_uuid', twin_uuid))
             
         if flavor is not None:
             
@@ -3367,6 +3701,587 @@ class DriverReleasesApi:
         return self.api_client.param_serialize(
             method='POST',
             resource_path='/api/v1/driver-releases',
+            path_params=_path_params,
+            query_params=_query_params,
+            header_params=_header_params,
+            body=_body_params,
+            post_params=_form_params,
+            files=_files,
+            auth_settings=_auth_settings,
+            collection_formats=_collection_formats,
+            _host=_host,
+            _request_auth=_request_auth
+        )
+
+
+
+
+    @validate_call
+    def src_app_api_driver_releases_register_in_workspace(
+        self,
+        uuid: StrictStr,
+        workspace_release_submission: WorkspaceReleaseSubmission,
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> ReleaseOut:
+        """Register In Workspace
+
+        Register a driver or block release owned by the workspace.  Idempotent: ``201`` when new, ``200`` when unchanged. The release starts at ``published``: it is usable by whoever may see the package, and only staff move its stage. An API key must be allowed to push to the workspace registry.
+
+        :param uuid: (required)
+        :type uuid: str
+        :param workspace_release_submission: (required)
+        :type workspace_release_submission: WorkspaceReleaseSubmission
+        :param _request_timeout: timeout setting for this request. If one
+                                 number provided, it will be total request
+                                 timeout. It can also be a pair (tuple) of
+                                 (connection, read) timeouts.
+        :type _request_timeout: int, tuple(int, int), optional
+        :param _request_auth: set to override the auth_settings for an a single
+                              request; this effectively ignores the
+                              authentication in the spec for a single request.
+        :type _request_auth: dict, optional
+        :param _content_type: force content-type for the request.
+        :type _content_type: str, Optional
+        :param _headers: set to override the headers for a single
+                         request; this effectively ignores the headers
+                         in the spec for a single request.
+        :type _headers: dict, optional
+        :param _host_index: set to override the host_index for a single
+                            request; this effectively ignores the host_index
+                            in the spec for a single request.
+        :type _host_index: int, optional
+        :return: Returns the result object.
+        """ # noqa: E501
+
+        _param = self._src_app_api_driver_releases_register_in_workspace_serialize(
+            uuid=uuid,
+            workspace_release_submission=workspace_release_submission,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': "ReleaseOut",
+            '201': "ReleaseOut",
+        }
+        response_data = self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout
+        )
+        response_data.read()
+        return self.api_client.response_deserialize(
+            response_data=response_data,
+            response_types_map=_response_types_map,
+        ).data
+
+
+    @validate_call
+    def src_app_api_driver_releases_register_in_workspace_with_http_info(
+        self,
+        uuid: StrictStr,
+        workspace_release_submission: WorkspaceReleaseSubmission,
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> ApiResponse[ReleaseOut]:
+        """Register In Workspace
+
+        Register a driver or block release owned by the workspace.  Idempotent: ``201`` when new, ``200`` when unchanged. The release starts at ``published``: it is usable by whoever may see the package, and only staff move its stage. An API key must be allowed to push to the workspace registry.
+
+        :param uuid: (required)
+        :type uuid: str
+        :param workspace_release_submission: (required)
+        :type workspace_release_submission: WorkspaceReleaseSubmission
+        :param _request_timeout: timeout setting for this request. If one
+                                 number provided, it will be total request
+                                 timeout. It can also be a pair (tuple) of
+                                 (connection, read) timeouts.
+        :type _request_timeout: int, tuple(int, int), optional
+        :param _request_auth: set to override the auth_settings for an a single
+                              request; this effectively ignores the
+                              authentication in the spec for a single request.
+        :type _request_auth: dict, optional
+        :param _content_type: force content-type for the request.
+        :type _content_type: str, Optional
+        :param _headers: set to override the headers for a single
+                         request; this effectively ignores the headers
+                         in the spec for a single request.
+        :type _headers: dict, optional
+        :param _host_index: set to override the host_index for a single
+                            request; this effectively ignores the host_index
+                            in the spec for a single request.
+        :type _host_index: int, optional
+        :return: Returns the result object.
+        """ # noqa: E501
+
+        _param = self._src_app_api_driver_releases_register_in_workspace_serialize(
+            uuid=uuid,
+            workspace_release_submission=workspace_release_submission,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': "ReleaseOut",
+            '201': "ReleaseOut",
+        }
+        response_data = self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout
+        )
+        response_data.read()
+        return self.api_client.response_deserialize(
+            response_data=response_data,
+            response_types_map=_response_types_map,
+        )
+
+
+    @validate_call
+    def src_app_api_driver_releases_register_in_workspace_without_preload_content(
+        self,
+        uuid: StrictStr,
+        workspace_release_submission: WorkspaceReleaseSubmission,
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> RESTResponseType:
+        """Register In Workspace
+
+        Register a driver or block release owned by the workspace.  Idempotent: ``201`` when new, ``200`` when unchanged. The release starts at ``published``: it is usable by whoever may see the package, and only staff move its stage. An API key must be allowed to push to the workspace registry.
+
+        :param uuid: (required)
+        :type uuid: str
+        :param workspace_release_submission: (required)
+        :type workspace_release_submission: WorkspaceReleaseSubmission
+        :param _request_timeout: timeout setting for this request. If one
+                                 number provided, it will be total request
+                                 timeout. It can also be a pair (tuple) of
+                                 (connection, read) timeouts.
+        :type _request_timeout: int, tuple(int, int), optional
+        :param _request_auth: set to override the auth_settings for an a single
+                              request; this effectively ignores the
+                              authentication in the spec for a single request.
+        :type _request_auth: dict, optional
+        :param _content_type: force content-type for the request.
+        :type _content_type: str, Optional
+        :param _headers: set to override the headers for a single
+                         request; this effectively ignores the headers
+                         in the spec for a single request.
+        :type _headers: dict, optional
+        :param _host_index: set to override the host_index for a single
+                            request; this effectively ignores the host_index
+                            in the spec for a single request.
+        :type _host_index: int, optional
+        :return: Returns the result object.
+        """ # noqa: E501
+
+        _param = self._src_app_api_driver_releases_register_in_workspace_serialize(
+            uuid=uuid,
+            workspace_release_submission=workspace_release_submission,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': "ReleaseOut",
+            '201': "ReleaseOut",
+        }
+        response_data = self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout
+        )
+        return response_data.response
+
+
+    def _src_app_api_driver_releases_register_in_workspace_serialize(
+        self,
+        uuid,
+        workspace_release_submission,
+        _request_auth,
+        _content_type,
+        _headers,
+        _host_index,
+    ) -> RequestSerialized:
+
+        _host = None
+
+        _collection_formats: Dict[str, str] = {
+        }
+
+        _path_params: Dict[str, str] = {}
+        _query_params: List[Tuple[str, str]] = []
+        _header_params: Dict[str, Optional[str]] = _headers or {}
+        _form_params: List[Tuple[str, str]] = []
+        _files: Dict[
+            str, Union[str, bytes, List[str], List[bytes], List[Tuple[str, bytes]]]
+        ] = {}
+        _body_params: Optional[bytes] = None
+
+        # process the path parameters
+        if uuid is not None:
+            _path_params['uuid'] = uuid
+        # process the query parameters
+        # process the header parameters
+        # process the form parameters
+        # process the body parameter
+        if workspace_release_submission is not None:
+            _body_params = workspace_release_submission
+
+
+        # set the HTTP header `Accept`
+        if 'Accept' not in _header_params:
+            _header_params['Accept'] = self.api_client.select_header_accept(
+                [
+                    'application/json'
+                ]
+            )
+
+        # set the HTTP header `Content-Type`
+        if _content_type:
+            _header_params['Content-Type'] = _content_type
+        else:
+            _default_content_type = (
+                self.api_client.select_header_content_type(
+                    [
+                        'application/json'
+                    ]
+                )
+            )
+            if _default_content_type is not None:
+                _header_params['Content-Type'] = _default_content_type
+
+        # authentication setting
+        _auth_settings: List[str] = [
+            'CustomTokenAuthentication'
+        ]
+
+        return self.api_client.param_serialize(
+            method='POST',
+            resource_path='/api/v1/workspaces/{uuid}/driver-releases',
+            path_params=_path_params,
+            query_params=_query_params,
+            header_params=_header_params,
+            body=_body_params,
+            post_params=_form_params,
+            files=_files,
+            auth_settings=_auth_settings,
+            collection_formats=_collection_formats,
+            _host=_host,
+            _request_auth=_request_auth
+        )
+
+
+
+
+    @validate_call
+    def src_app_api_driver_releases_update_package(
+        self,
+        slug: StrictStr,
+        package_update_in: PackageUpdateIn,
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> PackageOut:
+        """Update Package
+
+        Change who may use a package: private, workspace, org or public.
+
+        :param slug: (required)
+        :type slug: str
+        :param package_update_in: (required)
+        :type package_update_in: PackageUpdateIn
+        :param _request_timeout: timeout setting for this request. If one
+                                 number provided, it will be total request
+                                 timeout. It can also be a pair (tuple) of
+                                 (connection, read) timeouts.
+        :type _request_timeout: int, tuple(int, int), optional
+        :param _request_auth: set to override the auth_settings for an a single
+                              request; this effectively ignores the
+                              authentication in the spec for a single request.
+        :type _request_auth: dict, optional
+        :param _content_type: force content-type for the request.
+        :type _content_type: str, Optional
+        :param _headers: set to override the headers for a single
+                         request; this effectively ignores the headers
+                         in the spec for a single request.
+        :type _headers: dict, optional
+        :param _host_index: set to override the host_index for a single
+                            request; this effectively ignores the host_index
+                            in the spec for a single request.
+        :type _host_index: int, optional
+        :return: Returns the result object.
+        """ # noqa: E501
+
+        _param = self._src_app_api_driver_releases_update_package_serialize(
+            slug=slug,
+            package_update_in=package_update_in,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': "PackageOut",
+        }
+        response_data = self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout
+        )
+        response_data.read()
+        return self.api_client.response_deserialize(
+            response_data=response_data,
+            response_types_map=_response_types_map,
+        ).data
+
+
+    @validate_call
+    def src_app_api_driver_releases_update_package_with_http_info(
+        self,
+        slug: StrictStr,
+        package_update_in: PackageUpdateIn,
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> ApiResponse[PackageOut]:
+        """Update Package
+
+        Change who may use a package: private, workspace, org or public.
+
+        :param slug: (required)
+        :type slug: str
+        :param package_update_in: (required)
+        :type package_update_in: PackageUpdateIn
+        :param _request_timeout: timeout setting for this request. If one
+                                 number provided, it will be total request
+                                 timeout. It can also be a pair (tuple) of
+                                 (connection, read) timeouts.
+        :type _request_timeout: int, tuple(int, int), optional
+        :param _request_auth: set to override the auth_settings for an a single
+                              request; this effectively ignores the
+                              authentication in the spec for a single request.
+        :type _request_auth: dict, optional
+        :param _content_type: force content-type for the request.
+        :type _content_type: str, Optional
+        :param _headers: set to override the headers for a single
+                         request; this effectively ignores the headers
+                         in the spec for a single request.
+        :type _headers: dict, optional
+        :param _host_index: set to override the host_index for a single
+                            request; this effectively ignores the host_index
+                            in the spec for a single request.
+        :type _host_index: int, optional
+        :return: Returns the result object.
+        """ # noqa: E501
+
+        _param = self._src_app_api_driver_releases_update_package_serialize(
+            slug=slug,
+            package_update_in=package_update_in,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': "PackageOut",
+        }
+        response_data = self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout
+        )
+        response_data.read()
+        return self.api_client.response_deserialize(
+            response_data=response_data,
+            response_types_map=_response_types_map,
+        )
+
+
+    @validate_call
+    def src_app_api_driver_releases_update_package_without_preload_content(
+        self,
+        slug: StrictStr,
+        package_update_in: PackageUpdateIn,
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> RESTResponseType:
+        """Update Package
+
+        Change who may use a package: private, workspace, org or public.
+
+        :param slug: (required)
+        :type slug: str
+        :param package_update_in: (required)
+        :type package_update_in: PackageUpdateIn
+        :param _request_timeout: timeout setting for this request. If one
+                                 number provided, it will be total request
+                                 timeout. It can also be a pair (tuple) of
+                                 (connection, read) timeouts.
+        :type _request_timeout: int, tuple(int, int), optional
+        :param _request_auth: set to override the auth_settings for an a single
+                              request; this effectively ignores the
+                              authentication in the spec for a single request.
+        :type _request_auth: dict, optional
+        :param _content_type: force content-type for the request.
+        :type _content_type: str, Optional
+        :param _headers: set to override the headers for a single
+                         request; this effectively ignores the headers
+                         in the spec for a single request.
+        :type _headers: dict, optional
+        :param _host_index: set to override the host_index for a single
+                            request; this effectively ignores the host_index
+                            in the spec for a single request.
+        :type _host_index: int, optional
+        :return: Returns the result object.
+        """ # noqa: E501
+
+        _param = self._src_app_api_driver_releases_update_package_serialize(
+            slug=slug,
+            package_update_in=package_update_in,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': "PackageOut",
+        }
+        response_data = self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout
+        )
+        return response_data.response
+
+
+    def _src_app_api_driver_releases_update_package_serialize(
+        self,
+        slug,
+        package_update_in,
+        _request_auth,
+        _content_type,
+        _headers,
+        _host_index,
+    ) -> RequestSerialized:
+
+        _host = None
+
+        _collection_formats: Dict[str, str] = {
+        }
+
+        _path_params: Dict[str, str] = {}
+        _query_params: List[Tuple[str, str]] = []
+        _header_params: Dict[str, Optional[str]] = _headers or {}
+        _form_params: List[Tuple[str, str]] = []
+        _files: Dict[
+            str, Union[str, bytes, List[str], List[bytes], List[Tuple[str, bytes]]]
+        ] = {}
+        _body_params: Optional[bytes] = None
+
+        # process the path parameters
+        if slug is not None:
+            _path_params['slug'] = slug
+        # process the query parameters
+        # process the header parameters
+        # process the form parameters
+        # process the body parameter
+        if package_update_in is not None:
+            _body_params = package_update_in
+
+
+        # set the HTTP header `Accept`
+        if 'Accept' not in _header_params:
+            _header_params['Accept'] = self.api_client.select_header_accept(
+                [
+                    'application/json'
+                ]
+            )
+
+        # set the HTTP header `Content-Type`
+        if _content_type:
+            _header_params['Content-Type'] = _content_type
+        else:
+            _default_content_type = (
+                self.api_client.select_header_content_type(
+                    [
+                        'application/json'
+                    ]
+                )
+            )
+            if _default_content_type is not None:
+                _header_params['Content-Type'] = _default_content_type
+
+        # authentication setting
+        _auth_settings: List[str] = [
+            'CustomTokenAuthentication'
+        ]
+
+        return self.api_client.param_serialize(
+            method='PATCH',
+            resource_path='/api/v1/driver-packages/{slug}',
             path_params=_path_params,
             query_params=_query_params,
             header_params=_header_params,

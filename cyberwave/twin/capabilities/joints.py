@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import copy
 import math
+import os
+import sys
 import threading
 import warnings
 from typing import TYPE_CHECKING, Any, Dict, List, Mapping, Optional, Sequence
@@ -13,7 +15,11 @@ from ...consumers.mqtt_live_view import LiveMappingView
 from ...constants import EDGE_STATE_SOURCE_TYPES
 from ...exceptions import TwinStateUnavailableError
 from ...data.state_representation import parse_joint_mqtt_payload
-from ...manifest.driver_config import JOINT_UPDATE_TOPIC_SLUG
+from ...manifest.driver_config import (
+    JOINT_UPDATE_TOPIC_SLUG,
+    LOCOMOTION_COMMANDS,
+    supported_mqtt_commands,
+)
 from ...mqtt.state import (
     FIRST_READ_TIMEOUT_S,
     attach_topic_listener,
@@ -95,6 +101,66 @@ def controllable_joint_names(twin: Twin) -> List[str]:
         and j.get("type") in _CONTROLLABLE_JOINT_TYPES
     ]
     return sorted(controllable)
+
+
+def wheel_joint_names(twin: Twin) -> frozenset[str]:
+    """Wheels the platform reports in ``capabilities.wheel_joints``.
+
+    A wheel is driven by speed: it is a joint to read, never a target angle.
+    """
+    names = twin.capabilities.get("wheel_joints")
+    if not isinstance(names, list):
+        return frozenset()
+    return frozenset(name for name in names if isinstance(name, str))
+
+
+# Catalog commands that move a mobile base.
+_BASE_DRIVE_COMMANDS = (LOCOMOTION_COMMANDS - {"stop"}) | {"cmd_vel"}
+
+
+def _base_drive_advice(twin: Twin, source_type: str) -> str:
+    """Name a call that drives *twin*'s base, as its command catalog allows."""
+    default_source = _default_control_source_type(twin.client)
+    arg = "" if source_type == default_source else f"source_type={source_type!r}"
+    schema = twin.driver.get_mqtt_schema()
+    if hasattr(twin, "move_forward"):
+        try:
+            twin._validate_outbound_command(
+                "move_forward",
+                schema,
+                source_type=_normalize_locomotion_source_type(source_type),
+            )
+        except ValueError:
+            pass
+        else:
+            return f"Drive the base with move_forward({arg}) or turn_left({arg})."
+    drive = [name for name in supported_mqtt_commands(schema) if name in _BASE_DRIVE_COMMANDS]
+    if drive:
+        # Catalog commands take arguments, so show where they go.
+        call_args = f"..., {arg}" if arg else "..."
+        calls = " or ".join(f"twin.commands.{name}({call_args})" for name in drive)
+        return f"Drive the base with its catalog command: {calls}."
+    if not hasattr(twin, "move_forward"):
+        return "Its command catalog has no drive command."
+    return (
+        "Its command catalog has no drive command; in simulation, "
+        "move_forward(source_type='sim') drives any mobile base."
+    )
+
+
+_SDK_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))) + os.sep
+
+
+def _caller_stacklevel() -> int:
+    """``warnings.warn`` stacklevel of the first caller outside the SDK.
+
+    Shortcuts such as ``twin.set_joints`` would otherwise blame their own line.
+    """
+    level, frame = 1, sys._getframe(1)
+    while frame.f_back is not None and frame.f_code.co_filename.startswith(_SDK_DIR):
+        frame = frame.f_back
+        level += 1
+    return level
 
 
 def _normalize_what_data(what_data: Sequence[str]) -> List[str]:
@@ -414,6 +480,11 @@ class JointsHandle:
         ignores it. Twin shortcuts :meth:`~cyberwave.twin.mixins.JointsCapableMixin.set_joints`
         / :meth:`~cyberwave.twin.mixins.JointsCapableMixin.set_pose` delegate here.
         ``joint_name`` is accepted as a backwards-compatible alias for ``joint``.
+
+        Wheels (``capabilities["wheel_joints"]``) take no target angle on any
+        runtime, live included: the twin's schema drives them by speed. A
+        ``position`` command that sets only wheels raises ``ValueError``, and one
+        that mixes wheels with other joints drops the wheels with a warning.
         """
         if joint is not None and joint_name is not None and joint != joint_name:
             raise ValueError(
@@ -488,6 +559,26 @@ class JointsHandle:
                 f"Unknown joint name(s): {sorted(unknown)}. "
                 f"Controllable: {sorted(controllable)}"
             )
+
+        # A driver reporting measured wheel angles (edge sources) is not a target.
+        if kind == "position" and resolved_source not in EDGE_STATE_SOURCE_TYPES:
+            wheels = wheel_joint_names(self._twin)
+            posed_wheels = sorted(set(payload_values) & wheels)
+            if posed_wheels and len(posed_wheels) == len(payload_values):
+                raise ValueError(
+                    f"Joint(s) {posed_wheels} are wheels: they take a speed, not a "
+                    f"target angle. {_base_drive_advice(self._twin, source_type)}"
+                )
+            if posed_wheels:
+                warnings.warn(
+                    f"Ignoring target angles for wheel joint(s) {posed_wheels}. "
+                    f"{_base_drive_advice(self._twin, source_type)}",
+                    UserWarning,
+                    stacklevel=_caller_stacklevel(),
+                )
+                payload_values = {
+                    name: val for name, val in payload_values.items() if name not in wheels
+                }
 
         mqtt_key = _MQTT_SET_KEY[kind]
         data: Dict[str, Any] = {"mode": mode, mqtt_key: payload_values, "timestamp": timestamp}

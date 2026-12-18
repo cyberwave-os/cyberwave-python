@@ -24,6 +24,7 @@ from .queue import OfflineQueue, QueuedMessage
 from .topic_mapping import (
     build_inbound_subscriptions,
     build_outbound_subscriptions,
+    find_echo_overlaps,
     mqtt_to_zenoh,
     zenoh_to_mqtt,
 )
@@ -131,6 +132,9 @@ class ZenohMqttBridge:
         self._oversize_reports = _payload_limit.ReportThrottle()
         self._oversized_count = 0
 
+        # A Zenoh key the bridge cannot map to MQTT is reported once per key.
+        self._unmapped_key_reports = _payload_limit.ReportThrottle(float("inf"))
+
         # Stats
         self._outbound_count = 0
         self._inbound_count = 0
@@ -153,6 +157,16 @@ class ZenohMqttBridge:
         if not _has_paho:
             raise RuntimeError(
                 "paho-mqtt is not installed. Install with: pip install paho-mqtt"
+            )
+
+        overlaps = find_echo_overlaps(
+            self._config.outbound_channels, self._config.inbound_topics
+        )
+        if overlaps:
+            pairs = ", ".join(f"{ch!r} and {topic!r}" for ch, topic in overlaps)
+            raise ValueError(
+                "Bridge outbound channels and inbound topics overlap, so the "
+                f"bridge would forward its own messages back and forth: {pairs}."
             )
 
         self._started = True
@@ -354,6 +368,13 @@ class ZenohMqttBridge:
 
             mapping = zenoh_to_mqtt(raw_key, mqtt_prefix=self._config.mqtt_topic_prefix)
             if mapping is None:
+                self._unmapped_key_reports.report(
+                    raw_key,
+                    f"Not bridging Zenoh key {raw_key} to MQTT: it is not a "
+                    "canonical key (lowercase letters, digits and underscores, "
+                    "each segment starting with a letter).",
+                    logger.warning,
+                )
                 return
 
             try:

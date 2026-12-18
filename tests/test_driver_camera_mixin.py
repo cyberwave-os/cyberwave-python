@@ -19,6 +19,7 @@ from cyberwave.driver import (
     CameraSourceConfig,
     VideoSyncRequiredError,
 )
+from cyberwave.driver.rig import RigDiscoveryStatus, RigNode, RigTopology
 from cyberwave.driver.sensors import camera as camera_module
 from cyberwave.driver.sensors import camera_source
 
@@ -98,6 +99,7 @@ class FakeClient:
         self.mqtt = FakeMqtt()
         self.bus = bus
         self.streams: list[dict[str, Any]] = []
+        self.built: list[FakeStreamer] = []
 
     def data_bus_for(self, _twin_uuid: str) -> FakeBus:
         assert self.bus is not None
@@ -105,7 +107,9 @@ class FakeClient:
 
     def _build_video_streamer(self, **kwargs: Any) -> FakeStreamer:
         self.streams.append(kwargs)
-        return FakeStreamer(fail=kwargs["camera_id"] == "broken")
+        streamer = FakeStreamer(fail=kwargs["camera_id"] == "broken")
+        self.built.append(streamer)
+        return streamer
 
 
 class FakeTwin:
@@ -216,6 +220,43 @@ def test_start_opens_stream_and_announces_it(monkeypatch) -> None:
     assert "frames/overlay" in bus.subscriptions
     topics = [topic for topic, _ in driver._cw.mqtt.published]
     assert f"cyberwave/twin/{TWIN_UUID}/start_video/status" in topics
+
+
+@pytest.mark.parametrize(
+    ("rig", "expected"),
+    [
+        (None, None),
+        (
+            RigTopology(
+                twin_uuid=TWIN_UUID,
+                root_uuid="arm",
+                nodes={
+                    "arm": RigNode("arm", None, (TWIN_UUID,), True),
+                    TWIN_UUID: RigNode(TWIN_UUID, "arm", (), False),
+                },
+            ),
+            "arm",
+        ),
+        (
+            RigTopology.standalone(TWIN_UUID, status=RigDiscoveryStatus.FAILED),
+            None,
+        ),
+    ],
+    ids=["before-discovery", "docked-under-a-robot", "failed-discovery"],
+)
+def test_stream_declares_the_robot_it_aligns_to(
+    monkeypatch, rig: RigTopology | None, expected: str | None
+) -> None:
+    driver = _driver()
+    driver._rig = rig  # type: ignore[attr-defined]
+
+    async def _run() -> None:
+        await driver.start_cameras_async()
+        await driver.stop_cameras_async()
+
+    asyncio.run(_run())
+
+    assert driver._cw.built[0].sync_reference_twin_uuid == expected
 
 
 def test_pinned_camera_never_falls_back(monkeypatch) -> None:

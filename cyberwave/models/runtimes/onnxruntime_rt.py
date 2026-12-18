@@ -30,12 +30,21 @@ Two YOLO-family output layouts are handled:
 from __future__ import annotations
 
 import logging
+from dataclasses import dataclass
+from math import isqrt
+from pathlib import Path
 from typing import Any
 
 import numpy as np
 
 from cyberwave.models.runtimes.base import ModelRuntime
-from cyberwave.models.types import BoundingBox, Detection, DetectionResult, PredictionResult
+from cyberwave.models.types import (
+    BoundingBox,
+    Detection,
+    DetectionResult,
+    EmbeddingResult,
+    PredictionResult,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -48,6 +57,37 @@ _E2E_DETECT_FEAT_DIM = 6
 _E2E_OBB_FEAT_DIM = 7  # base six + rotation angle
 _E2E_POSE_FEAT_DIM = 57  # base six + 17 keypoints × 3
 _E2E_MAX_MASK_COEFFS = 256
+
+
+@dataclass
+class _Siglip2Encoder:
+    session: Any
+    image_size: tuple[int, int]
+
+    def predict(self, frame: Any) -> EmbeddingResult:
+        from PIL import Image
+
+        if isinstance(frame, Image.Image):
+            image = frame.convert("RGB")
+        else:
+            # Camera frames from the worker are OpenCV BGR arrays.
+            array = np.asarray(frame)
+            if array.dtype != np.uint8 or array.ndim != 3 or array.shape[-1] != 3:
+                raise ValueError(
+                    "SigLIP 2 expects a PIL image or an HWC uint8 BGR frame"
+                )
+            image = Image.fromarray(array[:, :, ::-1])
+        resized = image.resize(self.image_size, Image.Resampling.BILINEAR)
+        pixels = np.asarray(resized, dtype=np.float32)
+        pixels = np.ascontiguousarray((pixels / 127.5 - 1).transpose(2, 0, 1)[None])
+        (pooled,) = self.session.run(["pooler_output"], {"pixel_values": pixels})
+        if pooled.shape != (1, 768):
+            raise ValueError(f"Unexpected SigLIP 2 pooled output shape: {pooled.shape}")
+        vector = pooled[0].astype(np.float32, copy=False)
+        norm = np.linalg.norm(vector)
+        if not np.isfinite(norm) or norm == 0:
+            raise ValueError("SigLIP 2 returned an invalid embedding")
+        return EmbeddingResult(vector=vector / norm)
 
 
 class OnnxRuntime(ModelRuntime):
@@ -68,12 +108,34 @@ class OnnxRuntime(ModelRuntime):
         model_path: str,
         *,
         device: str | None = None,
+        model_kind: str | None = None,
         **kwargs: Any,
     ) -> Any:
         import onnxruntime as ort
 
-        providers: list[str] = []
+        providers: list[Any] = []
         if device and device.startswith("cuda"):
+            if (
+                model_kind == "embedding"
+                and "TensorrtExecutionProvider" in ort.get_available_providers()
+            ):
+                path = Path(model_path)
+                cache = path.parent / ".trt-cache" / path.stem
+                options: dict[str, Any] = {"trt_fp16_enable": True}
+                try:
+                    cache.mkdir(parents=True, exist_ok=True)
+                except OSError:
+                    logger.warning(
+                        "Could not create TensorRT cache at %s", cache, exc_info=True
+                    )
+                else:
+                    options.update(
+                        trt_engine_cache_enable=True,
+                        trt_engine_cache_path=str(cache),
+                        trt_timing_cache_enable=True,
+                        trt_timing_cache_path=str(cache),
+                    )
+                providers.append(("TensorrtExecutionProvider", options))
             providers.append("CUDAExecutionProvider")
         providers.append("CPUExecutionProvider")
 
@@ -82,6 +144,33 @@ class OnnxRuntime(ModelRuntime):
             "ONNX session created with providers %s",
             session.get_providers(),
         )
+        inputs = session.get_inputs()
+        if len(inputs) == 1 and inputs[0].name == "pixel_values":
+            shape = inputs[0].shape
+            outputs = {output.name: output.shape for output in session.get_outputs()}
+            pooled = outputs.get("pooler_output")
+            if (
+                len(shape) == 4
+                and (shape[1] == 3 or isinstance(shape[1], str))
+                and pooled is not None
+                and len(pooled) == 2
+                and pooled[-1] == 768
+            ):
+                height, width = shape[2:]
+                if all(isinstance(size, int) and size > 0 for size in (height, width)):
+                    return _Siglip2Encoder(session, (width, height))
+                # The catalog export declares symbolic image axes, but its
+                # patch sequence is fixed by the positional embeddings.
+                hidden = outputs.get("last_hidden_state")
+                if hidden and len(hidden) == 3 and isinstance(hidden[1], int):
+                    patches = isqrt(hidden[1])
+                    if patches and patches * patches == hidden[1]:
+                        size = patches * 16  # SigLIP B/16 patch size
+                        return _Siglip2Encoder(session, (size, size))
+        if model_kind == "embedding":
+            raise ValueError(
+                "ONNX model does not expose the SigLIP 2 image embedding signature"
+            )
         return session
 
     def predict(
@@ -102,6 +191,8 @@ class OnnxRuntime(ModelRuntime):
         the same number of boxes per object.  Pass ``iou=1.0`` to disable
         NMS and return every anchor that crosses ``confidence``.
         """
+        if isinstance(model_handle, _Siglip2Encoder):
+            return model_handle.predict(input_data)
         session = model_handle
         meta = session.get_modelmeta()
         class_names: dict[int, str] = _parse_class_names(meta)

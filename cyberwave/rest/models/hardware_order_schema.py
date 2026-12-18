@@ -37,6 +37,7 @@ class HardwareOrderSchema(BaseModel):
     booked_amount_minor: Optional[StrictInt] = None
     booked_currency: Optional[StrictStr] = ''
     total_cost_credits: StrictStr
+    paid_credits: Optional[StrictStr] = '0'
     tracking_number: StrictStr
     delivery_address_uuid: Optional[StrictStr] = None
     shipping_label: StrictStr
@@ -53,7 +54,7 @@ class HardwareOrderSchema(BaseModel):
     created_at: StrictStr
     updated_at: StrictStr
     line_items: List[HardwareOrderLineItemSchema]
-    __properties: ClassVar[List[str]] = ["uuid", "organization_uuid", "workspace_uuid", "created_by_uuid", "status", "purchase_type", "booked_amount_minor", "booked_currency", "total_cost_credits", "tracking_number", "delivery_address_uuid", "shipping_label", "shipping_contact_name", "shipping_contact_phone", "shipping_contact_email", "shipping_address_line1", "shipping_address_line2", "shipping_city", "shipping_state", "shipping_postal_code", "shipping_country", "metadata", "created_at", "updated_at", "line_items"]
+    __properties: ClassVar[List[str]] = ["uuid", "organization_uuid", "workspace_uuid", "created_by_uuid", "status", "purchase_type", "booked_amount_minor", "booked_currency", "total_cost_credits", "paid_credits", "tracking_number", "delivery_address_uuid", "shipping_label", "shipping_contact_name", "shipping_contact_phone", "shipping_contact_email", "shipping_address_line1", "shipping_address_line2", "shipping_city", "shipping_state", "shipping_postal_code", "shipping_country", "metadata", "created_at", "updated_at", "line_items"]
 
     model_config = ConfigDict(
         validate_by_name=True,
@@ -132,6 +133,7 @@ class HardwareOrderSchema(BaseModel):
             "booked_amount_minor": obj.get("booked_amount_minor"),
             "booked_currency": obj.get("booked_currency") if obj.get("booked_currency") is not None else '',
             "total_cost_credits": obj.get("total_cost_credits"),
+            "paid_credits": obj.get("paid_credits") if obj.get("paid_credits") is not None else '0',
             "tracking_number": obj.get("tracking_number"),
             "delivery_address_uuid": obj.get("delivery_address_uuid"),
             "shipping_label": obj.get("shipping_label"),

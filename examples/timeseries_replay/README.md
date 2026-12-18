@@ -1,112 +1,101 @@
-# Time-series replay
+# Time-series datasets: pack, bind, play
 
-Tools around the time-series dataset contract
-(`cyberwave-backend/src/lib/data/dataset/timeseries/README.md`): pack a recorded
-dataset for upload, build a demo scene whose twins are bound to recorded channels,
-and play those channels into the twins as live metrics.
+Tools around time-series datasets
+(https://docs.cyberwave.com/feature-reference/datasets/timeseries): pack a recorded
+dataset for upload and publish its channels' rows to the twins bound to them, as sensor
+readings from a script.
 
-For normal use the script player is not needed any more: switch on **Use recorded
-data** on a twin's bindings (Edit mode, *Data sources* section) and start the
-**Recorded data feed** panel in Live or Simulate. The feed runs on the backend
-(replay-feed contract `cyberwave-backend/src/lib/replay_feed/README.md` §3–§4, user
-docs `docs-mintlify/feature-reference/environment-editor/replay-feed.mdx`) and
-publishes the same messages as `player.py`. The script stays for offline runs
-(`--from-folder`, `--dry-run`) and for playing from a machine of your own.
+A sensor binding (`twin.metadata.data_sources[slot]`) says which dataset column is
+which sensor; the recorded data is viewed on the twins in **Replay** mode. In **Live**
+and **Simulation** a sensor takes whatever is published to it, from the device, from
+your own script (`twin.publish`, see "Publishing values: sensors and channels" in the SDK
+README) or from `player.py`, which publishes a dataset's rows for every bound slot of
+the chosen twins, in the mode you pick with `--affect`.
 
 | Tool | What it does |
 |---|---|
 | `make_zip.py` | Packs a data folder plus a recipe into an upload zip: recipe at the root as `cyberwave-timeseries.json`, the folder stored under its own name, Parquet files stored without recompression. |
-| `make_scene.py` | Creates the Marconi100 rack-48 demo scene: one `cyberwave/equipment_rack` procedural primitive and three `cyberwave/generic_box` server twins with sensor slots, v2 bindings (`use_recorded: true`) and `supported_simulation_backends`. Idempotent: re-running updates the existing rack and twins and rewrites legacy bindings in the v2 shape. |
-| `player.py` | Script player: reads the twins' bindings, fetches rows window by window and publishes `cyberwave/twin/{uuid}/metrics` messages at `speed ×` real time. `--from-folder` plays a local Parquet folder without the API. |
+| `player.py` | Publishes a dataset's rows: reads the twins' bindings, fetches rows window by window and sends `cyberwave/twin/{uuid}/metrics` messages at `speed ×` real time, as Live readings or, with `--affect simulation`, as the simulation's. `--from-folder` plays a local Parquet folder without the API. |
 | `local_reader.py` | Helper for `--from-folder`: long-layout Parquet + recipe reader. |
-| `recipes/marconi100.json` | Reference recipe for the CINECA Marconi100 ExaMon export. |
-| `bindings/marconi100_rack48.json` | Bindings file for the three demo twins (used by the offline dry run). |
+| `recipes/example.json` | Example recipe for a long-layout Parquet export: machine telemetry of a packaging line, with a `slots` template. |
+| `bindings/example.json` | Bindings file for three example twins (used by the offline dry run). |
 
-A whole rack (one `cyberwave/server-rack-42u` with twenty docked `cyberwave/server-2u` twins,
-bound through the recipe's `slots` template and optionally registered as a catalog kit) is
-built by `../datacenter_rack/build_rack.py`, see `../datacenter_rack/README.md`.
-
-Install: `pip install -r requirements.txt` (the SDK itself from this repo: `pip install -e ../..`).
+Install from this folder: `pip install -r requirements.txt`. It installs the SDK from this repository (`-e ../..`), whose calls the player uses.
 `pyarrow` and `pandas` are only needed for `--from-folder`; `requests` only for playback from the API.
 
 All tools fall back to `CYBERWAVE_BASE_URL`, `CYBERWAVE_API_KEY`, `CYBERWAVE_MQTT_HOST`,
 `CYBERWAVE_MQTT_PORT` and `CYBERWAVE_MQTT_TOPIC_PREFIX`; the flags below override them.
 
-## Marconi100 demo on the local stack
+## Example
 
-`<data-folder>` is a folder with the ExaMon layout (the rack-48 subset or a full month):
+`<data-folder>` is a folder with the long Parquet layout the example recipe reads, one
+folder per source and metric, one row per reading with the machine in the `machine` column:
 
 ```
-year_month=22-02/plugin=ipmi_pub/metric=ambient/a_0.parquet
-year_month=22-02/plugin=ipmi_pub/metric=total_power/a_0.parquet
+year_month=24-03/plugin=plc_pub/metric=motor_temp/a_0.parquet
+year_month=24-03/plugin=plc_pub/metric=power/a_0.parquet
 ...
 ```
 
 1. Build the upload zip:
 
    ```bash
-   python make_zip.py <data-folder> recipes/marconi100.json marconi100_rack48_2022-02_timeseries.zip
+   python make_zip.py <data-folder> recipes/example.json plant_line1_2024-03_timeseries.zip
    ```
 
 2. Upload it in the UI: *Datasets → Upload Dataset → Upload zip*. Note the dataset uuid.
 
-3. Run the import task by hand (no local worker consumes the `tfds` queue, contract §10):
+3. Wait for the import to finish: the dataset card then shows the kind "Time series";
+   the dataset's Playground tab shows the time range, the counts and the first channels.
+
+4. Bind the twins. Give each machine twin its **Identifier in datasets** (`machine=7`, …)
+   and press **Bind from dataset**, or from Python
+   `cw.twins.set_thing_id(twin_uuid, "machine=7")` and
+   `cw.environments.auto_bind(env_uuid, dataset_uuid)`: the recipe's `slots` template
+   binds `motor_temperature`, `total_power` and the other slots it names
+   ([Sensor bindings](https://docs.cyberwave.com/feature-reference/environment-editor/sensor-bindings#bind-from-dataset)).
+   Open the environment in **Replay** mode to look at the recorded data on the twins.
+
+5. Publish the data. The script plays one hour at 60× (one message per twin per second)
+   as Live readings; open the environment in **Live** mode and select a machine twin: the
+   **Live values** section shows its values as they arrive:
 
    ```bash
-   cd cyberwave-backend && docker compose -f local.yml exec django python manage.py shell -c \
-     "from src.lib.data.dataset.ingest.tasks import process_imported_dataset_task as t; t.run(dataset_uuid='<dataset-uuid>')"
+   python player.py --environment <env-uuid> --api-key <api-key> \
+     --start 2024-03-12T05:00:00Z --end 2024-03-12T06:00:00Z --speed 60
    ```
 
-   The dataset card then shows the kind "Time series"; the dataset's Playground tab shows the
-   time range, the counts and the first channels.
+   The broker comes from `CYBERWAVE_MQTT_HOST`, `CYBERWAVE_MQTT_PORT` and
+   `CYBERWAVE_MQTT_TOPIC_PREFIX`, or `--mqtt-host`, `--mqtt-port` and `--topic-prefix`.
 
-4. Create the scene. The three twins get bindings for `ipmi/ambient` (inlet temperature) and
-   `ipmi/total_power` (power) of nodes 960 / 970 / 979 with **Use recorded data** switched on;
-   `fan_speed` has no binding and stays with the environment:
-
-   ```bash
-   python make_scene.py --environment <env-uuid> --dataset <dataset-uuid> \
-     --base-url http://localhost:8000 --api-key test-api-key
-   ```
-
-   It prints the twin uuids. A fresh local stack needs the box asset first:
-   `docker compose -f local.yml run --rm django python manage.py seed_asset_cyberwave_catalog --assets box`.
-
-5. Play the data. Open the environment in **Live** mode: the right panel shows the
-   **Recorded data feed** as soon as one sensor uses recorded data. Set the start to
-   `2022-02-08 05:00:00` (UTC) and the speed to 60×, press **Play**, then select a server
-   twin: the **Live values** section shows inlet temperature and power with the replay
-   badge. The feed stops by itself after two hours of wall-clock time. On the local stack
-   it needs the Celery worker (the `replay_feed` queue) running.
-
-   The script plays the same hour at 60× (one message per twin per second):
-
-   ```bash
-   python player.py --environment <env-uuid> \
-     --start 2022-02-08T05:00:00Z --end 2022-02-08T06:00:00Z --speed 60 \
-     --base-url http://localhost:8000 --api-key test-api-key \
-     --mqtt-host localhost --mqtt-port 1883 --topic-prefix local
-   ```
-
-   `--source-type sim` marks the messages as simulation provenance, `--loop` restarts at
-   `--start`, `--run-id` names the run. The script's messages carry the recorded-origin tag,
-   so they pass the backend's hold-back like the feed's own (a sensor with "Use recorded data"
-   on never takes device values). Do not run the script while a feed is playing: two recorded
-   sources would then write the same sensors.
+   `--affect simulation` publishes the same rows as the simulation's values instead
+   (`source_type: sim`): they count only while a simulation of the environment runs.
+   `--loop` restarts at `--start`; `--twin` and `--skip-twin` choose the twins (names or
+   uuids), for example to leave out a machine that another script publishes.
 
 ## Player details
 
-- Bindings: every twin of the environment whose `metadata.data_sources[slot]` has a channel
-  attached and `use_recorded: true` (legacy entries with `source: "replay"` read the same),
-  grouped by dataset. `--all-attached` plays every attached binding regardless of the switch;
-  `--dataset` keeps only the bindings of that dataset.
-- Rows: `GET /api/v1/datasets/{uuid}/timeseries/rows` (contract §5) in windows of 60 ticks
+- Bindings: every slot of the chosen twins whose `metadata.data_sources[slot]` has a channel
+  attached, grouped by dataset; `--dataset` keeps only the bindings of that dataset. The
+  binding's other keys (`label`, `unit`, `type`, `allow_type_mismatch`) do not matter to the
+  player; `unit` is sent with the reading when the binding has one.
+- Rows: `GET /api/v1/datasets/{uuid}/timeseries/rows`
+  ([read rows](https://docs.cyberwave.com/feature-reference/datasets/timeseries#read-rows)) in windows of 60 ticks
   of playback (`tick × 60 × speed` data seconds). The next window is fetched while the
   current one plays; a `truncated` response halves the window.
-- Messages (contract §7): per tick one message per twin with only the slots that got a new
-  reading, a wall-clock float `timestamp`, `metrics.readings` and `metrics.replay`. Never
-  more than one message per second per twin (`--tick` is at least 1). The messages carry no
-  feed id, so Cyberwave stores them as injected values of the run without a feed.
+- Messages: per tick one message per twin with only the slots that got a new reading, sent with
+  `cw.mqtt.publish_values` (the call behind `twin.publish`): `source_type` (`edge` for Live, `sim`
+  for Simulation), a wall-clock float `timestamp` and each slot under `metrics` as a reading
+  `{"value", "at", "unit"?}`. The range plays as if it
+  happened now: `at` is the wall time the row is played at (`start` maps to the moment the
+  player starts, and data time runs `--speed` times faster), so Live values, the latest
+  values, workflow windows and Replay see current values. `--keep-data-time` sends the
+  row's own data time instead. That is the message `twin.publish` sends; nothing
+  marks the values as recorded.
+  Never more than one message per second per twin (`--tick` is at least 1).
+- First tick: sent `--warmup-batch` twins at a time (default 50), `--warmup-pause` seconds apart (default 5). The
+  broker authorizes each topic on a client's first message to it, and a thousand new topics at once can stall
+  delivery long enough to drop the connection and lose what it queued. Later ticks go out whole.
 
 ## Offline dry run
 
@@ -114,15 +103,15 @@ Plays straight from a local folder and prints the messages instead of publishing
 backend, broker or API key is needed:
 
 ```bash
-python player.py --from-folder <data-folder> --recipe recipes/marconi100.json \
-  --bindings bindings/marconi100_rack48.json \
-  --start 2022-02-08T05:00:00Z --end 2022-02-08T05:03:00Z --speed 600 --dry-run
+python player.py --from-folder <data-folder> --recipe recipes/example.json \
+  --bindings bindings/example.json \
+  --start 2024-03-12T05:00:00Z --end 2024-03-12T05:03:00Z --speed 600 --dry-run
 ```
 
 A bindings file maps twin names (or uuids) to slot → channel:
 
 ```json
-{"r48-s00-bottom": {"inlet_temperature": "ipmi/ambient/node=960", "power": "ipmi/total_power/node=960"}}
+{"filler-1": {"motor_temperature": "plc/motor_temp/machine=7", "total_power": "plc/power/machine=7"}}
 ```
 
 With `--environment` the names are resolved to twin uuids and, without `--dry-run`, the

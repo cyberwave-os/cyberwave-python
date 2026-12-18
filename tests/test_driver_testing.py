@@ -29,7 +29,7 @@ from cyberwave.test.driver_testing import (
     section,
 )
 from cyberwave.test.driver_testing.harness import NO_MEASURED_TCP
-from cyberwave.test.driver_testing.registry import REGISTRY, SectionSkipped
+from cyberwave.test.driver_testing.registry import SectionSkipped, _default_registry
 
 ARM6 = [f"joint{i}" for i in range(1, 7)]
 
@@ -358,7 +358,8 @@ def test_a_new_capability_is_one_decorated_function():
     assert [(e.id, e.skipped) for e in entries] == [
         ("conveyor.belt", "catalog lacks belt_start")
     ]
-    assert len(REGISTRY) > 15  # the SDK's own registry is untouched
+    # The SDK's own registry (loaded here, not left to an earlier test) is untouched.
+    assert len(_default_registry()) > 15
 
 
 # ── feedback ───────────────────────────────────────────────────────────────

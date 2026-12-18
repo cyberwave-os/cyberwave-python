@@ -12,8 +12,14 @@ from enum import Enum
 from types import MappingProxyType
 from typing import Any, Literal
 
-ListenerCallback = Callable[[dict[str, Any]], None | Awaitable[None]]
-PublisherCallback = Callable[[], dict[str, Any] | Awaitable[dict[str, Any]]]
+from ...mqtt.command_response import CommandOutcome
+
+ListenerCallback = Callable[
+    [dict[str, Any]], None | CommandOutcome | Awaitable[None | CommandOutcome]
+]
+PublisherCallback = Callable[
+    [], dict[str, Any] | None | Awaitable[dict[str, Any] | None]
+]
 
 PublishMode = Literal["mqtt", "zenoh", "dual"]
 WireFormat = Literal["json", "ndarray"]

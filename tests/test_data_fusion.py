@@ -607,6 +607,170 @@ class TestAtEdgeCases:
         assert fl.at("ch", t=5.0, interpolation="linear") == 20.0
 
 
+# One glitched orientation reading in a buffer: NaN, infinite, or finite but
+# so large that the squared norm overflows. Geometry 1.0 refuses all three in
+# ``quat.norm``; 0.2.x returns a NaN or infinite norm.
+_UNUSABLE_QUATERNIONS = [
+    pytest.param(Quaternion(x=math.nan, y=0.0, z=0.0, w=1.0), id="nan"),
+    pytest.param(Quaternion(x=math.inf, y=0.0, z=0.0, w=1.0), id="inf"),
+    pytest.param(Quaternion(x=1e200, y=1e200, z=0.0, w=0.0), id="overflow"),
+]
+
+
+class TestUnusableOrientationSample:
+    """One bad sample must not make ``FusionLayer.at`` raise.
+
+    ``_normalize_quaternion`` treats a sample the core refuses like the zero
+    quaternion: it becomes identity. Both interpolation modes go through it
+    (``linear`` on the blend, ``slerp`` on each endpoint), so both are pinned.
+    """
+
+    @pytest.mark.parametrize("bad", _UNUSABLE_QUATERNIONS)
+    @pytest.mark.parametrize("mode", ["slerp", "linear"])
+    def test_bracket_with_bad_sample_yields_identity(
+        self, bad: Quaternion, mode: str
+    ) -> None:
+        fl = FusionLayer(clock=lambda: 0.0)
+        fl.ingest("imu", 0.0, Quaternion(x=0.0, y=0.0, z=0.0, w=1.0))
+        fl.ingest("imu", 1.0, bad)
+
+        result = fl.at("imu", t=0.5, interpolation=mode)
+        assert isinstance(result, Quaternion)
+        assert result.as_list() == [0.0, 0.0, 0.0, 1.0]
+
+    @pytest.mark.parametrize("bad", _UNUSABLE_QUATERNIONS)
+    def test_linear_drops_the_blend_not_just_the_bad_endpoint(
+        self, bad: Quaternion
+    ) -> None:
+        """``linear`` blends first, so the good endpoint cannot survive.
+
+        Any blend with a non-finite or overflowing component is itself
+        unusable, so the result is identity even next to a real rotation.
+        """
+        fl = FusionLayer(clock=lambda: 0.0)
+        fl.ingest("imu", 0.0, bad)
+        fl.ingest("imu", 1.0, Quaternion(x=0.0, y=0.0, z=1.0, w=0.0))
+
+        result = fl.at("imu", t=0.5, interpolation="linear")
+        assert isinstance(result, Quaternion)
+        assert result.as_list() == [0.0, 0.0, 0.0, 1.0]
+
+    @pytest.mark.parametrize("bad", _UNUSABLE_QUATERNIONS)
+    def test_slerp_still_converges_on_the_good_endpoint(self, bad: Quaternion) -> None:
+        """Same contract as the zero-quaternion case in ``TestInterpolateSlerp``."""
+        fl = FusionLayer(clock=lambda: 0.0)
+        fl.ingest("imu", 0.0, bad)
+        good = Quaternion(x=0.0, y=0.0, z=1.0, w=0.0)
+        fl.ingest("imu", 1.0, good)
+
+        midpoint = fl.at("imu", t=0.5, interpolation="slerp")
+        assert isinstance(midpoint, Quaternion)
+        for a, b in zip(midpoint.as_list(), [0.0, 0.0, _HALF_SQRT2, _HALF_SQRT2]):
+            assert _approx(a, b, tol=1e-9)
+
+        three_quarters = fl.at("imu", t=0.75, interpolation="slerp")
+        assert isinstance(three_quarters, Quaternion)
+        expected = [0.0, 0.0, math.sin(3 * math.pi / 8), math.cos(3 * math.pi / 8)]
+        for a, b in zip(three_quarters.as_list(), expected):
+            assert _approx(a, b, tol=1e-9)
+
+
+class TestUnusableOrientationStoredSample:
+    """Reads that return a stored sample follow the interpolated path's rule.
+
+    An exact timestamp, constant extrapolation past either end, ``nearest``
+    and ``none`` hand back the buffered value instead of a blend. A
+    quaternion the core refuses reads as identity there too; everything else
+    is returned exactly as stored.
+    """
+
+    @pytest.mark.parametrize("bad", _UNUSABLE_QUATERNIONS)
+    @pytest.mark.parametrize("mode", ["slerp", "linear", "nearest", "none"])
+    def test_exact_timestamp_yields_identity(self, bad: Quaternion, mode: str) -> None:
+        fl = FusionLayer(clock=lambda: 0.0)
+        fl.ingest("imu", 0.0, Quaternion(x=0.0, y=0.0, z=1.0, w=0.0))
+        fl.ingest("imu", 1.0, bad)
+
+        result = fl.at("imu", t=1.0, interpolation=mode)
+        assert isinstance(result, Quaternion)
+        assert result.as_list() == [0.0, 0.0, 0.0, 1.0]
+
+    @pytest.mark.parametrize("bad", _UNUSABLE_QUATERNIONS)
+    @pytest.mark.parametrize("mode", ["slerp", "linear", "nearest"])
+    def test_extrapolation_and_nearest_yield_identity(
+        self, bad: Quaternion, mode: str
+    ) -> None:
+        fl = FusionLayer(clock=lambda: 0.0)
+        fl.ingest("imu", 0.0, bad)
+        fl.ingest("imu", 1.0, Quaternion(x=0.0, y=0.0, z=1.0, w=0.0))
+
+        before_start = fl.at("imu", t=-1.0, interpolation=mode)
+        assert isinstance(before_start, Quaternion)
+        assert before_start.as_list() == [0.0, 0.0, 0.0, 1.0]
+
+        if mode == "nearest":
+            closest = fl.at("imu", t=0.1, interpolation=mode)
+            assert isinstance(closest, Quaternion)
+            assert closest.as_list() == [0.0, 0.0, 0.0, 1.0]
+
+    @pytest.mark.parametrize("bad", _UNUSABLE_QUATERNIONS)
+    def test_dict_sample_replaces_only_the_orientation(self, bad: Quaternion) -> None:
+        """Positions are not orientations: a NaN there is returned as stored.
+
+        That matches the interpolated path, where a linear blend of a NaN
+        position is NaN as well. The buffered dict itself is not modified.
+        """
+        stored = {"orientation": bad, "position": [math.nan, 1.0, 2.0], "frame": "map"}
+        fl = FusionLayer(clock=lambda: 0.0)
+        fl.ingest("pose", 1.0, stored)
+
+        result = fl.at("pose", t=1.0, interpolation="slerp")
+        assert result["orientation"] == Quaternion(x=0.0, y=0.0, z=0.0, w=1.0)
+        assert math.isnan(result["position"][0])
+        assert result["position"][1:] == [1.0, 2.0]
+        assert result["frame"] == "map"
+        assert stored["orientation"] is bad
+
+    def test_dict_key_only_one_side_has_is_vetted(self) -> None:
+        fl = FusionLayer(clock=lambda: 0.0)
+        fl.ingest("pose", 0.0, {"position": [0.0], "orientation": Quaternion(x=math.nan)})
+        fl.ingest("pose", 1.0, {"position": [2.0]})
+
+        with pytest.warns(UserWarning, match="Schema drift"):
+            result = fl.at("pose", t=0.5, interpolation="linear")
+        assert result["orientation"] == Quaternion(x=0.0, y=0.0, z=0.0, w=1.0)
+        assert result["position"] == [1.0]
+
+    @pytest.mark.parametrize(
+        "stored",
+        [
+            pytest.param(Quaternion(x=0.0, y=0.0, z=0.0, w=2.0), id="non-unit"),
+            pytest.param(Quaternion(x=0.0, y=0.0, z=0.0, w=0.0), id="zero"),
+            pytest.param(Quaternion(x=1e-10, y=0.0, z=0.0, w=0.0), id="subnormal"),
+        ],
+    )
+    def test_usable_quaternion_is_returned_as_stored(self, stored: Quaternion) -> None:
+        """Only a refused sample changes; finite recordings replay unchanged.
+
+        The zero quaternion is how an IMU says "no estimate yet", so a caller
+        reading that exact sample still sees it.
+        """
+        fl = FusionLayer(clock=lambda: 0.0)
+        fl.ingest("imu", 1.0, stored)
+
+        assert fl.at("imu", t=1.0) is stored
+        assert fl.at("imu", t=5.0) is stored
+
+    def test_non_finite_scalar_is_returned_as_stored(self) -> None:
+        fl = FusionLayer(clock=lambda: 0.0)
+        fl.ingest("temp", 0.0, 1.0)
+        fl.ingest("temp", 1.0, math.inf)
+
+        # Exact and blended reads agree: neither path filters scalars.
+        assert fl.at("temp", t=1.0) == math.inf
+        assert fl.at("temp", t=0.5) == math.inf
+
+
 # ---------------------------------------------------------------------------
 # Use-case driven tests (from the README)
 # ---------------------------------------------------------------------------

@@ -9,8 +9,15 @@ import time
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
-from ..interface.registry import resolve_topic_path, _PublisherEntry
+from cyberwave.utils.source_time import enrich_joint_update
+from cyberwave.utils.time_reference import monotonic_ns
+
 from ..interface.args import mqtt_spec, zenoh_spec
+from ..interface.registry import (
+    _PublisherEntry,
+    is_joint_update_topic,
+    resolve_topic_path,
+)
 from .message_payload import (
     joint_positions_from_transport_payload,
     ros_message_to_transport_payload,
@@ -87,6 +94,8 @@ def wire_ros_publishers(driver: BaseROS2Driver) -> None:
 
             def _on_ros_message(msg: Any) -> None:
                 nonlocal rx_count, last_rx_log_at
+                # Read with the joints: the closest this process gets to it.
+                received_ns = monotonic_ns()
                 try:
                     if converter is not None:
                         payload = converter(msg)
@@ -132,6 +141,7 @@ def wire_ros_publishers(driver: BaseROS2Driver) -> None:
                         payload,
                         twin_uuid=twin_uuid,
                         prefix=prefix,
+                        received_ns=received_ns,
                     ),
                     loop,
                 )
@@ -182,7 +192,12 @@ async def _publish_forward_payload(
     *,
     twin_uuid: str,
     prefix: str,
+    received_ns: int | None = None,
 ) -> None:
+    if is_joint_update_topic(entry.topic):
+        payload = enrich_joint_update(
+            twin_uuid, payload, source_timestamp_ns=received_ns
+        )
     cw = driver._require_client()
     m = mqtt_spec(entry.topic)
     if m is not None and entry.publish_mode in {"mqtt", "dual"}:

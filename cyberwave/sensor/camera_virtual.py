@@ -29,6 +29,7 @@ import numpy as np
 from av import VideoFrame
 
 from . import BaseVideoTrack, BaseVideoStreamer
+from .base_video import mark_keyframe
 from .frame import CapturedVideoFrame
 
 if TYPE_CHECKING:
@@ -36,6 +37,20 @@ if TYPE_CHECKING:
     from ..utils import TimeReference
 
 logger = logging.getLogger(__name__)
+
+
+class _Conversion:
+    """A sample's output frame, kept so a repeat of the sample skips converting."""
+
+    def __init__(self, sample: CapturedVideoFrame, frame: VideoFrame) -> None:
+        self.sample = sample
+        # Read out into an array on the first repeat only.
+        self._pixels: VideoFrame | np.ndarray = frame
+
+    def new_frame(self, output_format: str) -> VideoFrame:
+        if not isinstance(self._pixels, np.ndarray):
+            self._pixels = self._pixels.to_ndarray()
+        return VideoFrame.from_ndarray(self._pixels, format=output_format)
 
 
 class VirtualVideoTrack(BaseVideoTrack):
@@ -83,6 +98,8 @@ class VirtualVideoTrack(BaseVideoTrack):
         self.captured_frame_count: int = 0
         self._last_acquisition_id: int | None = None
 
+        self._conversion: _Conversion | None = None
+
         if placeholder_image is not None:
             self._placeholder = np.ascontiguousarray(placeholder_image, dtype=np.uint8)
             logger.info(
@@ -123,6 +140,7 @@ class VirtualVideoTrack(BaseVideoTrack):
 
         # Fetch frame from callback
         frame = None
+        sample: CapturedVideoFrame | None = None
         timestamp = timestamp_monotonic = None
         try:
             supplied = self.get_frame()
@@ -132,6 +150,7 @@ class VirtualVideoTrack(BaseVideoTrack):
                     and supplied.acquisition_id < self._last_acquisition_id
                 ):
                     raise ValueError("Camera acquisition id moved backwards")
+                sample = supplied
                 frame = supplied.image
                 timestamp = supplied.capture_wall_time
                 timestamp_monotonic = supplied.capture_monotonic
@@ -161,15 +180,6 @@ class VirtualVideoTrack(BaseVideoTrack):
                 frame = np.zeros((self.height, self.width, 3), dtype=np.uint8)
                 frame[...] = (0, 0, 255)
 
-        if self.frame_count == 0:
-            self.frame_0_timestamp = timestamp
-            self.frame_0_timestamp_monotonic = timestamp_monotonic
-
-        try:
-            self._current_frame = np.ascontiguousarray(frame).copy()
-        except Exception:
-            self._current_frame = frame
-
         # Log timestamps periodically
         if self.frame_count % 60 == 0 and self.frame_count > 0:
             logger.debug(
@@ -179,9 +189,7 @@ class VirtualVideoTrack(BaseVideoTrack):
                 timestamp_monotonic,
             )
 
-        # Convert to video frame
-        arr = np.ascontiguousarray(frame)
-        video_frame = VideoFrame.from_ndarray(arr, format="rgb24")
+        video_frame = self._output_frame(frame, sample)
 
         # Force periodic keyframes so consumers that attach later can decode quickly.
         force_keyframe = False
@@ -196,52 +204,40 @@ class VirtualVideoTrack(BaseVideoTrack):
                 self._frames_since_keyframe += 1
 
         if force_keyframe:
-            try:
-                from av.video.frame import PictureType
-
-                video_frame.pict_type = PictureType.I
-            except (ImportError, AttributeError):
-                pass
-            try:
-                video_frame.key_frame = 1
-            except AttributeError:
-                pass
-
-        video_frame = video_frame.reformat(format=self.output_format)
+            mark_keyframe(video_frame)
 
         # Set media timestamps
         # Current policy: pts = frame_index, time_base = 1/fps
         video_frame.pts = self.frame_count
-        time_base = fractions.Fraction(1, self.fps)
-        video_frame.time_base = time_base
+        video_frame.time_base = fractions.Fraction(1, self.fps)
 
-        # Store per-frame metadata for sync extension (if installed)
-        self._store_frame_metadata_for_sync(
-            frame_index=self.frame_count,
-            pts=video_frame.pts,
-            time_base_num=time_base.numerator,
-            time_base_den=time_base.denominator,
-            capture_wall_time=timestamp,
-            capture_monotonic=timestamp_monotonic,
+        self._record_sent_frame(video_frame, timestamp, timestamp_monotonic)
+        return video_frame
+
+    def _output_frame(
+        self, frame: np.ndarray, sample: CapturedVideoFrame | None
+    ) -> VideoFrame:
+        """A new frame in ``output_format``, converted once per sample.
+
+        A sample's pixels are immutable, so a repeat reuses its conversion;
+        arrays may be refilled in place and are converted every tick.
+        """
+        conversion = self._conversion
+        if conversion is not None and conversion.sample is sample:
+            try:
+                return conversion.new_frame(self.output_format)
+            except Exception:  # a format with no ndarray round trip
+                pass
+        try:
+            self._current_frame = np.ascontiguousarray(frame).copy()
+        except Exception:
+            self._current_frame = frame
+        video_frame = VideoFrame.from_ndarray(
+            np.ascontiguousarray(frame), format="rgb24"
+        ).reformat(format=self.output_format)
+        self._conversion = (
+            _Conversion(sample, video_frame) if sample is not None else None
         )
-
-        # Capture sync frame metadata with explicit frame_index, pts, and time_base
-        if timestamp is not None and timestamp_monotonic is not None:
-            if (
-                self.sync_frame_pts is None
-                and self.frame_count > self.sync_frame_target
-            ):
-                self.sync_frame_target = self.frame_count
-            self._capture_sync_frame(
-                timestamp,
-                timestamp_monotonic,
-                frame_index=self.frame_count,
-                pts=video_frame.pts,
-                time_base_num=time_base.numerator,
-                time_base_den=time_base.denominator,
-            )
-        self.frame_count += 1
-
         return video_frame
 
     def close(self):
@@ -255,7 +251,8 @@ class VirtualCameraStreamer(BaseVideoStreamer):
     Your get_frame() callback should return RGB numpy arrays (HxWx3 uint8),
     CapturedVideoFrame for asynchronous sources, or None to show a placeholder.
     Cache a captured sample until a new acquisition is available; repeated
-    sends retain its timestamp and do not count as fresh captures.
+    sends retain its timestamp, do not count as fresh captures, and skip
+    converting its pixels again.
     Keep callbacks fast (<10ms) for smooth streaming.
 
     Example:

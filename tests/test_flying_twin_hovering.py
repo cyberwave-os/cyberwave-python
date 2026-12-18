@@ -406,3 +406,27 @@ class TestFullFlightWorkflow:
         assert twin.is_hovering() is True
         twin.land()
         assert twin.is_hovering() is False
+
+
+@pytest.mark.parametrize("runtime_mode", ["live", "simulation"])
+@pytest.mark.parametrize("command", ["takeoff", "land", "hover"])
+def test_grouped_and_legacy_commands_have_identical_payloads_and_intent(runtime_mode, command):
+    legacy, legacy_client = _make_flying_twin(runtime_mode=runtime_mode)
+    grouped, grouped_client = _make_flying_twin(runtime_mode=runtime_mode)
+    args = {"altitude": 2.5} if command == "takeoff" else {}
+    getattr(legacy, command)(**args)
+    getattr(grouped.flight, command)(**args)
+    old = _published_command(legacy, command)
+    new = _published_command(grouped, command)
+    assert old["source_type"] == new["source_type"]
+    assert old["data"] == new["data"]
+    assert legacy_client.twins.set_flight_request.call_args_list == grouped_client.twins.set_flight_request.call_args_list
+    assert legacy.get_hovering_status() == grouped.get_hovering_status()
+    assert legacy_client.twins.set_flight_request.call_count == (0 if runtime_mode == "live" else 1)
+
+
+def test_grouped_takeoff_preserves_vendor_kwargs_and_omitted_altitude():
+    twin, client = _make_flying_twin(runtime_mode="simulation")
+    twin.flight.takeoff(custom_vendor_option="keep")
+    assert _published_command(twin, "takeoff")["data"] == {"custom_vendor_option": "keep"}
+    assert client.twins.set_flight_request.call_args.kwargs["hovering_altitude"] is None

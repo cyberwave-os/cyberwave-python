@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "title": "Packaging line export",
+  "description": "Machine and building telemetry of a packaging line. Hive-partitioned Parquet: one folder per source and metric, one row per reading with the machine in the 'machine' column.",
+  "files": {"glob": "**/*.parquet", "format": "parquet"},
+  "path_pattern": "**/plugin={source}_pub/metric={signal}/*.parquet",
+  "layout": "long",
+  "time": {"column": "timestamp", "timezone": "UTC"},
+  "thing": {"columns": ["machine", "device", "zone"], "format": "{column}={value}"},
+  "value": {"column": "value"},
+  "signal": "{source}/{signal}",
+  "slots": {
+    "motor_temperature": "plc/motor_temp",
+    "total_power": "plc/power",
+    "drive0_power": "plc/drive0_power",
+    "drive1_power": "plc/drive1_power",
+    "drive0_temperature": "plc/drive0_temp",
+    "drive1_temperature": "plc/drive1_temp",
+    "fan_speed": "plc/fan0",
+    "utilization": "plc/utilization"
+  },
+  "signals": {
+    "plc/*_temp": {"type": "temperature", "unit": "°C"},
+    "plc/*_status": {"type": "status", "hidden": true},
+    "plc/motor_temp": {"type": "temperature", "unit": "°C", "label": "Motor temperature"},
+    "plc/fan*": {"type": "fan_speed", "unit": "rpm"},
+    "plc/*_power": {"type": "power", "unit": "W"},
+    "plc/power": {"type": "power", "unit": "W", "label": "Machine total power"},
+    "plc/utilization": {"type": "utilization", "unit": "%"},
+    "hvac/*Temperature*": {"type": "temperature", "unit": "°C"},
+    "hvac/*Humidity*": {"type": "humidity", "unit": "%"},
+    "hvac/Fan_Speed": {"type": "fan_speed", "unit": "%"},
+    "hvac/*Pressure*": {"type": "pressure", "unit": "Pa"},
+    "hvac/*Valve_Open_Position": {"type": "position", "unit": "%"},
+    "hvac/*Status": {"type": "status"},
+    "meter/*": {"scale": 0.1},
+    "weather/temp": {"type": "temperature", "unit": "°C", "label": "Outdoor temperature"},
+    "weather/humidity": {"type": "humidity", "unit": "%", "label": "Outdoor humidity"},
+    "weather/pressure": {"type": "pressure", "unit": "hPa", "label": "Outdoor air pressure"},
+    "weather/wind_speed": {"type": "speed", "unit": "m/s", "label": "Wind speed"}
+  }
+}

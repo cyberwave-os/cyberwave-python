@@ -28,6 +28,7 @@ class AssetListQuerySchema(BaseModel):
     """
     AssetListQuerySchema
     """ # noqa: E501
+    featured_first: Optional[StrictBool] = False
     ordering: Optional[StrictStr] = None
     limit: Optional[Annotated[int, Field(le=1000, strict=True, ge=1)]] = None
     offset: Optional[Annotated[int, Field(le=1000000, strict=True, ge=0)]] = None
@@ -48,7 +49,7 @@ class AssetListQuerySchema(BaseModel):
     min_price: Optional[Union[StrictFloat, StrictInt]] = None
     max_price: Optional[Union[StrictFloat, StrictInt]] = None
     workspace_uuid: Optional[StrictStr] = None
-    __properties: ClassVar[List[str]] = ["ordering", "limit", "offset", "registry_id", "registry_vendor", "owned", "public_only", "exclude_owned", "search", "tag", "tags_any", "tags_all", "vendor", "sensor_tags", "capability_tags", "metadata_key", "metadata_value", "min_price", "max_price", "workspace_uuid"]
+    __properties: ClassVar[List[str]] = ["featured_first", "ordering", "limit", "offset", "registry_id", "registry_vendor", "owned", "public_only", "exclude_owned", "search", "tag", "tags_any", "tags_all", "vendor", "sensor_tags", "capability_tags", "metadata_key", "metadata_value", "min_price", "max_price", "workspace_uuid"]
 
     @field_validator('ordering')
     def ordering_validate_enum(cls, value):
@@ -201,6 +202,7 @@ class AssetListQuerySchema(BaseModel):
             return cls.model_validate(obj)
 
         _obj = cls.model_validate({
+            "featured_first": obj.get("featured_first") if obj.get("featured_first") is not None else False,
             "ordering": obj.get("ordering"),
             "limit": obj.get("limit"),
             "offset": obj.get("offset"),

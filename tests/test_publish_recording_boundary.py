@@ -10,6 +10,7 @@ import pytest
 
 from cyberwave.constants import SOURCE_TYPE_SIM
 from cyberwave.mqtt import RECORDING_BOUNDARY_KEY, CyberwaveMQTTClient
+from cyberwave.telemetry_payloads_contracts import TwinTelemetrySessionPayload
 
 
 @pytest.fixture
@@ -83,3 +84,9 @@ def test_rejects_unknown_state(mqtt_client):
         mqtt_client.publish_recording_boundary(
             "twin-abc", "pause", stream_source="simulation", stream_instance_id="w"
         )
+
+
+def test_boundary_key_names_the_session_payload_field():
+    # The marker key is spelled once here and once on the contract model; a
+    # rename on either side would strip the marker from every boundary message.
+    assert RECORDING_BOUNDARY_KEY in TwinTelemetrySessionPayload.model_fields

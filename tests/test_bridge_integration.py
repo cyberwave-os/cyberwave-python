@@ -72,6 +72,42 @@ class TestBridgeOutbound:
 
         assert bridge.stats["queued"] == 1
 
+    def test_outbound_callback_forwards_a_hierarchical_key_whole(self, bridge_config):
+        bridge = ZenohMqttBridge(config=bridge_config)
+        bridge._publish_or_queue = MagicMock()
+        sample = MagicMock()
+        sample.key_expr = f"cw/{TWIN}/data/model_output/default"
+        sample.payload = b"{}"
+
+        bridge._make_outbound_callback(f"cw/{TWIN}/data/model_output/*")(sample)
+
+        bridge._publish_or_queue.assert_called_once_with(
+            f"cyberwave/twin/{TWIN}/model_output/default", b"{}"
+        )
+
+    def test_outbound_callback_warns_once_per_key_it_drops(self, bridge_config, caplog):
+        bridge = ZenohMqttBridge(config=bridge_config)
+        bridge._publish_or_queue = MagicMock()
+        callback = bridge._make_outbound_callback(f"cw/{TWIN}/data/*")
+
+        def sample(key):
+            s = MagicMock()
+            s.key_expr = key
+            s.payload = b"{}"
+            return s
+
+        dropped = f"cw/{TWIN}/data/Model-Output"
+        other = f"cw/{TWIN}/data/event/Cam-1"
+        with caplog.at_level("WARNING", logger="cyberwave.zenoh_mqtt.bridge"):
+            for _ in range(3):
+                callback(sample(dropped))
+            callback(sample(other))
+
+        bridge._publish_or_queue.assert_not_called()
+        warnings = [r for r in caplog.records if r.levelname == "WARNING"]
+        assert [dropped in r.getMessage() for r in warnings] == [True, False]
+        assert other in warnings[1].getMessage()
+
 
 class TestBridgeInbound:
     """Verify that MQTT messages are forwarded to the local Zenoh session."""
@@ -86,9 +122,31 @@ class TestBridgeInbound:
 
         bridge._on_mqtt_message(None, None, mqtt_msg)
 
-        expected_key = f"cw/{TWIN}/data/commands_sync_workflows"
+        expected_key = f"cw/{TWIN}/data/commands/sync_workflows"
         bridge._zenoh_session.put.assert_called_once_with(
             expected_key, b'{"action":"sync"}'
+        )
+        assert bridge.stats["inbound"] == 1
+
+    @pytest.mark.parametrize(
+        ("suffix", "channel"),
+        [("recording-state", "recording-state"), ("webrtc/Offer", "webrtc_Offer")],
+    )
+    def test_on_mqtt_message_forwards_a_non_canonical_topic(
+        self, bridge_config, suffix, channel
+    ):
+        """Forwarded to the key it reached before paths were carried unchanged."""
+        bridge = ZenohMqttBridge(config=bridge_config)
+        bridge._zenoh_session = MagicMock()
+
+        mqtt_msg = MagicMock()
+        mqtt_msg.topic = f"cyberwave/twin/{TWIN}/{suffix}"
+        mqtt_msg.payload = b"{}"
+
+        bridge._on_mqtt_message(None, None, mqtt_msg)
+
+        bridge._zenoh_session.put.assert_called_once_with(
+            f"cw/{TWIN}/data/{channel}", b"{}"
         )
         assert bridge.stats["inbound"] == 1
 
@@ -159,6 +217,22 @@ class TestBridgeLifecycle:
     def test_stop_without_start_is_noop(self, bridge_config):
         bridge = ZenohMqttBridge(config=bridge_config)
         bridge.stop()
+
+    def test_start_refuses_an_overlapping_config(self, bridge_config):
+        """A topic bridged both ways would bounce between Zenoh and MQTT."""
+        bridge_config.inbound_topics = ["commands/sync_workflows", "event"]
+        bridge = ZenohMqttBridge(config=bridge_config)
+        with (
+            patch("cyberwave.zenoh_mqtt.bridge._has_zenoh", True),
+            patch("cyberwave.zenoh_mqtt.bridge._has_paho", True),
+            patch.object(bridge, "_init_zenoh") as init_zenoh,
+            patch.object(bridge, "_init_mqtt") as init_mqtt,
+            pytest.raises(ValueError, match="'event' and 'event'"),
+        ):
+            bridge.start()
+        init_zenoh.assert_not_called()
+        init_mqtt.assert_not_called()
+        assert bridge._started is False
 
     def test_double_start_is_idempotent(self, bridge_config):
         """Calling start() twice should not raise."""

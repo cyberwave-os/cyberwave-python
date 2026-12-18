@@ -32,6 +32,7 @@ QUARTER_TURN = math.sqrt(0.5)
 
 
 def test_schema_quaternion_from_rpy_is_fixed_axis_xyzw() -> None:
+    pytest.importorskip("cyberwave_robot_format")  # the ``schema`` extra
     from cyberwave.schema import Quaternion
 
     q = Quaternion.from_rpy(0.0, 0.0, math.pi / 2)
@@ -47,6 +48,7 @@ def test_schema_quaternion_from_rpy_matches_the_core_component_for_component() -
     """Catches a field reordered in the dataclass construction."""
     from cyberwave_geometry import quaternion as quat
 
+    pytest.importorskip("cyberwave_robot_format")  # the ``schema`` extra
     from cyberwave.schema import Quaternion
 
     roll, pitch, yaw = 0.1, -0.35, 1.2
@@ -69,6 +71,7 @@ def test_schema_quaternion_from_rpy_composes_as_rz_ry_rx() -> None:
     """
     from cyberwave_geometry import quaternion as quat
 
+    pytest.importorskip("cyberwave_robot_format")  # the ``schema`` extra
     from cyberwave.schema import Quaternion
 
     roll = pitch = yaw = 0.6
@@ -106,6 +109,7 @@ def test_twin_euler_to_quaternion_takes_degrees_and_returns_xyzw() -> None:
 
 def test_twin_euler_to_quaternion_agrees_with_the_schema_helper() -> None:
     """Two entry points, one convention: degrees here, radians there."""
+    pytest.importorskip("cyberwave_robot_format")  # the ``schema`` extra
     from cyberwave.schema import Quaternion
     from cyberwave.twin import Twin
 

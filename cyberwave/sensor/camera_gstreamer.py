@@ -19,7 +19,12 @@ The SDK appends the fixed tail::
              ! appsink
 
 so every buffer that reaches :class:`~cyberwave.sensor.camera_h264.H264PacketVideoTrack`
-is one Annex-B access unit with SPS/PPS repeated before each keyframe.
+is one Annex-B access unit, with SPS/PPS repeated at each IDR by ``h264parse``.
+Use a source that emits periodic IDRs. Startup and recovery after a queue flush
+wait for the next IDR with SPS/PPS, so the source's IDR interval determines how
+long recovery can take. The Unitree G1 Jetson V4L2 encoder, for example, is
+configured to emit an IDR every two seconds of video. For externally encoded
+feeds, the upstream encoder controls the interval.
 
 **Frame sync.** aiortc only packetizes pre-encoded frames, so the video sync
 data the SDK writes into frames it encodes itself never reaches them. When the
@@ -61,6 +66,7 @@ from .camera_h264 import (
     to_annex_b,
 )
 from .gst_sources import APPSRC_FRAGMENT, PUSH_SOURCE, redact_credentials
+from .h264_bitstream import NAL_IDR, NAL_PPS, NAL_SPS, nal_type, split_annexb
 
 if TYPE_CHECKING:
     from ..mqtt_client import CyberwaveMQTTClient
@@ -138,7 +144,10 @@ class GstH264Source:
             :meth:`push`.
         fps: Frame rate stamped into the video sync data's time base.
         track_id: Callable returning the current WebRTC track id, for the video sync data.
-        queue_size: Access units buffered between the pipeline and the track.
+        queue_size: Hard cap on buffered access units. The queue also flushes
+            when its oldest unit is older than the larger of 100 ms and two frame
+            periods. At a steady 30 fps and the default cap, the age limit
+            generally takes effect first.
         require_sync: Raise :class:`VideoSyncUnavailableError` from :meth:`start`
             when the ``cyberwave_video_sync`` probe is not installed.
         frame_callback: Optional ``callback(bgr_frame, frame_count)`` fed from
@@ -155,9 +164,12 @@ class GstH264Source:
         queue_size: int = 30,
         require_sync: bool = False,
         frame_callback: Callable[[Any, int], Any] | None = None,
+        request_keyframe: Callable[[], None] | None = None,
     ) -> None:
         self.description = build_pipeline_description(source, decode=frame_callback is not None)
         self.frame_callback = frame_callback
+        self._request_keyframe = request_keyframe
+        self._next_request_at = 0.0
         self.decoded_frame_count = 0
         self.fps = fps
         self.track_id = track_id
@@ -167,16 +179,16 @@ class GstH264Source:
         self.keyframe_seen = False
         self.sync_attached = False
         self.restarts = 0
-        self._queue: collections.deque[tuple[bytes, bool]] = collections.deque(
+        self._queue: collections.deque[tuple[float, bytes, bool]] = collections.deque(
             maxlen=max(1, queue_size)
         )
-        self._lock = threading.Lock()
+        self._lock = threading.Condition()
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
         self._pipeline: Any = None
         self._appsrc: Any = None
         self._last_push_pts = -1
-        # Per pipeline run: drop delta frames until that run's first keyframe.
+        # A new or interrupted sequence must start at a decodable IDR.
         self._gate_open = False
 
     @property
@@ -253,15 +265,53 @@ class GstH264Source:
 
     def get_packet(self) -> tuple[bytes, bool] | None:
         """Oldest unread ``(access_unit, is_keyframe)``, or ``None``."""
+        packet = self._get_timed_packet()
+        if packet is None:
+            return None
+        _, data, keyframe = packet
+        return data, keyframe
+
+    def _get_timed_packet(self) -> tuple[float, bytes, bool] | None:
+        """Pop an access unit together with its monotonic enqueue time."""
         with self._lock:
-            if not self._queue:
-                return None
-            return self._queue.popleft()
+            if self._backlog_expired(time.monotonic()):
+                self._queue.clear()
+                self._gate_open = False
+            return self._queue.popleft() if self._queue else None
+
+    def wait_for_packet(self, timeout: float) -> None:
+        with self._lock:
+            self._lock.wait_for(lambda: bool(self._queue), timeout=timeout)
+
+    def _backlog_expired(self, now: float) -> bool:
+        # Allow scheduling jitter and at least two frame periods for slow cameras.
+        return bool(self._queue) and now - self._queue[0][0] > max(0.1, 2 / max(1, self.fps))
+
+    def _enqueue(self, data: bytes, keyframe: bool, discontinuity: bool) -> None:
+        with self._lock:
+            now = time.monotonic()
+            if discontinuity or len(self._queue) == self._queue.maxlen or self._backlog_expired(now):
+                self._queue.clear()
+                self._gate_open = False
+            if not self._gate_open:
+                # h264parse repeats the negotiated SPS/PPS on IDRs.
+                types = {nal_type(nal) for nal in split_annexb(data)} if keyframe else set()
+                if not {NAL_SPS, NAL_PPS, NAL_IDR}.issubset(types):
+                    if self._request_keyframe and now >= self._next_request_at:
+                        self._next_request_at = now + 4.0
+                        self._request_keyframe()
+                    return
+                self._gate_open = self.keyframe_seen = True
+            self._queue.append((now, data, keyframe))
+            self._lock.notify()
 
     # -- pipeline -------------------------------------------------------------
 
     def _build(self, gst: Any) -> None:
-        self._gate_open = False
+        with self._lock:
+            self._queue.clear()
+            self._gate_open = self.keyframe_seen = False
+        self.width = self.height = None
         self._last_push_pts = -1
         pipeline = gst.parse_launch(self.description)
         parse = pipeline.get_by_name("cw_h264parse")
@@ -325,14 +375,7 @@ class GstH264Source:
         is_keyframe = not buf.has_flags(gst.BufferFlags.DELTA_UNIT)
         if self.width is None:
             self._read_caps(sample.get_caps())
-        with self._lock:
-            if is_keyframe:
-                self._gate_open = True
-                self.keyframe_seen = True
-            elif not self._gate_open:
-                # Nothing decodes before the first keyframe of this run.
-                return gst.FlowReturn.OK
-            self._queue.append((data, is_keyframe))
+        self._enqueue(data, is_keyframe, buf.has_flags(gst.BufferFlags.DISCONT))
         return gst.FlowReturn.OK
 
     def _on_raw_sample(self, sink: Any, gst: Any) -> Any:
@@ -430,6 +473,8 @@ class GStreamerH264CameraStreamer(H264PacketCameraStreamer):
         fps: Expected frame rate; replaced by the caps framerate when known.
         require_sync: See :class:`GstH264Source`.
         keyframe_timeout: Seconds :meth:`start` waits for the first keyframe.
+        queue_size: Hard cap on buffered access units. See :class:`GstH264Source`
+            for the age limit.
         frame_callback: See :class:`GstH264Source`.
         **kwargs: Passed to :class:`~cyberwave.sensor.camera_h264.H264PacketCameraStreamer`.
     """
@@ -446,6 +491,7 @@ class GStreamerH264CameraStreamer(H264PacketCameraStreamer):
         keyframe_timeout: float = 15.0,
         queue_size: int = 30,
         frame_callback: Callable[[Any, int], Any] | None = None,
+        request_keyframe: Callable[[], None] | None = None,
         **kwargs: Any,
     ) -> None:
         self.source = GstH264Source(
@@ -455,6 +501,7 @@ class GStreamerH264CameraStreamer(H264PacketCameraStreamer):
             queue_size=queue_size,
             require_sync=require_sync,
             frame_callback=frame_callback,
+            request_keyframe=request_keyframe,
         )
         self.keyframe_timeout = keyframe_timeout
         kwargs.setdefault("framing", FRAMING_ANNEXB)
@@ -476,7 +523,7 @@ class GStreamerH264CameraStreamer(H264PacketCameraStreamer):
         if self.source.width and self.source.height:
             self.width, self.height = self.source.width, self.source.height
         self.fps = self.source.fps or self.fps
-        return super().initialize_track()
+        return self._create_packet_track(live_source=self.source)
 
     async def wait_for_keyframe(self, timeout: float | None = None) -> bool:
         """Wait for the pipeline's first keyframe; ``False`` on timeout."""

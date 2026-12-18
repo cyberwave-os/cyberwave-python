@@ -18,7 +18,7 @@ import re  # noqa: F401
 import json
 
 from datetime import datetime
-from pydantic import BaseModel, ConfigDict, StrictBool, StrictInt, StrictStr
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt, StrictStr
 from typing import Any, ClassVar, Dict, List, Optional
 from typing import Optional, Set
 from typing_extensions import Self
@@ -33,11 +33,14 @@ class FlightPlanSummarySchema(BaseModel):
     version: StrictInt
     status: StrictStr
     plan_sha256: StrictStr
+    archived_at: Optional[datetime] = None
+    is_current: Optional[StrictBool] = Field(default=False, description="Latest plan announcement selected for this twin, not delivery or execution confirmation.")
+    project_uuid: Optional[StrictStr] = None
     ok: StrictBool
     created_at: datetime
     approved_at: Optional[datetime] = None
     loaded_at: Optional[datetime] = None
-    __properties: ClassVar[List[str]] = ["uuid", "name", "version", "status", "plan_sha256", "ok", "created_at", "approved_at", "loaded_at"]
+    __properties: ClassVar[List[str]] = ["uuid", "name", "version", "status", "plan_sha256", "archived_at", "is_current", "project_uuid", "ok", "created_at", "approved_at", "loaded_at"]
 
     model_config = ConfigDict(
         validate_by_name=True,
@@ -78,6 +81,16 @@ class FlightPlanSummarySchema(BaseModel):
             exclude=excluded_fields,
             exclude_none=True,
         )
+        # set to None if archived_at (nullable) is None
+        # and model_fields_set contains the field
+        if self.archived_at is None and "archived_at" in self.model_fields_set:
+            _dict['archived_at'] = None
+
+        # set to None if project_uuid (nullable) is None
+        # and model_fields_set contains the field
+        if self.project_uuid is None and "project_uuid" in self.model_fields_set:
+            _dict['project_uuid'] = None
+
         # set to None if approved_at (nullable) is None
         # and model_fields_set contains the field
         if self.approved_at is None and "approved_at" in self.model_fields_set:
@@ -105,6 +118,9 @@ class FlightPlanSummarySchema(BaseModel):
             "version": obj.get("version"),
             "status": obj.get("status"),
             "plan_sha256": obj.get("plan_sha256"),
+            "archived_at": obj.get("archived_at"),
+            "is_current": obj.get("is_current") if obj.get("is_current") is not None else False,
+            "project_uuid": obj.get("project_uuid"),
             "ok": obj.get("ok"),
             "created_at": obj.get("created_at"),
             "approved_at": obj.get("approved_at"),

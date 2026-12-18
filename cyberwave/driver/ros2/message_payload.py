@@ -6,6 +6,8 @@ import math
 import time
 from typing import Any
 
+from cyberwave.utils.source_time import JOINT_UPDATE_METADATA_KEYS
+
 
 def ros_message_to_transport_payload(
     msg: Any, *, source_type: str = "edge"
@@ -136,33 +138,6 @@ def ros_pose_stamped_to_twin_pose_payload(
     return payload
 
 
-# Top-level keys on joint ``/update`` payloads that are not ``name: position`` pairs
-# (aligned with the flat joint-telemetry wire format described above).
-_JOINT_UPDATE_METADATA_KEYS = frozenset(
-    {
-        "source_type",
-        "source_subtype",
-        "workload_uuid",
-        "session_id",
-        "timestamp",
-        "ts",
-        "ts_raw",
-        "ts_norm",
-        "ts_unix",
-        "ts_us",
-        "type",
-        "mqtt_topic",
-        "camera_frame_counters",
-        "positions",
-        "velocities",
-        "efforts",
-        "joint_name",
-        "joint_state",
-        "update_mode",
-    }
-)
-
-
 def joint_positions_from_transport_payload(
     payload: dict[str, Any],
 ) -> dict[str, float]:
@@ -177,7 +152,7 @@ def joint_positions_from_transport_payload(
 
     out: dict[str, float] = {}
     for key, value in payload.items():
-        if key in _JOINT_UPDATE_METADATA_KEYS:
+        if key in JOINT_UPDATE_METADATA_KEYS:
             continue
         if not isinstance(value, (int, float)):
             continue

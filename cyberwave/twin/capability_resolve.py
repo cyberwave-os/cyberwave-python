@@ -39,6 +39,7 @@ def _is_flashlight_type(sensor_type: str) -> bool:
 _FLAG_BY_HANDLER: dict[str, str] = {
     "locomotion": "can_locomote",
     "flight": "can_fly",
+    "flight_plans": "can_fly",
     "gripper": "can_grip",
     "joints": "has_joints",
     "actuate": "can_actuate",
@@ -121,7 +122,7 @@ def resolve_handler_from_capabilities(
     - ``lidar`` — any sensor type string containing ``lidar``
     - ``gps``, ``compass``, ``imu``, ``flashlight`` — exact sensor type match
     - ``sensor`` — any entry in ``capabilities.sensors``
-    - ``locomotion``, ``flight``, ``gripper``, ``joints``, ``actuate`` — boolean flags
+    - ``locomotion``, ``flight``, ``flight_plans``, ``gripper``, ``joints``, ``actuate`` — boolean flags
     """
     caps = capabilities or {}
     key = handler.strip().lower()

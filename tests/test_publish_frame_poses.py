@@ -7,30 +7,31 @@ wire, and refuse what Vector would drop.
 
 from __future__ import annotations
 
-import json
 import time
-from pathlib import Path
 from typing import Any
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock
 
-import paho.mqtt.client as mqtt
 import pytest
+from _wire_contract import load, make_client, needs, sent, through
 
 from cyberwave.driver.interface.args import TopicSpec
 from cyberwave.driver.interface.registry import resolve_topic_path
+from cyberwave.frame_states_contracts import TwinFramePosesPayload
 from cyberwave.manifest.driver_config import TWIN_FRAME_POSES_TOPIC_SLUG
 from cyberwave.mqtt import POSE_PROVENANCES, CyberwaveMQTTClient
 from cyberwave.mqtt_client import CyberwaveMQTTClient as WrapperMQTTClient
 
-_FIXTURES = (
-    Path(__file__).resolve().parents[3] / "common/protobuf/fixtures/mqtt/twin/v1"
+#: The envelope arguments publish_frame_poses takes, as the fixtures spell them.
+ENVELOPE = (
+    "source_subtype",
+    "producer_instance",
+    "producer_sequence",
+    "workload_uuid",
+    "simulation_time_s",
 )
-_SIM_FIXTURE = _FIXTURES / "frame_poses.json"
-_HARDWARE_FIXTURE = _FIXTURES / "frame_poses_hardware.json"
-_needs_fixtures = pytest.mark.skipif(
-    not _SIM_FIXTURE.is_file(),
-    reason="the frame_poses contract lives in the monorepo's common/protobuf",
-)
+
+_SIM_FIXTURE = "twin/v1/frame_poses.json"
+_HARDWARE_FIXTURE = "twin/v1/frame_poses_hardware.json"
 
 TWIN = "8f1c2d3e-0000-4000-8000-000000000001"
 POSITION = {"x": 1.2, "y": 0.5, "z": 0.31}
@@ -48,26 +49,8 @@ WIRE_FRAME = {
 COVARIANCE = [0.0] * 36
 
 
-@pytest.fixture
-def paho() -> Any:
-    with patch("cyberwave.mqtt.mqtt.Client") as client_cls:
-        paho = client_cls.return_value
-        paho.publish.return_value = MagicMock(rc=mqtt.MQTT_ERR_SUCCESS)
-        yield paho
-
-
-def _client(source_type: str | None = "sim", **kwargs: Any) -> CyberwaveMQTTClient:
-    client = CyberwaveMQTTClient(
-        mqtt_broker="localhost",
-        mqtt_port=1883,
-        mqtt_username="user",
-        api_key="api_key_secret",
-        auto_connect=False,
-        source_type=source_type,
-        **kwargs,
-    )
-    client.connected = True
-    return client
+def _client(source_type: str | None = "sim", **overrides: Any) -> CyberwaveMQTTClient:
+    return make_client(source_type=source_type, **overrides)
 
 
 @pytest.fixture
@@ -80,11 +63,6 @@ def hardware(paho: MagicMock) -> CyberwaveMQTTClient:
     return _client("edge")
 
 
-def _sent(paho: MagicMock) -> tuple[str, dict[str, Any]]:
-    (call,) = paho.publish.call_args_list
-    return call.args[0], json.loads(call.args[1])
-
-
 def test_publishes_the_frames_on_the_twin_topic(
     client: CyberwaveMQTTClient, paho: MagicMock
 ) -> None:
@@ -92,7 +70,7 @@ def test_publishes_the_frames_on_the_twin_topic(
     assert client.publish_frame_poses(TWIN, [FRAME]) is True
     after = time.time_ns()
 
-    topic, message = _sent(paho)
+    topic, message = sent(paho)
     assert topic == f"cyberwave/twin/{TWIN}/frame_poses"
     assert topic == TWIN_FRAME_POSES_TOPIC_SLUG.format(twin_uuid=TWIN)
     header = message["header"]
@@ -113,7 +91,7 @@ def test_publishes_the_frames_on_the_twin_topic(
 def test_the_topic_carries_the_client_prefix(paho: MagicMock) -> None:
     client = _client(topic_prefix="dev")
     client.publish_frame_poses(TWIN, [FRAME])
-    topic, _ = _sent(paho)
+    topic, _ = sent(paho)
     assert topic == f"devcyberwave/twin/{TWIN}/frame_poses"
 
 
@@ -126,7 +104,7 @@ def test_accepts_the_previous_frame_spelling(
         "quaternion": {"w": 0.99875, "x": 0.0, "y": 0.0, "z": 0.04998},
     }
     client.publish_frame_poses(TWIN, [frame])
-    _, message = _sent(paho)
+    _, message = sent(paho)
     assert message["frames"] == [WIRE_FRAME]
 
 
@@ -142,7 +120,7 @@ def test_sends_the_envelope_it_is_given(
         workload_uuid="9b7e4f10-0000-4000-8000-0000000000aa",
         simulation_time_s=12.5,
     )
-    _, message = _sent(paho)
+    _, message = sent(paho)
     assert message["header"]["stamp"]["clock_id"] == "sim-7f3a"
     assert message["producer_instance"] == "sim-7f3a"
     assert message["source_subtype"] == "mujoco"
@@ -151,48 +129,31 @@ def test_sends_the_envelope_it_is_given(
     assert message["simulation_time_s"] == 12.5
 
 
-@_needs_fixtures
+@needs(_SIM_FIXTURE, _HARDWARE_FIXTURE)
 @pytest.mark.parametrize(
-    ("fixture_path", "source_type"),
+    ("fixture_name", "source_type"),
     [(_SIM_FIXTURE, "sim"), (_HARDWARE_FIXTURE, "edge")],
     ids=["sim", "hardware"],
 )
 def test_reproduces_the_contract_fixture(
-    paho: MagicMock, fixture_path: Path, source_type: str
+    paho: MagicMock, fixture_name: str, source_type: str
 ) -> None:
-    fixture = json.loads(fixture_path.read_text())
+    fixture = load(fixture_name)
     payload = fixture["payload"]
     twin = fixture["topic"].split("/")[2]
     client = _client(source_type)
-    envelope = {
-        key: payload[key]
-        for key in (
-            "source_subtype",
-            "producer_instance",
-            "workload_uuid",
-            "simulation_time_s",
-        )
-        if key in payload
-    }
-    if "producer_sequence" in payload:
-        envelope["producer_sequence"] = int(payload["producer_sequence"])
+    envelope = {key: payload[key] for key in ENVELOPE if key in payload}
     client.publish_frame_poses(twin, payload["frames"], **envelope)
 
-    topic, message = _sent(paho)
+    topic, message = sent(paho)
     assert topic == fixture["topic"]
-    # session_id is the client's, stamped on every publish.
-    assert set(message) - {"session_id"} <= set(payload)
-    assert set(message["header"]) - {"twin_uuid"} == set(payload["header"]) - {
-        "twin_uuid"
-    }
-    assert message["header"]["substrate"] == payload["header"]["substrate"]
-    assert message["header"]["frame_id"] == payload["header"]["frame_id"]
-    assert set(message["header"]["stamp"]) == set(payload["header"]["stamp"])
-    assert message["frames"] == payload["frames"]
+    assert through(TwinFramePosesPayload, message) == through(
+        TwinFramePosesPayload, payload
+    )
 
 
 @pytest.mark.parametrize(
-    ("given", "sent"),
+    ("given", "expected"),
     [
         ("odometry", "POSE_PROVENANCE_ODOMETRY"),
         ("POSE_PROVENANCE_SLAM", "POSE_PROVENANCE_SLAM"),
@@ -200,12 +161,12 @@ def test_reproduces_the_contract_fixture(
     ],
 )
 def test_maps_a_friendly_provenance_to_its_full_name(
-    hardware: CyberwaveMQTTClient, paho: MagicMock, given: str, sent: str
+    hardware: CyberwaveMQTTClient, paho: MagicMock, given: str, expected: str
 ) -> None:
     hardware.publish_frame_poses(TWIN, [FRAME], pose_provenance=given)
-    _, message = _sent(paho)
+    _, message = sent(paho)
     assert message["header"]["substrate"] == "SUBSTRATE_HARDWARE"
-    assert message["frames"][0]["pose_provenance"] == sent
+    assert message["frames"][0]["pose_provenance"] == expected
 
 
 def test_every_provenance_has_a_friendly_word(
@@ -217,7 +178,7 @@ def test_every_provenance_has_a_friendly_word(
         for name in estimates
     ]
     hardware.publish_frame_poses(TWIN, frames)
-    _, message = _sent(paho)
+    _, message = sent(paho)
     assert [f["pose_provenance"] for f in message["frames"]] == estimates
 
 
@@ -232,7 +193,7 @@ def test_one_frame_under_two_provenances_with_covariance(
         ],
         pose_provenance="odometry",
     )
-    _, message = _sent(paho)
+    _, message = sent(paho)
     odometry, slam = message["frames"]
     assert odometry["pose_provenance"] == "POSE_PROVENANCE_ODOMETRY"
     assert odometry["pose_covariance"] == {"data": COVARIANCE}
@@ -241,7 +202,7 @@ def test_one_frame_under_two_provenances_with_covariance(
 
 
 @pytest.mark.parametrize(
-    ("source_type", "substrate", "sent"),
+    ("source_type", "substrate", "expected"),
     [
         ("sim_tele", None, "SUBSTRATE_SIM"),
         ("tele", None, "SUBSTRATE_HARDWARE"),
@@ -252,14 +213,14 @@ def test_one_frame_under_two_provenances_with_covariance(
     ],
 )
 def test_substrate_defaults_from_the_source_type(
-    paho: MagicMock, source_type: str | None, substrate: str | None, sent: str
+    paho: MagicMock, source_type: str | None, substrate: str | None, expected: str
 ) -> None:
     client = _client(source_type)
     client.publish_frame_poses(
         TWIN, [FRAME], substrate=substrate, pose_provenance="odometry"
     )
-    _, message = _sent(paho)
-    assert message["header"]["substrate"] == sent
+    _, message = sent(paho)
+    assert message["header"]["substrate"] == expected
 
 
 def test_an_edit_client_has_to_name_the_substrate(paho: MagicMock) -> None:
@@ -287,7 +248,7 @@ def test_refuses_a_twin_id_that_is_not_a_uuid(
 
 
 def test_refuses_no_frames(client: CyberwaveMQTTClient, paho: MagicMock) -> None:
-    with pytest.raises(ValueError, match="at least one"):
+    with pytest.raises(ValueError, match="at least 1"):
         client.publish_frame_poses(TWIN, [])
     paho.publish.assert_not_called()
 
@@ -315,6 +276,8 @@ def test_refuses_no_frames(client: CyberwaveMQTTClient, paho: MagicMock) -> None
         ({"workload_uuid": 5}, "workload_uuid"),
         ({"producer_instance": 5}, "producer_instance"),
         ({"producer_instance": b"sim-7f3a"}, "producer_instance"),
+        ({"producer_instance": 0}, "producer_instance"),
+        ({"producer_instance": False}, "producer_instance"),
         ({"simulation_time_s": -1.0}, "simulation_time_s"),
         ({"simulation_time_s": float("nan")}, "simulation_time_s"),
         ({"simulation_time_s": "1.5"}, "simulation_time_s"),
@@ -336,7 +299,7 @@ def test_sends_a_producer_sequence_vector_accepts_as_given(
 ) -> None:
     client.publish_frame_poses(TWIN, [FRAME], producer_sequence=sequence)
 
-    _topic, message = _sent(paho)
+    _topic, message = sent(paho)
     assert message["producer_sequence"] == sequence
 
 
@@ -370,7 +333,7 @@ def test_sends_a_producer_sequence_vector_accepts_as_given(
         ({**FRAME, "pose_covariance": {}}, "pose_covariance"),
         (
             {**FRAME, "pose_covariance": [float("nan"), *COVARIANCE[1:]]},
-            r"pose_covariance\[0\]",
+            r"pose_covariance\.data\.0",
         ),
         ({**FRAME, "pose_covariance": ["0.1", *COVARIANCE[1:]]}, "pose_covariance"),
         ("base_link", "dict"),
@@ -433,7 +396,7 @@ def test_sends_only_the_contract_keys_as_floats(
         "velocity": {"x": 1.0},
     }
     client.publish_frame_poses(TWIN, [frame])
-    _, message = _sent(paho)
+    _, message = sent(paho)
     assert message["frames"] == [
         {
             "child_frame_id": "tool0",
@@ -446,35 +409,46 @@ def test_sends_only_the_contract_keys_as_floats(
     ]
 
 
-def test_a_driver_topic_spec_resolves_to_the_same_topic() -> None:
-    spec = TopicSpec(
-        payload_schema_ref="TwinFramePosesPayload", namespace="twin", leaf="frame_poses"
-    )
+_FRAME_TOPICS = [
+    ("TwinFramePosesPayload", "frame_poses", "pose_provenance"),
+    ("TwinFrameTwistsPayload", "frame_twists", "twist_provenance"),
+    ("TwinFrameAccelerationsPayload", "frame_accelerations", "acceleration_provenance"),
+]
+
+
+@pytest.mark.parametrize(("schema", "leaf", "provenance"), _FRAME_TOPICS)
+def test_a_driver_topic_spec_resolves_to_the_same_topic(
+    schema: str, leaf: str, provenance: str
+) -> None:
+    spec = TopicSpec(payload_schema_ref=schema, namespace="twin", leaf=leaf)
     assert resolve_topic_path(spec, TWIN, prefix="dev") == (
-        f"devcyberwave/twin/{TWIN}/frame_poses"
+        f"devcyberwave/twin/{TWIN}/{leaf}"
     )
 
 
-def test_the_wrapper_delegates() -> None:
+@pytest.mark.parametrize(("schema", "leaf", "provenance"), _FRAME_TOPICS)
+def test_the_wrapper_delegates(schema: str, leaf: str, provenance: str) -> None:
+    method = f"publish_{leaf}"
     wrapper = WrapperMQTTClient.__new__(WrapperMQTTClient)
     wrapper._client = MagicMock()
-    wrapper._client.publish_frame_poses.return_value = True
+    getattr(wrapper._client, method).return_value = True
 
+    # The wrapper passes the frames through untouched, whatever they hold.
     assert (
-        wrapper.publish_frame_poses(
-            TWIN, [FRAME], substrate="hardware", pose_provenance="odometry"
+        getattr(wrapper, method)(
+            TWIN, [FRAME], substrate="hardware", **{provenance: "odometry"}
         )
         is True
     )
-    wrapper._client.publish_frame_poses.assert_called_once_with(
+    getattr(wrapper._client, method).assert_called_once_with(
         TWIN,
         [FRAME],
         substrate="hardware",
-        pose_provenance="odometry",
         frame_id="environment",
         source_subtype=None,
         producer_instance=None,
         producer_sequence=None,
         workload_uuid=None,
         simulation_time_s=None,
+        **{provenance: "odometry"},
     )

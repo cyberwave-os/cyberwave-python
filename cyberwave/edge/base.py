@@ -44,7 +44,15 @@ from cyberwave.constants import (
     SOURCE_TYPE_TELE,
 )
 from cyberwave.edge.config import EdgeNodeConfig
-from cyberwave.edge.health import heartbeat_source_type
+from cyberwave.edge.health import known_source_type
+from cyberwave.encoding_contracts import to_json
+from cyberwave.telemetry_payloads_contracts import (
+    NavigationStatusPayload,
+    TwinEdgeHealthPayload,
+    TwinJointStatesPayload,
+    TwinPositionPayload,
+    TwinRotationPayload,
+)
 
 # Command origins, not runtime states: the backend refuses either one on a
 # physical navigation action and accepts no source at all, which is what a
@@ -220,6 +228,17 @@ class BaseEdgeNode(ABC):
     # MQTT Publishing Helpers
     # =========================================================================
 
+    def _configured_source_type(self) -> str:
+        """The configured ``SOURCE_TYPE``, normalised for stamping.
+
+        An unknown value (a typo in the env var) falls back to ``edge`` with a
+        one-time warning, because provenance labelling must not stop this node
+        publishing. Only the configured value goes through here: a
+        ``source_type`` a caller passes explicitly is code, so the payload
+        model validates it as given and a typo there raises.
+        """
+        return known_source_type(self.config.source_type)
+
     def publish_position(
         self,
         twin_uuid: str,
@@ -234,23 +253,34 @@ class BaseEdgeNode(ABC):
             twin_uuid: UUID of the twin
             position: Position with x, y, z keys
             rotation: Optional quaternion with w, x, y, z keys
-            source_type: Override source type (defaults to config)
+            source_type: Override source type. An explicit value is
+                validated, not normalised, so an unknown one raises. Defaults
+                to the configured SOURCE_TYPE, which is normalised: an unknown
+                value falls back to "edge" with a warning.
         """
         if not self.client:
             return
 
-        source = source_type or self.config.source_type
+        source = source_type or self._configured_source_type()
         prefix = self.client.mqtt.topic_prefix
 
         self.client.mqtt.publish(
             f"{prefix}cyberwave/twin/{twin_uuid}/position",
-            {"position": position, "source_type": source, "timestamp": time.time()},
+            to_json(
+                TwinPositionPayload(
+                    position=position, source_type=source, timestamp=time.time()
+                )
+            ),
         )
 
         if rotation:
             self.client.mqtt.publish(
                 f"{prefix}cyberwave/twin/{twin_uuid}/rotation",
-                {"rotation": rotation, "source_type": source, "timestamp": time.time()},
+                to_json(
+                    TwinRotationPayload(
+                        rotation=rotation, source_type=source, timestamp=time.time()
+                    )
+                ),
             )
 
     def publish_joint_states(
@@ -265,21 +295,26 @@ class BaseEdgeNode(ABC):
         Args:
             twin_uuid: UUID of the twin
             joint_states: Dict mapping joint names to positions (radians)
-            source_type: Override source type
+            source_type: Override source type. An explicit value is
+                validated, not normalised, so an unknown one raises. Defaults
+                to the configured SOURCE_TYPE, which is normalised: an unknown
+                value falls back to "edge" with a warning.
         """
         if not self.client:
             return
 
-        source = source_type or self.config.source_type
+        source = source_type or self._configured_source_type()
         prefix = self.client.mqtt.topic_prefix
 
         self.client.mqtt.publish(
             f"{prefix}cyberwave/twin/{twin_uuid}/joint_states",
-            {
-                "joint_states": joint_states,
-                "source_type": source,
-                "timestamp": time.time(),
-            },
+            to_json(
+                TwinJointStatesPayload(
+                    joint_states=joint_states,
+                    source_type=source,
+                    timestamp=time.time(),
+                )
+            ),
         )
 
     def publish_nav_status(
@@ -309,27 +344,27 @@ class BaseEdgeNode(ABC):
         # So the leader/follower hardware roles report as ``edge``, and an
         # unknown value falls back to ``edge`` the way the heartbeat's does,
         # rather than getting this node's status silently dropped.
-        source_type = heartbeat_source_type(self.config.source_type)
+        source_type = self._configured_source_type()
         if source_type in EDGE_STATE_SOURCE_TYPES:
             source_type = SOURCE_TYPE_EDGE
-        payload: Dict[str, Any] = {
-            "action_id": action_id,
-            "status": status,
-            "timestamp": time.time(),
-        }
-        if source_type not in _NAV_STATUS_UNSTAMPED_SOURCE_TYPES:
-            # Provenance, as on this node's pose and joint publishes:
-            # ``NavigationStatusPayload`` declares it, and without it a
-            # consumer has to guess the origin from the topic.
-            payload["source_type"] = source_type
-        if message:
-            payload["message"] = message
-        if progress is not None:
-            payload["progress"] = progress
-
         self.client.mqtt.publish(
             f"{prefix}cyberwave/twin/{twin_uuid}/navigate/status",
-            payload,
+            to_json(
+                NavigationStatusPayload(
+                    action_id=action_id,
+                    status=status,
+                    timestamp=time.time(),
+                    # Provenance, as on this node's pose and joint publishes:
+                    # without it a consumer has to guess the origin from the topic.
+                    source_type=(
+                        None
+                        if source_type in _NAV_STATUS_UNSTAMPED_SOURCE_TYPES
+                        else source_type
+                    ),
+                    message=message or None,
+                    progress=progress,
+                )
+            ),
         )
 
     def publish_health(self, twin_uuid: str, health_data: Dict[str, Any]) -> None:
@@ -348,23 +383,26 @@ class BaseEdgeNode(ABC):
         # The field names ``EdgeHealthCheck.build_payload`` uses and the
         # backend's ``TwinEdgeHealthPayload`` declares. ``type`` above all: the
         # frontend's edge_health hooks drop a message without it.
-        payload = {
-            **health_data,
-            "type": "edge_health",
-            # Provenance of the heartbeat. The payload is stored as-is, so
-            # without this a stored edge_health row cannot tell a simulated
-            # node from hardware. After ``**health_data`` so the configured
-            # value wins (same rule as EdgeHealthCheck.build_payload).
-            "source_type": heartbeat_source_type(self.config.source_type),
-            "edge_id": self.config.edge_uuid,
-            "twin_uuid": twin_uuid,
-            "timestamp": now,
-            "uptime_seconds": round(now - self._start_time, 1),
-        }
+        payload = to_json(
+            TwinEdgeHealthPayload.model_validate(
+                {
+                    **health_data,
+                    "type": "edge_health",
+                    # Provenance of the heartbeat. The payload is stored as-is, so
+                    # without this a stored edge_health row cannot tell a simulated
+                    # node from hardware. After ``**health_data`` so the configured
+                    # value wins (same rule as EdgeHealthCheck.build_payload).
+                    "source_type": self._configured_source_type(),
+                    "edge_id": self.config.edge_uuid,
+                    "twin_uuid": twin_uuid,
+                    "timestamp": now,
+                    "uptime_seconds": round(now - self._start_time, 1),
+                }
+            )
+        )
 
         self.client.mqtt.publish(
-            f"{prefix}cyberwave/twin/{twin_uuid}/edge_health",
-            payload,
+            f"{prefix}cyberwave/twin/{twin_uuid}/edge_health", payload
         )
 
     def publish_event(
@@ -427,7 +465,7 @@ class BaseEdgeNode(ABC):
         twin_uuid: str,
         latitude: float,
         longitude: float,
-        altitude: float = 0.0,
+        altitude: Optional[float] = None,
         *,
         satellite_count: Optional[int] = None,
         signal_level: Optional[int] = None,
@@ -443,7 +481,8 @@ class BaseEdgeNode(ABC):
             twin_uuid: UUID of the twin
             latitude: WGS-84 latitude in decimal degrees
             longitude: WGS-84 longitude in decimal degrees
-            altitude: Altitude in meters
+            altitude: Altitude in meters; None, the default, when the receiver
+                reports none. It is then left out: absent is not zero.
             satellite_count: Number of satellites used in fix
             signal_level: GPS signal quality level
             compass_heading: Compass heading in degrees (0-360)
@@ -465,7 +504,7 @@ class BaseEdgeNode(ABC):
             horizontal_accuracy=horizontal_accuracy,
             vertical_accuracy=vertical_accuracy,
             fix_type=fix_type,
-            source_type=self.config.source_type,
+            source_type=self._configured_source_type(),
         )
 
     def publish_telemetry(
@@ -491,7 +530,7 @@ class BaseEdgeNode(ABC):
             {
                 "telemetry_type": telemetry_type,
                 "data": data,
-                "source_type": self.config.source_type,
+                "source_type": self._configured_source_type(),
                 "timestamp": time.time(),
             },
         )

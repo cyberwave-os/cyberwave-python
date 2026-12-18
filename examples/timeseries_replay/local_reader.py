@@ -1,5 +1,6 @@
 """
-Local rows — reads a long-layout Parquet folder with its recipe (contract section 3).
+Local rows — reads a long-layout Parquet folder with its recipe
+(https://docs.cyberwave.com/feature-reference/datasets/timeseries#long-and-wide-layouts).
 
 Used by player.py --from-folder in place of the dataset API. Kept minimal:
 Parquet only, long layout, signal templates over path fields, scale/offset applied.

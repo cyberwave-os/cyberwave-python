@@ -133,6 +133,27 @@ def test_failure_after_success_returns_freeze_frame(monkeypatch):
     np.testing.assert_array_equal(captured[1], original)
 
 
+def test_freeze_frame_repeats_the_original_capture_time(monkeypatch):
+    """A repeat must not read as a fresh acquisition in the video sync data."""
+    _stub_videoframe(monkeypatch)
+    track, _ = _patched_track()
+    clock = iter([(10.0, 1.0), (10.5, 1.5), (11.0, 2.0)])
+    track._capture_timestamp = lambda _ref: next(clock)
+    stamped: list[tuple[int, float, float]] = []
+    track._store_frame_metadata_for_sync = lambda **kw: stamped.append(
+        (kw["frame_index"], kw["capture_wall_time"], kw["capture_monotonic"])
+    )
+
+    asyncio.run(track.recv())
+    track.cap.read.return_value = (False, None)
+    asyncio.run(track.recv())
+    track.cap.read.return_value = (True, np.zeros((30, 40, 3), dtype=np.uint8))
+    asyncio.run(track.recv())
+
+    # Frame 1 is the freeze: a new frame index, the capture time of frame 0.
+    assert stamped == [(0, 10.0, 1.0), (1, 10.0, 1.0), (2, 10.5, 1.5)]
+
+
 def test_threshold_failures_schedule_reconnect(monkeypatch):
     """After N failures the reconnect task is scheduled exactly once."""
     _stub_videoframe(monkeypatch)
@@ -251,7 +272,10 @@ def test_reopen_then_immediate_failure_reaccumulates_and_can_rearm(monkeypatch):
     schedule_calls: list[int] = []
 
     def counted_schedule():
-        if track._consecutive_read_failures >= CV2VideoTrack._RECONNECT_TRIGGER_FAILURES:
+        if (
+            track._consecutive_read_failures
+            >= CV2VideoTrack._RECONNECT_TRIGGER_FAILURES
+        ):
             schedule_calls.append(track._consecutive_read_failures)
 
     track._maybe_schedule_reconnect = counted_schedule  # type: ignore[assignment]
@@ -260,10 +284,7 @@ def test_reopen_then_immediate_failure_reaccumulates_and_can_rearm(monkeypatch):
         result = asyncio.run(track.recv())
         assert result is not None  # freeze frame, never None after first success
 
-    assert (
-        track._consecutive_read_failures
-        == CV2VideoTrack._RECONNECT_TRIGGER_FAILURES
-    )
+    assert track._consecutive_read_failures == CV2VideoTrack._RECONNECT_TRIGGER_FAILURES
     assert schedule_calls, "gate should have re-fired after threshold re-cross"
     assert schedule_calls[-1] == CV2VideoTrack._RECONNECT_TRIGGER_FAILURES
 

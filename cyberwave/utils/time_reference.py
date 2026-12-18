@@ -49,6 +49,17 @@ def monotonic_seconds() -> float:
     return time.clock_gettime(_MONOTONIC_CLOCK_ID)
 
 
+def monotonic_ns() -> int:
+    """:func:`monotonic_seconds` in integer nanoseconds, read without a float.
+
+    This is the ``source_timestamp_ns`` of a joint update and the clock the
+    video sync data's ``capture_monotonic_ns`` comes from.
+    """
+    if _MONOTONIC_CLOCK_ID is None:
+        return time.monotonic_ns()
+    return time.clock_gettime_ns(_MONOTONIC_CLOCK_ID)
+
+
 class TimeReference:
     """Thread-safe time reference for coordinating timestamps across multiple streams.
 

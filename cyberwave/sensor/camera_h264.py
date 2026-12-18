@@ -51,12 +51,14 @@ import asyncio
 import fractions
 import logging
 import time
-from typing import TYPE_CHECKING, Callable, Optional, Tuple
+from typing import TYPE_CHECKING, Callable, Optional, Protocol, Tuple
 
 from av import Packet
 
 from . import BaseVideoStreamer, BaseVideoTrack
+from .base_video import RtpClock
 from .h264_bitstream import ANNEXB_START_CODE, nal_type
+from .rtp import VIDEO_CLOCK_HZ
 
 if TYPE_CHECKING:
     from ..mqtt_client import CyberwaveMQTTClient
@@ -146,6 +148,14 @@ def to_annex_b(data: bytes, framing: str = FRAMING_AUTO) -> bytes:
     return data
 
 
+class _LiveH264Source(Protocol):
+    """A source that can signal packet availability and return enqueue times."""
+
+    def wait_for_packet(self, timeout: float) -> None: ...
+
+    def _get_timed_packet(self) -> tuple[float, bytes, bool] | None: ...
+
+
 class H264PacketVideoTrack(BaseVideoTrack):
     """Video track that forwards pre-encoded H.264 access units.
 
@@ -179,6 +189,7 @@ class H264PacketVideoTrack(BaseVideoTrack):
         fps: int = DEFAULT_FPS,
         framing: str = FRAMING_AUTO,
         time_reference: Optional["TimeReference"] = None,
+        _live_source: _LiveH264Source | None = None,
     ) -> None:
         super().__init__()
         if framing not in _FRAMINGS:
@@ -189,6 +200,8 @@ class H264PacketVideoTrack(BaseVideoTrack):
         self.fps = fps
         self.framing = framing
         self.time_reference = time_reference
+        self._live_source = _live_source
+        self._rtp_clock = RtpClock()
         self._last_time: Optional[float] = None
 
         # Only advances on a real access unit, unlike ``frame_count``.
@@ -205,13 +218,17 @@ class H264PacketVideoTrack(BaseVideoTrack):
 
     async def recv(self):
         """Return the next access unit as an av.Packet (encoded, not raw)."""
-        now = time.time()
-        if self._last_time is not None:
-            elapsed = now - self._last_time
-            wait = max(0.0, (1.0 / float(self.fps)) - elapsed)
-            if wait > 0:
-                await asyncio.sleep(wait)
-        self._last_time = time.time()
+        live_source = self._live_source
+        if live_source is not None:
+            await asyncio.to_thread(live_source.wait_for_packet, 1.0 / self.fps)
+        else:
+            now = time.time()
+            if self._last_time is not None:
+                elapsed = now - self._last_time
+                wait = max(0.0, (1.0 / float(self.fps)) - elapsed)
+                if wait > 0:
+                    await asyncio.sleep(wait)
+            self._last_time = time.time()
 
         timestamp, timestamp_monotonic = self._capture_timestamp(self.time_reference)
         if self.frame_count == 0:
@@ -219,14 +236,16 @@ class H264PacketVideoTrack(BaseVideoTrack):
             self.frame_0_timestamp_monotonic = timestamp_monotonic
 
         data = b""
+        enqueue_time = None
         try:
-            result = self.get_packet()
-            if result is not None:
-                # The upstream is_keyframe flag is unused: this is a straight
-                # passthrough, so keyframes flow through natively with the live
-                # stream (we never re-send a cached/stale one -- see the module
-                # docstring on why that only caused flicker).
-                data, _upstream_is_keyframe = result
+            if live_source is not None:
+                timed_packet = live_source._get_timed_packet()
+                if timed_packet is not None:
+                    enqueue_time, data, _ = timed_packet
+            else:
+                result = self.get_packet()
+                if result is not None:
+                    data, _ = result
         except Exception as e:
             logger.warning("H264 packet provider error: %s", e)
 
@@ -243,7 +262,13 @@ class H264PacketVideoTrack(BaseVideoTrack):
         # encoder hasn't produced a first access unit yet.
         packet = Packet(data)
         time_base = fractions.Fraction(1, self.fps)
-        packet.pts = self.frame_count
+        if live_source is None:
+            packet.pts = self.frame_count
+        else:
+            # Use arrival time even when several queued frames drain in one burst.
+            now = time.monotonic() if enqueue_time is None else enqueue_time
+            time_base = fractions.Fraction(1, VIDEO_CLOCK_HZ)
+            packet.pts = self._rtp_clock.pts(now)
         packet.time_base = time_base
 
         self._store_frame_metadata_for_sync(
@@ -295,6 +320,11 @@ class H264PacketCameraStreamer(BaseVideoStreamer):
 
     def initialize_track(self) -> H264PacketVideoTrack:
         """Create the video track (called internally by BaseVideoStreamer)."""
+        return self._create_packet_track()
+
+    def _create_packet_track(
+        self, *, live_source: _LiveH264Source | None = None
+    ) -> H264PacketVideoTrack:
         return H264PacketVideoTrack(
             self.get_packet,
             width=self.width,
@@ -302,6 +332,7 @@ class H264PacketCameraStreamer(BaseVideoStreamer):
             fps=self.fps,
             framing=self.framing,
             time_reference=self.time_reference,
+            _live_source=live_source,
         )
 
 

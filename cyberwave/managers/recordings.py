@@ -18,7 +18,7 @@ from dataclasses import dataclass
 from datetime import date, datetime, timezone
 from enum import Enum
 from pathlib import Path
-from typing import Any, Iterable, Union
+from typing import Any, Iterable, Optional, Union
 from urllib.parse import urlparse
 
 import urllib3
@@ -286,6 +286,31 @@ def _require(module: str) -> Any:
         ) from e
 
 
+#: ``cyberwave.encoding`` in a sensor Parquet's footer: how ``data`` holds the
+#: frame's little-endian values (the backend's ``sensor_parquet.py``).
+_ENCODING_RAW = "raw"
+_ENCODING_BYTE_PLANES = "byte_planes"
+_PARQUET_ENCODINGS = (_ENCODING_RAW, _ENCODING_BYTE_PLANES)
+
+
+def _parquet_encoding(metadata: Optional[dict[bytes, bytes]]) -> str:
+    """The frame encoding of a sensor Parquet; files without the key are raw."""
+    value = (metadata or {}).get(b"cyberwave.encoding")
+    return value.decode() if value else _ENCODING_RAW
+
+
+def _from_byte_planes(np: Any, data: bytes, itemsize: int) -> bytes:
+    """The little-endian value bytes back from byte planes.
+
+    ``byte_planes`` stores, for ``n`` values of ``itemsize`` bytes, byte 0 of
+    every value, then byte 1 of every value, and so on.
+    """
+    if itemsize <= 1:
+        return bytes(data)
+    planes = np.frombuffer(data, dtype=np.uint8).reshape(itemsize, -1)
+    return np.ascontiguousarray(planes.T).tobytes()
+
+
 def _classify(metadata: dict[str, Any]) -> frozenset[RecordingType]:
     """Derive stream types from list metadata for servers without readiness.
 
@@ -324,9 +349,20 @@ def _classify(metadata: dict[str, Any]) -> frozenset[RecordingType]:
 
     additional = metadata.get("additional_camera_data")
     legacy = additional if isinstance(additional, dict) else {}
-    if metadata.get("pointcloud") or legacy.get("pointcloud"):
+    # A depth or point-cloud recording of its own (one row per stream, or one
+    # per hour of a native Parquet recording) names its type; older camera rows
+    # link their streams by key instead.
+    if (
+        rec_type == "depth_map"
+        or metadata.get("pointcloud")
+        or legacy.get("pointcloud")
+    ):
         types.add(RecordingType.DEPTH)
-    if metadata.get("colored_pointcloud") or legacy.get("colored_pointcloud"):
+    if (
+        rec_type in ("pointcloud", "pointcloud_rgb")
+        or metadata.get("colored_pointcloud")
+        or legacy.get("colored_pointcloud")
+    ):
         types.add(RecordingType.POINTCLOUD)
     if metadata.get("audio_parts"):
         types.add(RecordingType.AUDIO)
@@ -621,8 +657,15 @@ class Recording:
         """Read the downloaded point-cloud parquet(s) into per-frame numpy arrays.
 
         A stream may span several parquet parts (multi-session / segmented
-        recording); all downloaded parts are joined and the frames returned in
-        ``timestamp_us`` order.
+        recording, or one file per hour); every part is read and the frames
+        returned in ``timestamp_us`` order. Parts may differ in format, so each
+        is decoded on its own:
+
+        - native recordings (written from the sensor rows): the footer's
+          ``cyberwave.encoding`` says whether ``data`` holds the plain values
+          (``raw``) or their bytes grouped by significance (``byte_planes``);
+        - recordings made before them: the server converts their FlatBuffer
+          chunks into the same columns, with plain values and no footer keys.
         """
         from ..exceptions import CyberwaveError
 
@@ -636,15 +679,21 @@ class Recording:
                 "few minutes."
             )
         pq = _require("pyarrow.parquet")
-        pa = _require("pyarrow")
         np = _require("numpy")
-        tables = [pq.read_table(str(p)) for p in parquets]
-        table = tables[0] if len(tables) == 1 else pa.concat_tables(tables)
-        frames = [
-            {
-                "timestamp_us": int(ts),
-                "frame": np.frombuffer(data, dtype=str(dt)).reshape(int(r), int(c)),
-            }
+        frames: list[dict[str, Any]] = []
+        for path in parquets:
+            parquet_file = pq.ParquetFile(str(path))
+            # The backend writer adds its cyberwave.* keys to the footer at
+            # close (add_key_value_metadata), not to the Arrow schema.
+            encoding = _parquet_encoding(parquet_file.metadata.metadata)
+            if encoding not in _PARQUET_ENCODINGS:
+                raise CyberwaveError(
+                    f"{path.name if hasattr(path, 'name') else path}: unknown frame "
+                    f"encoding {encoding!r}; upgrade the cyberwave SDK."
+                )
+            table = parquet_file.read(
+                columns=["timestamp_us", "rows", "cols", "dtype", "data"]
+            )
             for ts, r, c, dt, data in zip(
                 table.column("timestamp_us").to_pylist(),
                 table.column("rows").to_pylist(),
@@ -652,8 +701,18 @@ class Recording:
                 table.column("dtype").to_pylist(),
                 table.column("data").to_pylist(),
                 strict=True,
-            )
-        ]
+            ):
+                dtype = np.dtype(str(dt)).newbyteorder("<")
+                if encoding == _ENCODING_BYTE_PLANES:
+                    data = _from_byte_planes(np, data, dtype.itemsize)
+                frames.append(
+                    {
+                        "timestamp_us": int(ts),
+                        "frame": np.frombuffer(data, dtype=dtype).reshape(
+                            int(r), int(c)
+                        ),
+                    }
+                )
         frames.sort(key=lambda f: f["timestamp_us"])
         return frames
 

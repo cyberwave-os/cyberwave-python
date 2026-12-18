@@ -32,6 +32,7 @@ def _twin(runtime_mode):
             topic="t", payload={}, source_type=k.get("source_type")
         ),
         _publish_resolved=lambda resolved: None,
+        set_hovering_status=lambda **kwargs: None,
     )
     twin._ensure_simulation_support = Twin._ensure_simulation_support.__get__(twin)
     return twin
@@ -125,6 +126,7 @@ def test_catalog_flight_takeoff_ok_in_sim_mode() -> None:
                 topic="t", payload={}, source_type=k.get("source_type")
             )
             self._publish_resolved = lambda resolved: None
+            self.set_hovering_status = lambda **kwargs: None
 
         @property
         def flight(self):

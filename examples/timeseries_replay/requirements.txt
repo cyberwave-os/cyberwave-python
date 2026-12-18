@@ -1,4 +1,6 @@
-cyberwave
+# The SDK from this repository: the player publishes with cw.mqtt.publish_values, newer than
+# the PyPI release. pip reads the path from the current directory, so install from this folder.
+-e ../..
 pyarrow
 pandas
 requests

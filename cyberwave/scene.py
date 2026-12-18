@@ -10,12 +10,17 @@ Architecture:
 - The composed scene schema is assembled server-side from all twins' schemas on each fetch
 """
 
+from __future__ import annotations
+
 import logging
-from typing import Optional, List, Any, Sequence
+from typing import TYPE_CHECKING, Optional, List, Any, Sequence
 
 from cyberwave.client import Cyberwave
 from .placement import Bounds, CenteredPlacement, compute_centered_placement
-from .schema import CommonSchema, Pose
+
+if TYPE_CHECKING:
+    # ``cyberwave.schema`` needs the optional ``cyberwave[schema]`` extra.
+    from .schema import CommonSchema, Pose
 
 logger = logging.getLogger(__name__)
 
@@ -78,6 +83,8 @@ class Scene:
             CommonSchema containing world link and all twins' entities merged
         """
         import json
+
+        from .schema import CommonSchema
 
         base_url = self.client.config.base_url
         if base_url.endswith("/"):

@@ -22,6 +22,8 @@ Usage:
 """
 
 import base64
+import functools
+import heapq
 import json
 import mimetypes
 import os
@@ -30,6 +32,7 @@ import shutil
 import tempfile
 import time
 import uuid as uuid_lib
+import warnings
 from datetime import datetime, timezone
 from urllib.parse import quote
 from typing import (
@@ -37,13 +40,16 @@ from typing import (
     Any,
     Callable,
     Dict,
+    Iterator,
     List,
     Literal,
     NoReturn,
     Optional,
     Sequence,
     Tuple,
+    TypeVar,
     Union,
+    cast,
 )
 
 if TYPE_CHECKING:
@@ -220,8 +226,7 @@ def _image_extension_from_mime(mime_type: str) -> str:
     }.get(mime_type, ".png")
 
 
-# Keep in sync with ``MAX_SCHEMA_PATCH_OPERATIONS`` in
-# ``cyberwave-backend/src/app/services/universal_schema_patch.py``. The backend
+# The platform's cap on operations per schema patch request. The backend
 # rejects an over-cap batch rather than truncating it, so batches are chunked
 # here; in practice nothing chunks, since the largest real workload is ~28 ops.
 MAX_SCHEMA_PATCH_OPERATIONS = 1000
@@ -373,7 +378,7 @@ class BaseResourceManager:
             raise
 
 
-# Hand-written routes (replay-feed README §13) go through the generated client's
+# Hand-written routes go through the generated client's
 # HTTP layer: ``param_serialize`` applies the session's auth header and the
 # client's ``call_api`` wrapper adds the SDK identity headers and the workspace
 # query parameter, exactly as for the generated operations.
@@ -382,6 +387,146 @@ _JSON_HEADERS = {"Accept": "application/json", "Content-Type": "application/json
 DATA_SOURCES_KEY = "data_sources"
 OPERATING_RANGES_KEY = "operating_ranges"
 SENSOR_STATUS_KEY = "sensor_status"
+#: ``twin.metadata.sensors_off``: per mode, the slots switched off.
+SENSORS_OFF_KEY = "sensors_off"
+#: The modes a sensor can be switched off in.
+SENSOR_MODES = ("live", "simulation")
+
+
+def _sensor_modes(modes: Any) -> List[str]:
+    """``modes`` as a de-duplicated list, checked against ``SENSOR_MODES``."""
+    if isinstance(modes, str):
+        modes = [modes]
+    result = list(dict.fromkeys(modes))
+    unknown = [mode for mode in result if mode not in SENSOR_MODES]
+    if not result or unknown:
+        raise ValueError(
+            f"modes must be a non-empty list of {', '.join(SENSOR_MODES)}, got {modes!r}"
+        )
+    return result
+
+
+def _normalize_sensors_off(raw: Any) -> Dict[str, List[str]]:
+    """A stored ``sensors_off`` as ``{mode: sorted ids}``; junk reads as ``{}``."""
+    if not isinstance(raw, dict):
+        return {}
+    result: Dict[str, List[str]] = {}
+    for mode in SENSOR_MODES:
+        ids = raw.get(mode)
+        if isinstance(ids, list):
+            clean = sorted({i for i in ids if isinstance(i, str) and i})
+            if clean:
+                result[mode] = clean
+    return result
+
+
+METRICS_WINDOW_MODES = ("live", "simulation")
+LATEST_METRICS_KINDS = ("sensor", "channel")
+#: Most twins one ``GET /environments/{uuid}/metrics/latest`` names. The
+#: platform refuses a request line over 4,094 bytes and each ``twin_uuid``
+#: adds 47 of them: 50 leave room for the rest.
+LATEST_TWINS_PER_REQUEST = 50
+#: Most bytes of ``name`` parameters one such request carries next to its twins.
+LATEST_NAME_BYTES_PER_REQUEST = 1200
+_LATEST_KIND_ORDER = {"sensor": 0, "channel": 1}
+#: Most names one ``GET /twins/{uuid}/metrics/history`` asks for (the
+#: platform's limit); more are asked for in several requests, merged by time.
+METRICS_HISTORY_NAMES_PER_REQUEST = 50
+#: Most values one page of ``GET /twins/{uuid}/metrics/history`` holds.
+METRICS_HISTORY_PAGE_SIZE = 1000
+
+
+def _latest_mode(mode: str) -> str:
+    """*mode* if it is ``"live"`` or ``"simulation"``, else ``ValueError``."""
+    if mode not in METRICS_WINDOW_MODES:
+        raise ValueError(
+            f"mode must be one of {', '.join(METRICS_WINDOW_MODES)}, not {mode!r}"
+        )
+    return mode
+
+
+def _name_runs(names: List[str]) -> List[List[str]]:
+    """*names* in consecutive runs whose ``&name=`` parameters fit in
+    ``LATEST_NAME_BYTES_PER_REQUEST`` bytes; a longer name gets a run alone."""
+    runs: List[List[str]] = []
+    used = LATEST_NAME_BYTES_PER_REQUEST
+    for name in names:
+        size = len("&name=") + len(quote(name, safe=""))
+        if used + size > LATEST_NAME_BYTES_PER_REQUEST:
+            runs.append([])
+            used = 0
+        runs[-1].append(name)
+        used += size
+    return runs
+
+
+def _history_name_runs(names: List[str]) -> List[List[str]]:
+    """*names* in consecutive runs of at most ``METRICS_HISTORY_NAMES_PER_REQUEST``
+    whose comma-joined ``names`` parameter fits in
+    ``LATEST_NAME_BYTES_PER_REQUEST`` bytes; a longer name gets a run alone."""
+    runs: List[List[str]] = []
+    used = 0
+    for name in names:
+        size = len(quote(name, safe="")) + len(quote(",", safe=""))
+        if (
+            not runs
+            or len(runs[-1]) >= METRICS_HISTORY_NAMES_PER_REQUEST
+            or used + size > LATEST_NAME_BYTES_PER_REQUEST
+        ):
+            runs.append([])
+            used = 0
+        runs[-1].append(name)
+        used += size
+    return runs
+
+
+def _value_time(value: Dict[str, Any]) -> datetime:
+    """The ``at`` of a history value, as a time: ISO texts with and without a
+    fraction of a second do not sort by time."""
+    return datetime.fromisoformat(str(value["at"]).replace("Z", "+00:00"))
+
+
+def _latest_order(item: Tuple[str, Any]) -> Tuple[int, str]:
+    """Sort key of a latest value: sensors first, then channels, each by name."""
+    name, entry = item
+    kind = entry.get("kind") if isinstance(entry, dict) else None
+    return _LATEST_KIND_ORDER.get(str(kind), 2), name
+
+
+def _merge_latest(answers: List[Any]) -> Dict[str, Any]:
+    """Several latest-values answers of one environment as one.
+
+    Each twin gets its values from every answer, in the order of a single
+    answer: sensors first, then channels, each by name.
+    """
+    merged: Dict[str, Any] = dict(answers[0]) if isinstance(answers[0], dict) else {}
+    twins: Dict[str, Dict[str, Any]] = {}
+    for answer in answers:
+        part = answer.get("twins") if isinstance(answer, dict) else None
+        for twin_uuid, values in (part or {}).items():
+            twins.setdefault(twin_uuid, {}).update(values or {})
+    merged["twins"] = {
+        twin_uuid: dict(sorted(values.items(), key=_latest_order))
+        for twin_uuid, values in twins.items()
+    }
+    return merged
+
+
+def _as_list(value: Any) -> List[Any]:
+    """One item or an iterable of items, as a list (``None`` is empty).
+
+    A string, a dict and an object with a ``uuid`` (a twin, whose pydantic
+    schema is iterable) are one item.
+    """
+    if value is None:
+        return []
+    if (
+        isinstance(value, (str, bytes, dict))
+        or hasattr(value, "uuid")
+        or not hasattr(value, "__iter__")
+    ):
+        return [value]
+    return list(value)
 
 
 def _error_body(exc: Exception) -> Any:
@@ -477,7 +622,7 @@ def _iso_utc(value: Union[str, datetime]) -> str:
 
 
 def _uuid_of(value: Any) -> str:
-    """The uuid of a twin/asset/feed (object or dict), or the given id as text."""
+    """The uuid of a twin/asset/dataset (object or dict), or the given id as text."""
     if isinstance(value, dict):
         value = value.get("uuid", value)
     return str(getattr(value, "uuid", None) or value)
@@ -490,6 +635,15 @@ def _twin_metadata(twin: Any) -> Dict[str, Any]:
     else:
         metadata = getattr(twin, "metadata", None)
     return metadata if isinstance(metadata, dict) else {}
+
+
+def _twin_environment_uuid(twin: Any) -> Optional[str]:
+    """The environment uuid of a twin schema or dict, or None."""
+    if isinstance(twin, dict):
+        value = twin.get("environment_uuid")
+    else:
+        value = getattr(twin, "environment_uuid", None)
+    return str(value) if value else None
 
 
 def _range_bound(value: Any, name: str) -> Optional[float]:
@@ -505,12 +659,12 @@ def _range_bound(value: Any, name: str) -> Optional[float]:
 
 
 OPERATING_RANGE_OFF: Dict[str, bool] = {"enabled": False}
-"""The override entry that switches a slot's range off for one twin (README §16.1)."""
+"""The override entry that switches a slot's range off for one twin."""
 
 ALERT_ACTION_KEY = "alert_action"
 ALERT_ACTION_KINDS = ("none", "color", "marker")
-"""``metadata.alert_action.kind`` (replay-feed README §16.5): what the scene
-shows while the twin, or a docked descendant, has a sensor out of range."""
+"""``metadata.alert_action.kind``: what the scene shows while the twin, or a
+docked descendant, has a sensor out of range."""
 
 _HEX_COLOR = re.compile(r"^#[0-9a-fA-F]{6}$")
 
@@ -563,10 +717,13 @@ def _normalize_operating_ranges(raw: Any) -> Dict[str, Dict[str, Any]]:
 
 
 def _normalize_data_sources(raw: Any) -> Dict[str, Dict[str, Any]]:
-    """Bindings in the v2 shape of replay-feed README §1, legacy entries converted.
+    """Bindings as ``{slot: {"dataset_uuid", "channel_id", "label"?, "unit"?,
+    "type"?, "allow_type_mismatch"?}}`` (https://docs.cyberwave.com/feature-reference/environment-editor/sensor-bindings).
 
-    ``{"source": "replay"}`` reads as ``use_recorded: true``; entries without a
-    dataset and a channel are dropped; ``allow_type_mismatch`` (§11) is kept.
+    A binding says which dataset column is this sensor, nothing more. Entries
+    without a dataset and a channel are dropped, and so are the keys of
+    earlier shapes (``use_recorded``, ``live_source``, ``simulation_source``,
+    ``source``), so writing the map back never sends them.
     """
     normalized: Dict[str, Dict[str, Any]] = {}
     if not isinstance(raw, dict):
@@ -580,13 +737,9 @@ def _normalize_data_sources(raw: Any) -> Dict[str, Dict[str, Any]]:
             continue
         if not (isinstance(channel_id, str) and channel_id):
             continue
-        use_recorded = entry.get("use_recorded")
-        if not isinstance(use_recorded, bool):
-            use_recorded = entry.get("source") == "replay"
         binding: Dict[str, Any] = {
             "dataset_uuid": dataset_uuid,
             "channel_id": channel_id,
-            "use_recorded": use_recorded,
         }
         for key in ("label", "unit", "type"):
             value = entry.get(key)
@@ -596,6 +749,75 @@ def _normalize_data_sources(raw: Any) -> Dict[str, Dict[str, Any]]:
             binding["allow_type_mismatch"] = True
         normalized[slot] = binding
     return normalized
+
+
+def _with_deprecated_use_recorded(
+    sources: Dict[str, Dict[str, Any]],
+) -> Dict[str, Dict[str, Any]]:
+    """Bindings as :meth:`TwinManager.data_sources`, ``bind_sensor`` and
+    ``unbind_sensor`` return them: each entry with ``"use_recorded": False``,
+    deprecated and read-only, so code written for 0.7.5 that reads it keeps
+    working. It is never written back."""
+    return {slot: {**entry, "use_recorded": False} for slot, entry in sources.items()}
+
+
+#: What replaces ``use_recorded`` and ``cw.replay_feeds``, both removed.
+_PLAY_DATASET_FROM_A_SCRIPT = (
+    "a sensor's binding to a dataset no longer feeds Live or Simulation; Replay "
+    "mode shows the recorded data. To feed a dataset's rows into the twins, "
+    "publish them from a script, such as the SDK example "
+    "examples/timeseries_replay/player.py (https://docs.cyberwave.com/"
+    "feature-reference/datasets/timeseries#publish-readings-from-a-script)"
+)
+
+_Method = TypeVar("_Method", bound=Callable[..., Any])
+
+
+def _warn_use_recorded(method: str, use_recorded: Optional[bool]) -> None:
+    """A ``DeprecationWarning`` when the caller passed ``use_recorded``.
+
+    Called from a method wrapped by :func:`_keyword_options`, so the warning
+    points four frames up, at the caller's line.
+    """
+    if use_recorded is not None:
+        warnings.warn(
+            f"{method}(use_recorded=...) is deprecated and ignored: "
+            f"{_PLAY_DATASET_FROM_A_SCRIPT}.",
+            DeprecationWarning,
+            stacklevel=4,
+        )
+
+
+def _keyword_options(*positional: str) -> Callable[[_Method], _Method]:
+    """Refuse options passed by position, with a ``TypeError`` that says why.
+
+    ``positional`` names the parameters a call may still give by position; the
+    method's other options are keyword-only. Up to 0.7.5 the next positional
+    parameter was ``use_recorded``: a value passed there now would set another
+    option, so the call fails instead, and names ``use_recorded`` when the
+    value is a bool.
+    """
+
+    def decorate(method: _Method) -> _Method:
+        @functools.wraps(method)
+        def wrapper(self: Any, *args: Any, **kwargs: Any) -> Any:
+            if len(args) > len(positional):
+                extra = args[len(positional)]
+                hint = (
+                    f" The value after {positional[-1]}, {extra!r}, looks like "
+                    "use_recorded, which is deprecated and ignored: leave it out."
+                    if isinstance(extra, bool)
+                    else ""
+                )
+                raise TypeError(
+                    f"{method.__name__}() takes {', '.join(positional)} by "
+                    f"position and its other options by keyword.{hint}"
+                )
+            return method(self, *args, **kwargs)
+
+        return cast(_Method, wrapper)
+
+    return decorate
 
 
 class WorkspaceManager(BaseResourceManager):
@@ -1119,7 +1341,7 @@ class EnvironmentManager(BaseResourceManager):
         A pose that is passed must carry every axis. The generated model
         substitutes the OpenAPI default of ``0.0`` for a missing one, and the
         server cannot tell that from a measured coordinate — it would write
-        the waypoint's frame origin and report success (CYB-3809). Refuse here
+        the waypoint's frame origin and report success. Refuse here
         so a producer that dropped its pose fails the step instead.
 
         Returns the updated, normalized waypoint dict.
@@ -1371,7 +1593,9 @@ class EnvironmentManager(BaseResourceManager):
         """
         config = self.api.api_client.configuration
         host = config.host.rstrip("/")
-        resolved = url if re.match(r"^https?://", url, re.IGNORECASE) else f"{host}{url}"
+        resolved = (
+            url if re.match(r"^https?://", url, re.IGNORECASE) else f"{host}{url}"
+        )
 
         headers: Dict[str, str] = {}
         if resolved == host or resolved.startswith(host + "/"):
@@ -1379,7 +1603,9 @@ class EnvironmentManager(BaseResourceManager):
                 if setting["in"] == "header":
                     headers[setting["key"]] = setting["value"]
 
-        response = self.api.api_client.rest_client.request("GET", resolved, headers=headers)
+        response = self.api.api_client.rest_client.request(
+            "GET", resolved, headers=headers
+        )
         if response.status >= 400:
             raise CyberwaveAPIError(
                 f"Failed to download export from {resolved.split('?', 1)[0]}: "
@@ -1474,14 +1700,14 @@ class EnvironmentManager(BaseResourceManager):
             raise
 
     def sensor_sources(self, environment_id: str) -> Dict[str, Any]:
-        """Twin slots bound to recorded channels and their datasets.
+        """Twin slots bound to dataset channels and their datasets.
 
-        ``GET /api/v1/environments/{uuid}/sensor-sources`` (replay-feed README
-        §2 and §11): ``{"twins": [{"twin_uuid", "twin_name", "thing_id",
+        ``GET /api/v1/environments/{uuid}/sensor-sources``
+        (https://docs.cyberwave.com/feature-reference/environment-editor/sensor-bindings#the-type-gate): ``{"twins": [{"twin_uuid", "twin_name", "thing_id",
         "slots": [{"slot", "dataset_uuid", "channel_id", "label", "unit",
-        "type", "use_recorded", "dataset_missing", "type_mismatch",
-        "unit_mismatch", "allow_type_mismatch"}]}], "datasets": [{"uuid",
-        "name", "time_range"}]}``. Twins without a binding are omitted.
+        "type", "dataset_missing", "type_mismatch", "unit_mismatch",
+        "allow_type_mismatch"}]}], "datasets": [{"uuid", "name",
+        "time_range"}]}``. Twins without a binding are omitted.
         """
         return _json_request(
             self,
@@ -1491,6 +1717,95 @@ class EnvironmentManager(BaseResourceManager):
             operation=f"get sensor sources of environment {environment_id}",
         )
 
+    def latest_metrics(
+        self,
+        environment: Any,
+        mode: str = "live",
+        twins: Any = None,
+        names: Any = None,
+        kind: Optional[str] = None,
+        at: Optional[Union[str, datetime]] = None,
+    ) -> Dict[str, Any]:
+        """The latest value of every sensor and channel of an environment's twins.
+
+        ``GET /api/v1/environments/{uuid}/metrics/latest``: one read for a whole
+        room. ``mode`` is ``"live"`` (the default, whatever ``cw.affect`` says)
+        or ``"simulation"``: pass ``mode="simulation"`` to read the
+        simulation's values. ``twins`` (twins or
+        uuids), ``names`` (sensor or channel names) and ``kind``
+        (``"sensor"`` or ``"channel"``) narrow it down. Any number of twins
+        and names can be given: they are asked for in requests of at most
+        ``LATEST_TWINS_PER_REQUEST`` twins (and as many names as fit in a
+        request line), and the answers are merged. An empty list of twins or
+        names asks for nothing and returns no twins.
+
+        ``at`` (a ``datetime``, naive meaning UTC, or ISO-8601 text) reads the
+        room as it was then, in the same shape: each value is the newest one
+        of its name at or before ``at``, a sensor switched off then is left
+        out, and so is what it sent before it was last switched on again.
+
+        Returns ``{"environment_uuid", "mode", "twins": {twin_uuid: {name:
+        {"value", "unit", "quality", "at", "out_of_range", "kind"}}}}``,
+        sensors first, then channels. An entry's ``at`` is ISO-8601 UTC text.
+        ``out_of_range`` is a boolean for a sensor and ``None`` for a channel.
+        Sensors switched off, and twins without a value, are left out.
+
+        Example:
+            latest = cw.environments.latest_metrics(env_uuid, kind="sensor")
+            for twin_uuid, values in latest["twins"].items():
+                print(twin_uuid, values.get("inlet_temperature", {}).get("value"))
+
+        Example, the room at a time:
+            then = cw.environments.latest_metrics(
+                env_uuid, names=["tasks"], at=datetime(2026, 11, 3, 14, 0)
+            )
+        """
+        if kind is not None and kind not in LATEST_METRICS_KINDS:
+            raise ValueError(
+                f"kind must be one of {', '.join(LATEST_METRICS_KINDS)}, not {kind!r}"
+            )
+        mode = _latest_mode(mode)
+        environment_id = _uuid_of(environment)
+        twin_runs: List[Optional[List[str]]] = [None]
+        if twins is not None:
+            uuids = list(dict.fromkeys(_uuid_of(twin) for twin in _as_list(twins)))
+            step = LATEST_TWINS_PER_REQUEST
+            twin_runs = [uuids[i : i + step] for i in range(0, len(uuids), step)]
+        name_runs: List[Optional[List[str]]] = [None]
+        if names is not None:
+            unique = list(dict.fromkeys(str(name) for name in _as_list(names)))
+            name_runs = [run for run in _name_runs(unique)]
+        if not twin_runs or not name_runs:
+            return {"environment_uuid": environment_id, "mode": mode, "twins": {}}
+        answers = []
+        for twin_run in twin_runs:
+            for name_run in name_runs:
+                query: List[Tuple[str, Any]] = [("mode", mode)]
+                query.extend(("twin_uuid", uuid) for uuid in twin_run or [])
+                query.extend(("name", name) for name in name_run or [])
+                if kind is not None:
+                    query.append(("kind", kind))
+                if at is not None:
+                    query.append(("at", _iso_utc(at)))
+                answers.append(
+                    _json_request(
+                        self,
+                        "GET",
+                        "/api/v1/environments/{uuid}/metrics/latest",
+                        path_params={"uuid": environment_id},
+                        query_params=query,
+                        operation=f"read the latest values of environment {environment_id}",
+                    )
+                )
+        return answers[0] if len(answers) == 1 else _merge_latest(answers)
+
+    @_keyword_options(
+        "environment_id",
+        "dataset_id",
+        "twin_ids",
+        "include_docked_children",
+        "template",
+    )
     def auto_bind(
         self,
         environment_id: str,
@@ -1498,29 +1813,33 @@ class EnvironmentManager(BaseResourceManager):
         twin_ids: Optional[List[Any]] = None,
         include_docked_children: bool = False,
         template: Optional[Dict[str, str]] = None,
-        use_recorded: bool = True,
+        *,
         overwrite: bool = False,
+        use_recorded: Optional[bool] = None,
     ) -> Dict[str, Any]:
         """Bind sensor slots to a dataset's channels by ``thing_id``.
 
-        ``POST /api/v1/environments/{uuid}/sensor-bindings/auto`` (replay-feed
-        README §12). For every twin (default: each twin of the environment with
+        ``POST /api/v1/environments/{uuid}/sensor-bindings/auto``
+        (https://docs.cyberwave.com/feature-reference/environment-editor/sensor-bindings#bind-from-dataset). For every twin (default: each twin of the environment with
         a ``thing_id``; ``include_docked_children`` adds the docked children of
         the listed twins) and every scalar slot named in ``template`` (slot id
         to signal, default: the dataset's ``slot_template``) the channel
         ``<signal>/<thing_id>`` is attached when the catalog has it. Slots
-        already bound are skipped unless ``overwrite``; ``use_recorded`` is
-        written on every new binding.
+        already bound are skipped unless ``overwrite`` (keyword-only). A
+        binding says which dataset column is the sensor (Replay mode shows it
+        on the twin); in Live and Simulation the slot takes whatever is
+        published to it. ``use_recorded`` is deprecated and ignored, with a
+        ``DeprecationWarning``: a binding no longer feeds Live or Simulation.
 
         Returns the report ``{"twins": [{"twin_uuid", "twin_name",
         "thing_id", "bound": [{"slot", "channel_id"}], "skipped": [{"slot",
         "reason"}]}], "bound": n, "skipped": m}``. 422 (no template anywhere,
         dataset without time-series data) raises ``CyberwaveAPIError``.
         """
+        _warn_use_recorded("auto_bind", use_recorded)
         body: Dict[str, Any] = {
             "dataset_uuid": str(dataset_id),
             "include_docked_children": bool(include_docked_children),
-            "use_recorded": bool(use_recorded),
             "overwrite": bool(overwrite),
         }
         if twin_ids is not None:
@@ -1534,6 +1853,52 @@ class EnvironmentManager(BaseResourceManager):
             path_params={"uuid": str(environment_id)},
             body=body,
             operation=f"auto-bind sensors of environment {environment_id}",
+        )
+
+    def set_sensors_off(
+        self,
+        environment_id: str,
+        slots: Optional[List[str]] = None,
+        twin_ids: Optional[List[Any]] = None,
+        *,
+        modes: Any = ("live",),
+        off: bool = True,
+        include_docked_children: bool = False,
+    ) -> Dict[str, Any]:
+        """Switch sensors off (or on again with ``off=False``) on several twins.
+
+        ``POST /api/v1/environments/{uuid}/sensors-off``. A sensor switched off
+        in a mode takes no reading there, whoever publishes it, is never out of
+        range, and data windows leave it out: a blind spot. Switching it on
+        makes it take readings again.
+
+        ``slots`` names the slot ids; without it, every slot of each twin goes
+        off, or every off slot goes on. ``twin_ids`` names the twins
+        (``include_docked_children`` adds the ones docked to them, e.g. a work
+        cell's machines); without it, every twin that has one of ``slots``. ``modes``:
+        ``"live"`` and/or ``"simulation"``.
+
+        Returns ``{"twins": [{"twin_uuid", "twin_name", "sensors_off",
+        "changed"}], "changed": n}``.
+        """
+        if slots is None and twin_ids is None:
+            raise ValueError("name the twins (twin_ids), the slots, or both")
+        body: Dict[str, Any] = {
+            "off": bool(off),
+            "modes": _sensor_modes(modes),
+            "include_docked_children": bool(include_docked_children),
+        }
+        if slots is not None:
+            body["slots"] = [str(slot) for slot in slots]
+        if twin_ids is not None:
+            body["twin_uuids"] = [_uuid_of(twin) for twin in twin_ids]
+        return _json_request(
+            self,
+            "POST",
+            "/api/v1/environments/{uuid}/sensors-off",
+            path_params={"uuid": str(environment_id)},
+            body=body,
+            operation=f"switch sensors {'off' if off else 'on'} in environment {environment_id}",
         )
 
     def export_usd_scene(
@@ -1591,7 +1956,9 @@ class EnvironmentManager(BaseResourceManager):
                     raise _scene_bundle_build_failed(bundle)
                 if status != "pending":
                     if requests >= USD_SCENE_BUNDLE_MAX_REQUESTS:
-                        raise CyberwaveAPIError("the scene bundle could not be requested")
+                        raise CyberwaveAPIError(
+                            "the scene bundle could not be requested"
+                        )
                     requests += 1
                     requested = self.simulations.request_scene_bundle(environment_id)
                     if requested.get("status") == "ready" and requested.get("digest"):
@@ -3175,13 +3542,24 @@ class TwinManager(BaseResourceManager):
             raise  # For type checker
 
     def data_sources(self, twin_id: str) -> Dict[str, Dict[str, Any]]:
-        """The twin's sensor bindings, slot id to v2 entry (replay-feed README §1).
+        """The twin's sensor bindings, slot id to entry (https://docs.cyberwave.com/feature-reference/environment-editor/sensor-bindings).
 
-        ``{"inlet_temperature": {"dataset_uuid", "channel_id", "use_recorded",
-        "label"?, "unit"?, "type"?, "allow_type_mismatch"?}}``. Legacy entries
-        come back in the v2 shape; a slot without an entry is fed by the
-        environment.
+        ``{"inlet_temperature": {"dataset_uuid", "channel_id", "label"?,
+        "unit"?, "type"?, "allow_type_mismatch"?, "use_recorded"}}``: which
+        dataset column is the sensor, shown on the twin in Replay mode. Entries
+        stored in an earlier shape come back in this one, their extra keys
+        dropped. In Live and Simulation every slot, bound or not, takes
+        whatever is published to it (``cw.affect(...)`` decides which of the
+        two).
+
+        ``use_recorded`` is deprecated and always ``False``: a binding no
+        longer feeds Live or Simulation. It is still returned so code that
+        reads it keeps working; it is never written back.
         """
+        return _with_deprecated_use_recorded(self._data_sources(twin_id))
+
+    def _data_sources(self, twin_id: str) -> Dict[str, Dict[str, Any]]:
+        """The bindings as stored, without the deprecated ``use_recorded``."""
         metadata = _twin_metadata(self.get_raw(twin_id))
         return _normalize_data_sources(metadata.get(DATA_SOURCES_KEY))
 
@@ -3195,55 +3573,312 @@ class TwinManager(BaseResourceManager):
             return _normalize_data_sources(stored)
         return sources
 
+    @_keyword_options("twin_id", "slot", "dataset_id", "channel_id")
     def bind_sensor(
         self,
         twin_id: str,
         slot: str,
         dataset_id: str,
         channel_id: str,
-        use_recorded: bool = True,
+        *,
         allow_type_mismatch: bool = False,
         label: Optional[str] = None,
         unit: Optional[str] = None,
         type: Optional[str] = None,
+        use_recorded: Optional[bool] = None,
     ) -> Dict[str, Dict[str, Any]]:
-        """Attach a recorded channel to a sensor slot; returns the twin's bindings.
+        """Attach a dataset channel to a sensor slot; returns the twin's bindings,
+        in the shape :meth:`data_sources` returns them (with the deprecated
+        ``use_recorded``, always ``False``).
 
         Reads the map, replaces the slot's entry and writes the whole map back
         with ``PUT /api/v1/twins/{uuid}``, where the backend checks the dataset,
-        the channel and the type gate (replay-feed README §11): a refusal raises
+        the channel and the type gate (https://docs.cyberwave.com/feature-reference/environment-editor/sensor-bindings#the-type-gate): a refusal raises
         ``CyberwaveAPIError`` with its reason, ``allow_type_mismatch`` overrides
-        the gate. ``use_recorded`` switches "Use recorded data" on, so the
-        channel replaces the slot's live input in Live and Simulate; off, the
-        binding is used by Replay mode only.
+        the gate.
+
+        The binding says which dataset column is this sensor: Replay mode shows
+        the channel on the twin, and scripts can look the dataset up through
+        :meth:`data_sources` or ``cw.environments.sensor_sources``. It does not
+        change where Live and Simulation values come from: there the slot takes
+        whatever is published to it (``twin.publish_readings``, in the mode of
+        ``cw.affect(...)``); to feed the dataset's rows into Live or
+        Simulation, publish them from a script.
+
+        The options after ``channel_id`` are keyword-only. ``use_recorded`` is
+        deprecated and ignored, with a ``DeprecationWarning``.
         """
+        _warn_use_recorded("bind_sensor", use_recorded)
         entry: Dict[str, Any] = {
             "dataset_uuid": str(dataset_id),
             "channel_id": channel_id,
-            "use_recorded": bool(use_recorded),
         }
         for key, value in (("label", label), ("unit", unit), ("type", type)):
             if value:
                 entry[key] = value
         if allow_type_mismatch:
             entry["allow_type_mismatch"] = True
-        sources = self.data_sources(twin_id)
+        sources = self._data_sources(twin_id)
         sources[slot] = entry
-        return self._write_data_sources(twin_id, sources)
+        return _with_deprecated_use_recorded(self._write_data_sources(twin_id, sources))
 
     def unbind_sensor(self, twin_id: str, slot: str) -> Dict[str, Dict[str, Any]]:
-        """Detach the slot's channel (the environment feeds it again); returns the bindings."""
-        sources = self.data_sources(twin_id)
+        """Detach the slot's channel; returns the twin's bindings, in the shape
+        :meth:`data_sources` returns them."""
+        sources = self._data_sources(twin_id)
         if slot not in sources:
-            return sources
+            return _with_deprecated_use_recorded(sources)
         del sources[slot]
-        return self._write_data_sources(twin_id, sources)
+        return _with_deprecated_use_recorded(self._write_data_sources(twin_id, sources))
+
+    def metrics_window(
+        self,
+        twin_id: str,
+        metrics: Optional[Union[str, List[str]]] = None,
+        *,
+        metric_select: str = "pick",
+        metric_type: Optional[str] = None,
+        window_readings: Optional[int] = None,
+        window_duration: Optional[int] = None,
+        max_age_seconds: Optional[int] = None,
+        mode: Optional[str] = None,
+        read: str = "last_n",
+        min_new_readings: Optional[int] = None,
+        node_uuid: Optional[str] = None,
+        execution_uuid: Optional[str] = None,
+        activation_index: int = 0,
+    ) -> Dict[str, Any]:
+        """A twin's last readings per metric, as columns (the Data Source Metrics window).
+
+        ``GET /api/v1/twins/{uuid}/metrics/window``. Each of the 1 to 32
+        ``metrics`` is read from the readings published to its sensor slot in
+        ``mode`` (https://docs.cyberwave.com/feature-reference/workflows/data-windows):
+        ``"live"`` reads the Live readings and ``"simulation"`` the
+        simulation's; a slot switched off in that mode (``sensors_off``) comes
+        back empty with ``sources[slot] == "off"``. ``mode`` defaults to the
+        client's runtime mode (``cw.affect(...)``), live unless set.
+        ``window_readings`` is 1 to 100 per metric (the editor suggests 10,
+        30, 60 or 100); or ``window_duration`` (10 s to 24 h) reads every
+        reading of that span, capped at 100. ``max_age_seconds`` is 10 s to
+        30 days.
+
+        Returns ``{"series": {metric: [oldest, ..., newest]}, "timestamps",
+        "units", "counts", "complete", "sources", "window_end", "newest_at",
+        "truncated"}``. Invalid values raise ``CyberwaveAPIError`` (422).
+
+        ``metric_select="all"`` reads every metric of the twin instead of
+        ``metrics``, and ``metric_select="type"`` its sensor slots of
+        ``metric_type`` (e.g. ``"temperature"``); both are resolved by the
+        platform when the window is read.
+
+        ``read="since_last_run"`` returns only the readings after the previous
+        call for workflow node ``node_uuid``, and ``min_new_readings`` adds
+        ``ready`` and ``new_readings``; pass ``execution_uuid`` so a retried
+        call, or another call for the same run, gets the same window back
+        (``activation_index`` is no longer used by the platform). Moving the
+        node's stream on needs write access to its workflow or to the twin;
+        without it, the call returns the next window without moving on, and
+        ``cursor.peek`` is set, with a ``cursor.note`` saying why.
+        """
+        if metrics is None:
+            names: List[str] = []
+        elif isinstance(metrics, str):
+            names = [metrics]
+        else:
+            names = [str(m) for m in metrics]
+        if mode is None:
+            mode = self._client_mode()
+        if mode not in METRICS_WINDOW_MODES:
+            raise ValueError(
+                f"mode must be one of {', '.join(METRICS_WINDOW_MODES)}, not {mode!r}"
+            )
+        query: List[Tuple[str, Any]] = [("metrics", name) for name in names]
+        if metric_select != "pick":
+            query.append(("metric_select", metric_select))
+            if metric_type is not None:
+                query.append(("metric_type", metric_type))
+        if mode != "live":
+            query.append(("mode", mode))
+        if read != "last_n":
+            query.append(("read", read))
+        for key, value in (
+            ("window_readings", window_readings),
+            ("window_duration", window_duration),
+            ("max_age_seconds", max_age_seconds),
+            ("min_new_readings", min_new_readings),
+        ):
+            # Sent as given, so the platform refuses 12.5 rather than reading 12.
+            if value is not None:
+                query.append((key, value))
+        if node_uuid is not None:
+            query.append(("node_uuid", str(node_uuid)))
+            if execution_uuid is not None:
+                query.append(("execution_uuid", str(execution_uuid)))
+            query.append(("activation_index", int(activation_index)))
+        return _json_request(
+            self,
+            "GET",
+            "/api/v1/twins/{uuid}/metrics/window",
+            path_params={"uuid": _uuid_of(twin_id)},
+            query_params=query,
+            operation=f"read a metrics window of twin {twin_id}",
+        )
+
+    def _client_mode(self) -> str:
+        """The client's runtime mode (``cw.affect(...)``): ``"simulation"`` or
+        ``"live"``."""
+        runtime = getattr(getattr(self._client, "config", None), "runtime_mode", None)
+        return "simulation" if runtime == "simulation" else "live"
+
+    def latest_metrics(
+        self,
+        twin: Any,
+        mode: str = "live",
+        at: Optional[Union[str, datetime]] = None,
+    ) -> Dict[str, Any]:
+        """The latest value of each of a twin's sensors and channels.
+
+        ``GET /api/v1/twins/{uuid}/metrics/latest``. ``mode`` is ``"live"`` (the
+        default, whatever ``cw.affect`` says) or ``"simulation"``: pass
+        ``mode="simulation"`` to read the simulation's values. Returns ``{"twin_uuid", "mode", "values": {name:
+        {"value", "unit", "quality", "at", "out_of_range", "kind"}},
+        "metrics", "channels", "last_update"}``: ``values`` holds every sensor
+        (``kind == "sensor"``, switched-off ones left out) and channel
+        (``kind == "channel"``); ``metrics`` the platform keys (``battery``,
+        ...) and ``channels`` each name's bare value, as before.
+
+        ``at`` (a ``datetime``, naive meaning UTC, or ISO-8601 text) reads the
+        twin as it was then: each value is the newest one of its name at or
+        before ``at``, ``channels`` and ``last_update`` stop at ``at``, and
+        ``metrics`` is empty.
+
+        Example:
+            values = cw.twins.latest_metrics(twin.uuid)["values"]
+            print(values["inlet_temperature"]["value"])
+            tasks_then = cw.twins.latest_metrics(
+                twin.uuid, at="2026-11-03T14:00:00Z"
+            )["values"].get("tasks")
+        """
+        twin_id = _uuid_of(twin)
+        query: List[Tuple[str, Any]] = [("mode", _latest_mode(mode))]
+        if at is not None:
+            query.append(("at", _iso_utc(at)))
+        return _json_request(
+            self,
+            "GET",
+            "/api/v1/twins/{uuid}/metrics/latest",
+            path_params={"uuid": twin_id},
+            query_params=query,
+            operation=f"read the latest values of twin {twin_id}",
+        )
+
+    def metrics_history(
+        self,
+        twin: Any,
+        names: Any,
+        start: Union[str, datetime],
+        end: Union[str, datetime],
+        *,
+        mode: Optional[str] = None,
+        include_previous: bool = False,
+        page_size: int = METRICS_HISTORY_PAGE_SIZE,
+    ) -> Iterator[Dict[str, Any]]:
+        """The stored values of some of a twin's channels and sensors over a time span.
+
+        ``GET /api/v1/twins/{uuid}/metrics/history``, page after page: an
+        iterator of ``{"name", "value", "unit", "quality", "at", "kind"}``,
+        oldest first across ``names`` (one name or several), each value's own
+        time ``at`` between ``start`` and ``end``, both included (a
+        ``datetime``, naive meaning UTC, or ISO-8601 text). ``mode`` is
+        ``"live"`` or ``"simulation"``; it defaults to the client's mode
+        (``cw.affect(...)``), live unless set. ``include_previous`` first
+        yields each name's last value before ``start``, so a state channel's
+        value at ``start`` is known (a name without one yields none).
+
+        Values are read by the platform's rules: one received while its
+        sensor was switched off is left out, a simulation's count only inside
+        its runs, and a list or an object is never a sensor's value. Each
+        request asks for ``page_size`` values (1 to 1,000); more than 50
+        names, or names too long for one request, are asked for in several
+        streams merged by time. A name with a comma in it cannot be asked
+        for. Errors raise ``CyberwaveAPIError`` while iterating.
+
+        Example:
+            for value in cw.twins.metrics_history(
+                twin.uuid, ["tasks", "inlet_temperature"],
+                "2026-11-01T00:00:00Z", datetime.now(timezone.utc),
+                include_previous=True,
+            ):
+                print(value["at"], value["name"], value["value"])
+        """
+        twin_id = _uuid_of(twin)
+        wanted = list(dict.fromkeys(str(name) for name in _as_list(names)))
+        if any("," in name or not name for name in wanted):
+            raise ValueError(
+                "names must be non-empty and hold no comma: the platform splits "
+                f"them at commas, got {wanted!r}"
+            )
+        mode = _latest_mode(self._client_mode() if mode is None else mode)
+        if (
+            isinstance(page_size, bool)
+            or not isinstance(page_size, int)
+            or not 1 <= page_size <= METRICS_HISTORY_PAGE_SIZE
+        ):
+            raise ValueError(
+                f"page_size must be a whole number from 1 to "
+                f"{METRICS_HISTORY_PAGE_SIZE}, not {page_size!r}"
+            )
+        query: List[Tuple[str, Any]] = [
+            ("start", _iso_utc(start)),
+            ("end", _iso_utc(end)),
+            ("mode", mode),
+            ("limit", page_size),
+        ]
+        streams = [
+            self._history_values(twin_id, run, query, include_previous)
+            for run in _history_name_runs(wanted)
+        ]
+        if len(streams) == 1:
+            return streams[0]
+        return iter(heapq.merge(*streams, key=_value_time))
+
+    def _history_values(
+        self,
+        twin_id: str,
+        names: List[str],
+        query: List[Tuple[str, Any]],
+        include_previous: bool,
+    ) -> Iterator[Dict[str, Any]]:
+        """The values of one request's ``names``, following the cursor: the
+        previous values first when asked for (once), then each page."""
+        cursor: Optional[str] = None
+        while True:
+            params: List[Tuple[str, Any]] = [("names", ",".join(names)), *query]
+            if include_previous and cursor is None:
+                params.append(("include_previous", "true"))
+            if cursor is not None:
+                params.append(("cursor", cursor))
+            page = _json_request(
+                self,
+                "GET",
+                "/api/v1/twins/{uuid}/metrics/history",
+                path_params={"uuid": twin_id},
+                query_params=params,
+                operation=f"read the history of twin {twin_id}",
+            )
+            if include_previous and cursor is None:
+                previous = (page.get("previous") or {}).values()
+                yield from sorted(previous, key=_value_time)
+            yield from page.get("items") or []
+            cursor = page.get("next_cursor")
+            if not page.get("has_more") or not cursor:
+                return
 
     def set_thing_id(self, twin_id: str, thing_id: str) -> TwinSchema:
         """Set ``metadata.thing_id``, the twin's identity inside datasets.
 
-        The value matches the thing part of channel ids (replay-feed README
-        §12), e.g. ``node=960`` for ``ipmi/ambient/node=960``; ``auto_bind``
+        The value matches the thing part of channel ids
+        (https://docs.cyberwave.com/feature-reference/environment-editor/sensor-bindings#identifier-in-datasets), e.g. ``machine=7`` for ``plc/motor_temp/machine=7``; ``auto_bind``
         uses it to pick the twin's channels.
         """
         return self.update(twin_id, metadata={"thing_id": thing_id})
@@ -3252,7 +3887,7 @@ class TwinManager(BaseResourceManager):
         """The twin's operating-range overrides, slot id to ``{"min", "max"}``
         or ``{"enabled": False}`` for a switched-off slot.
 
-        ``metadata.operating_ranges`` (replay-feed README §16): a slot without
+        ``metadata.operating_ranges``: a slot without
         an entry takes the range its asset declares, if any.
         """
         metadata = _twin_metadata(self.get_raw(twin_id))
@@ -3278,7 +3913,7 @@ class TwinManager(BaseResourceManager):
         """Override the expected values of a slot; returns the twin's overrides.
 
         A reading below ``min`` or above ``max`` is flagged ``out_of_range``
-        by the backend (replay-feed README §16); a ``None`` bound leaves that
+        by the backend; a ``None`` bound leaves that
         side open. The override replaces the asset default for this twin;
         ``clear_operating_range`` restores it. Reads the map, replaces the
         slot's entry and writes the whole map back with
@@ -3312,7 +3947,7 @@ class TwinManager(BaseResourceManager):
         self, twin_id: str, slot: str
     ) -> Dict[str, Dict[str, Any]]:
         """Switch the slot's range off for this twin: the asset default is
-        ignored and readings are never flagged (README §16.1). Stores
+        ignored and readings are never flagged. Stores
         ``{"enabled": false}``; ``clear_operating_range`` switches it back on.
         """
         ranges = self.operating_ranges(twin_id)
@@ -3455,14 +4090,67 @@ class TwinManager(BaseResourceManager):
         """``metadata.sensor_status`` as the backend last wrote it, or None.
 
         ``{"out_of_range": [<slot ids, sorted>], "checked_at": iso}``,
-        recomputed over all stored readings whenever readings are stored
-        (replay-feed README §16).
+        recomputed over all stored readings whenever readings are stored.
         """
         status = _twin_metadata(self.get_raw(twin_id)).get(SENSOR_STATUS_KEY)
         return status if isinstance(status, dict) else None
 
+    def sensors_off(self, twin_id: str) -> Dict[str, List[str]]:
+        """``metadata.sensors_off``: per mode, the slots switched off.
+
+        ``{"live": [...], "simulation": [...]}`` with empty modes left out;
+        ``{}`` when every sensor is on.
+        """
+        return _normalize_sensors_off(
+            _twin_metadata(self.get_raw(twin_id)).get(SENSORS_OFF_KEY)
+        )
+
+    def set_sensors_off(
+        self,
+        twin_id: str,
+        slots: Optional[List[str]] = None,
+        *,
+        modes: Any = ("live",),
+        off: bool = True,
+        include_docked_children: bool = False,
+    ) -> Dict[str, List[str]]:
+        """Switch the twin's sensors off (or on again with ``off=False``).
+
+        ``slots`` names the slot ids; without it, every slot goes off, or every
+        off slot goes on. ``include_docked_children`` does the same on the twins
+        docked to it (a work cell's machines). Goes through the environment's bulk
+        route, so each twin is locked and its out-of-range status judged again
+        at once. Returns this twin's ``sensors_off`` after the change.
+        """
+        twin = self.get_raw(twin_id)
+        environment_id = _twin_environment_uuid(twin)
+        if environment_id is None:
+            raise ValueError(f"twin {twin_id} has no environment")
+        # The route takes uuids; ``twin_id`` may be a slug.
+        twin_uuid = _uuid_of(twin)
+        body: Dict[str, Any] = {
+            "off": bool(off),
+            "modes": _sensor_modes(modes),
+            "twin_uuids": [twin_uuid],
+            "include_docked_children": bool(include_docked_children),
+        }
+        if slots is not None:
+            body["slots"] = [str(slot) for slot in slots]
+        report = _json_request(
+            self,
+            "POST",
+            "/api/v1/environments/{uuid}/sensors-off",
+            path_params={"uuid": environment_id},
+            body=body,
+            operation=f"switch sensors {'off' if off else 'on'} on twin {twin_id}",
+        )
+        for row in report.get("twins") or []:
+            if isinstance(row, dict) and row.get("twin_uuid") == twin_uuid:
+                return _normalize_sensors_off(row.get("sensors_off"))
+        return {}
+
     def alert_action(self, twin_id: str) -> Dict[str, Any]:
-        """``metadata.alert_action`` (replay-feed README §16.5): what the scene
+        """``metadata.alert_action``: what the scene
         shows while a sensor of the twin, or of a docked descendant, is out of
         range. ``{"kind": "none" | "color" | "marker", "color": "#rrggbb"}``;
         absent or unusable reads as ``{"kind": "none"}``.
@@ -3478,7 +4166,7 @@ class TwinManager(BaseResourceManager):
         ``kind`` is ``"none"`` (nothing), ``"color"`` (tint the twin's meshes
         with ``color``) or ``"marker"`` (a pulsing "!" above the twin). The
         backend stores the value and the frontend interprets it; a parent such
-        as a rack alerts when a docked child does. Writes the top-level
+        as a work cell alerts when a docked child does. Writes the top-level
         ``alert_action`` key with ``PUT /api/v1/twins/{uuid}``.
         """
         if kind not in ALERT_ACTION_KINDS:
@@ -4545,7 +5233,7 @@ class DatasetManager(BaseResourceManager):
         limit: int = 50,
         offset: int = 0,
     ) -> Dict[str, Any]:
-        """Search the channels of a time-series dataset (timeseries README §5).
+        """Search the channels of a time-series dataset (https://docs.cyberwave.com/feature-reference/datasets/timeseries#list-and-search-channels).
 
         ``GET /api/v1/datasets/{uuid}/timeseries/channels``. Every token of
         ``q`` must appear in ``channel_id label unit type``; ``type``,
@@ -4585,7 +5273,7 @@ class DatasetManager(BaseResourceManager):
         end: Union[str, datetime],
         limit: int = 100000,
     ) -> Dict[str, Any]:
-        """Readings of up to 200 channels with ``start <= time < end`` (timeseries README §5).
+        """Readings of up to 200 channels with ``start <= time < end`` (https://docs.cyberwave.com/feature-reference/datasets/timeseries#read-rows).
 
         ``GET /api/v1/datasets/{uuid}/timeseries/rows``. ``start`` and ``end``
         are ISO-8601 strings or datetimes (naive values are UTC). Returns
@@ -4611,6 +5299,89 @@ class DatasetManager(BaseResourceManager):
             path_params={"uuid": str(dataset_id)},
             query_params=query,
             operation=f"read rows of dataset {dataset_id}",
+        )
+
+    def window(
+        self,
+        dataset_id: str,
+        channels: Optional[Union[str, List[str]]] = None,
+        *,
+        signal: Optional[str] = None,
+        thing: Optional[str] = None,
+        type: Optional[str] = None,
+        q: Optional[str] = None,
+        range: str = "last_n",
+        window_readings: Optional[int] = None,
+        window_duration: Optional[int] = None,
+        max_age_seconds: Optional[int] = None,
+        start: Optional[Union[str, datetime]] = None,
+        end: Optional[Union[str, datetime]] = None,
+        step_seconds: Optional[int] = None,
+        start_at: Optional[Union[str, datetime]] = None,
+        at_end: Optional[str] = None,
+        node_uuid: Optional[str] = None,
+        execution_uuid: Optional[str] = None,
+        activation_index: int = 0,
+    ) -> Dict[str, Any]:
+        """A window of a time-series dataset, as columns (the Data Source Dataset window).
+
+        ``GET /api/v1/datasets/{uuid}/timeseries/window``. Pick 1 to 32
+        ``channels``, or match them with ``signal``, ``thing``, ``type`` and
+        ``q`` (1 to 32 must match). ``range="last_n"`` returns the newest
+        ``window_readings`` (1 to 100) per channel up to ``end`` (default:
+        the last reading) and within ``max_age_seconds`` (10 s to 30 days),
+        or with ``window_duration`` (10 s to 24 h) every reading of that
+        span; ``range="between"`` returns ``[start, end)``, at most 24 hours.
+
+        Returns ``{"series": {channel: [oldest, ..., newest]}, "timestamps",
+        "units", "counts", "complete", "truncated", "columns", "sources",
+        "window_end", "newest_at"}``. A selection outside the limits raises
+        ``CyberwaveAPIError`` (422) naming the problem.
+
+        ``range="step"`` (``step_seconds`` 10, 60, 600, 3600 or 86400,
+        ``start_at``, ``at_end`` "stop" or "loop") reads the next slice of a
+        workflow node's stream on every call; pass ``node_uuid``, and
+        ``execution_uuid`` so a retried call, or another call for the same
+        run, gets the same window back (``activation_index`` is no longer used
+        by the platform). Moving the node's stream on needs write access to
+        its workflow or to the dataset; without it, the call returns the next
+        window without moving on, and ``cursor.peek`` is set, with a
+        ``cursor.note`` saying why.
+        """
+        query: List[Tuple[str, Any]] = []
+        if channels is not None:
+            channel_ids = (
+                [channels] if isinstance(channels, str) else [str(c) for c in channels]
+            )
+            query += [("channel", c) for c in channel_ids]
+        for key, value in (
+            ("signal", signal),
+            ("thing", thing),
+            ("type", type),
+            ("q", q),
+            ("range", range),
+            ("window_readings", window_readings),
+            ("window_duration", window_duration),
+            ("max_age_seconds", max_age_seconds),
+            ("step_seconds", step_seconds),
+            ("at_end", at_end),
+            ("node_uuid", node_uuid),
+            ("execution_uuid", execution_uuid),
+        ):
+            if value is not None:
+                query.append((key, value))
+        if node_uuid is not None:
+            query.append(("activation_index", int(activation_index)))
+        for key, moment in (("start", start), ("end", end), ("start_at", start_at)):
+            if moment is not None:
+                query.append((key, _iso_utc(moment)))
+        return _json_request(
+            self,
+            "GET",
+            "/api/v1/datasets/{uuid}/timeseries/window",
+            path_params={"uuid": str(dataset_id)},
+            query_params=query,
+            operation=f"read a window of dataset {dataset_id}",
         )
 
     def visualize(self, dataset: "DatasetSchema | str") -> str:
@@ -5153,133 +5924,6 @@ class DatasetManager(BaseResourceManager):
             )
 
 
-class ReplayFeedManager(BaseResourceManager):
-    """Recorded data feeds of an environment (replay-feed README §3.2).
-
-    A feed is the backend task that plays the channels bound with
-    ``use_recorded`` into the environment's twins as live metrics. Every
-    method returns the feed as a dict (``ReplayFeedSchema``: ``uuid``,
-    ``status`` queued|playing|paused|stopped|finished|failed, ``run_id``,
-    ``start``, ``end``, ``speed``, ``loop``, ``data_time``, ``source_type``,
-    ``stop_reason``, ``messages_sent``, ``bindings``, ...). ``feed_id`` takes
-    such a dict or the feed's uuid.
-    """
-
-    _FEEDS = "/api/v1/environments/{uuid}/replay-feeds"
-    _FEED = "/api/v1/environments/{uuid}/replay-feeds/{feed_uuid}"
-
-    def _request(
-        self,
-        method: str,
-        resource_path: str,
-        environment_id: str,
-        operation: str,
-        feed_id: Optional[str] = None,
-        body: Optional[Dict[str, Any]] = None,
-    ) -> Dict[str, Any]:
-        path_params = {"uuid": str(environment_id)}
-        if feed_id is not None:
-            path_params["feed_uuid"] = _uuid_of(feed_id)
-        return _json_request(
-            self,
-            method,
-            resource_path,
-            path_params=path_params,
-            body=body,
-            operation=operation,
-        )
-
-    def start(
-        self,
-        environment_id: str,
-        start: Union[str, datetime],
-        end: Optional[Union[str, datetime]] = None,
-        speed: float = 1.0,
-        loop: bool = False,
-        run_id: Optional[str] = None,
-        source_type: str = "auto",
-        **options: Any,
-    ) -> Dict[str, Any]:
-        """Start a feed at data time ``start``, replacing the environment's active one.
-
-        ``start``/``end`` are ISO-8601 strings or datetimes (naive = UTC);
-        ``end`` defaults to the end of coverage. ``speed`` is the playback
-        factor, ``loop`` restarts at ``start`` instead of finishing,
-        ``source_type`` is ``"auto"`` (``sim`` while a simulation runs, else
-        ``edge``), ``"edge"`` or ``"sim"``. Extra keywords (``max_duration_s``,
-        ``tick_seconds``) go into the body as they are. 422 (no slot uses
-        recorded data, a dataset missing, ``end <= start``) raises
-        ``CyberwaveAPIError`` with the backend's reason.
-        """
-        body: Dict[str, Any] = {
-            "start": _iso_utc(start),
-            "speed": float(speed),
-            "loop": bool(loop),
-            "source_type": source_type,
-        }
-        if end is not None:
-            body["end"] = _iso_utc(end)
-        if run_id:
-            body["run_id"] = run_id
-        body.update(options)
-        return self._request(
-            "POST",
-            self._FEEDS,
-            environment_id,
-            f"start replay feed in environment {environment_id}",
-            body=body,
-        )
-
-    def current(self, environment_id: str) -> Dict[str, Any]:
-        """The non-terminal feed, else the most recent one; 404 raises when there is none."""
-        return self._request(
-            "GET",
-            self._FEEDS + "/current",
-            environment_id,
-            f"get current replay feed of environment {environment_id}",
-        )
-
-    def get(self, environment_id: str, feed_id: str) -> Dict[str, Any]:
-        """One feed of the environment by uuid."""
-        return self._request(
-            "GET",
-            self._FEED,
-            environment_id,
-            f"get replay feed {feed_id}",
-            feed_id=feed_id,
-        )
-
-    def pause(self, environment_id: str, feed_id: str) -> Dict[str, Any]:
-        """Pause a playing feed (409 when it is not playing)."""
-        return self._request(
-            "POST",
-            self._FEED + "/pause",
-            environment_id,
-            f"pause replay feed {feed_id}",
-            feed_id=feed_id,
-        )
-
-    def resume(self, environment_id: str, feed_id: str) -> Dict[str, Any]:
-        """Resume a paused feed (409 when it is not paused)."""
-        return self._request(
-            "POST",
-            self._FEED + "/resume",
-            environment_id,
-            f"resume replay feed {feed_id}",
-            feed_id=feed_id,
-        )
-
-    def stop(self, environment_id: str, feed_id: str) -> Dict[str, Any]:
-        """Stop a feed; its injected readings are cleared (409 when already ended)."""
-        return self._request(
-            "POST",
-            self._FEED + "/stop",
-            environment_id,
-            f"stop replay feed {feed_id}",
-            feed_id=feed_id,
-        )
-
-
 class AssetKitManager(BaseResourceManager):
     """Catalog kits (``/api/v1/asset-kits``): a root asset with docked component
     assets, so an assembly can be dropped into an environment in one step.
@@ -5341,7 +5985,7 @@ class AssetKitManager(BaseResourceManager):
         components: List[Dict[str, Any]],
         description: Optional[str] = None,
     ) -> Dict[str, Any]:
-        """Register a kit and give its asset ``registry_id`` (e.g. ``cyberwave/server-rack-42u-20x2u``).
+        """Register a kit and give its asset ``registry_id`` (e.g. ``cyberwave/workcell-2x-arm``).
 
         ``components`` are ordered parent before child, exactly one without a
         ``parent_key`` (the root): ``{"key", "asset_registry_id" | "asset_uuid",
@@ -5414,3 +6058,45 @@ class AssetKitManager(BaseResourceManager):
             body=body,
             operation=f"instantiate asset kit {kit_id}",
         )
+
+
+def _replay_feeds_removed(method: str) -> NoReturn:
+    raise CyberwaveError(
+        f"cw.replay_feeds.{method}() no longer works: replay feeds were removed "
+        f"from the platform, and {_PLAY_DATASET_FROM_A_SCRIPT}."
+    )
+
+
+class ReplayFeedManager(BaseResourceManager):
+    """Removed: replay feeds, which played a dataset into the twins, are gone.
+
+    ``cw.replay_feeds`` stays so that code written for it fails with an
+    explanation: every method raises ``CyberwaveError``. A sensor's binding to
+    a dataset is shown in Replay mode only. To feed a dataset's rows into the
+    twins in Live or Simulation, publish them from a script, such as the SDK
+    example ``examples/timeseries_replay/player.py``.
+    """
+
+    def start(self, *args: Any, **kwargs: Any) -> NoReturn:
+        """Removed; raises ``CyberwaveError``."""
+        _replay_feeds_removed("start")
+
+    def current(self, *args: Any, **kwargs: Any) -> NoReturn:
+        """Removed; raises ``CyberwaveError``."""
+        _replay_feeds_removed("current")
+
+    def get(self, *args: Any, **kwargs: Any) -> NoReturn:
+        """Removed; raises ``CyberwaveError``."""
+        _replay_feeds_removed("get")
+
+    def pause(self, *args: Any, **kwargs: Any) -> NoReturn:
+        """Removed; raises ``CyberwaveError``."""
+        _replay_feeds_removed("pause")
+
+    def resume(self, *args: Any, **kwargs: Any) -> NoReturn:
+        """Removed; raises ``CyberwaveError``."""
+        _replay_feeds_removed("resume")
+
+    def stop(self, *args: Any, **kwargs: Any) -> NoReturn:
+        """Removed; raises ``CyberwaveError``."""
+        _replay_feeds_removed("stop")

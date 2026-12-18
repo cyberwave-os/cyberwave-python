@@ -11,8 +11,11 @@ stubs are in place before the import chain is triggered.
 import gc
 import sys
 import types
+from collections.abc import Iterator
 from typing import Any
+from unittest.mock import MagicMock, patch
 
+import paho.mqtt.client as mqtt
 import pytest
 
 from _rest_probe import rest_module_is_real
@@ -118,6 +121,8 @@ class _DefaultApiStub:
 
 
 def _rest_attr(name: str):
+    if name.startswith("__"):
+        raise AttributeError(name)
     if name == "ApiClient":
         return _ApiClientStub
     if name == "Configuration":
@@ -160,3 +165,12 @@ def _force_gc_after_test():
     """Force garbage collection after each test to prevent memory accumulation."""
     yield
     gc.collect()
+
+
+@pytest.fixture
+def paho() -> Iterator[MagicMock]:
+    """The paho client ``cyberwave.mqtt`` builds, mocked; every publish succeeds."""
+    with patch("cyberwave.mqtt.mqtt.Client") as client_cls:
+        paho = client_cls.return_value
+        paho.publish.return_value = MagicMock(rc=mqtt.MQTT_ERR_SUCCESS)
+        yield paho

@@ -25,11 +25,11 @@ from pydantic_core import to_jsonable_python
 
 class TwinUniversalSchemaPatchSchema(BaseModel):
     """
-    Schema for patching twin universal schema.
+    One JSON Pointer operation against a twin's ``universal_schema``.  The same payload as the asset endpoint's, so the two accept the same requests: a ``remove`` carries no ``value`` (RFC 6902), and an unsupported op (``move``) reaches the patch service and gets its 400 naming the supported ops, not a 422.
     """ # noqa: E501
     op: StrictStr
     path: StrictStr
-    value: Optional[Any]
+    value: Optional[Any] = None
     expected_schema_hash: Optional[StrictStr] = None
     __properties: ClassVar[List[str]] = ["op", "path", "value", "expected_schema_hash"]
 

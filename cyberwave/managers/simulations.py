@@ -22,6 +22,7 @@ from ..exceptions import (
 )
 from ..resources import BaseResourceManager
 from ..twin.runtime_state import RUNTIME_MODE_SIMULATION, active_runtime_mode
+from .simulation_clock import SimulationClock
 
 logger = logging.getLogger(__name__)
 
@@ -114,6 +115,10 @@ def _validate_backend_selection(
 # frontend use.
 TERMINAL_STATUSES = frozenset({"completed", "failed", "stopped"})
 
+# Guards creating a handle's clock, so threads that read ``sim.clock`` together
+# get the same one.
+_CLOCK_INIT_LOCK = threading.Lock()
+
 
 @dataclass
 class Simulation:
@@ -127,6 +132,9 @@ class Simulation:
     raw: Dict[str, Any] = field(default_factory=dict)
     _manager: Optional["SimulationManager"] = field(
         default=None, repr=False, compare=False
+    )
+    _clock: Optional[SimulationClock] = field(
+        default=None, init=False, repr=False, compare=False
     )
 
     @classmethod
@@ -171,6 +179,25 @@ class Simulation:
         """Configured run duration in seconds, if the backend reported one."""
         value = self.raw.get("total_duration_s")
         return float(value) if isinstance(value, (int, float)) else None
+
+    @property
+    def clock(self) -> SimulationClock:
+        """This run's simulation time, estimated from its progress reports.
+
+        The same :class:`~cyberwave.managers.simulation_clock.SimulationClock`
+        on every access, so reads share one anchor::
+
+            sim.clock.now()            # estimated simulation time, in seconds
+            sim.clock.sleep(10)        # until 10 s of simulation time have passed
+            sim.clock.wait_until(120)  # until the run reaches 120 s
+
+        Its reads raise ``SimulationClockUnavailableError`` while the run has
+        no current progress report or is not running.
+        """
+        with _CLOCK_INIT_LOCK:
+            if self._clock is None:
+                self._clock = SimulationClock(self)
+            return self._clock
 
     def refresh(self) -> "Simulation":
         """Re-fetch this run's status from the backend (in place)."""

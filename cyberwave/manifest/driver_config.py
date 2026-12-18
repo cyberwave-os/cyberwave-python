@@ -35,6 +35,11 @@ TWIN_POINTCLOUD_TOPIC_SLUG = "cyberwave/twin/{twin_uuid}/pointcloud"
 #: message is stored as one ``twin_frame_poses`` telemetry row. The interface
 #: registry maps ``TopicSpec(namespace="twin", leaf="frame_poses")`` to it.
 TWIN_FRAME_POSES_TOPIC_SLUG = "cyberwave/twin/{twin_uuid}/frame_poses"
+#: Their velocities and accelerations, sent by ``publish_frame_twists`` and
+#: ``publish_frame_accelerations`` and stored the same way, as
+#: ``twin_frame_twists`` and ``twin_frame_accelerations`` rows.
+TWIN_FRAME_TWISTS_TOPIC_SLUG = "cyberwave/twin/{twin_uuid}/frame_twists"
+TWIN_FRAME_ACCELERATIONS_TOPIC_SLUG = "cyberwave/twin/{twin_uuid}/frame_accelerations"
 
 InboundStream = Literal[
     "pose", "joints", "power", "camera", "imu", "gps", "depth", "pointcloud"
@@ -60,7 +65,7 @@ _LISTEN_FILTER_NAMES = frozenset(
     {"pose", "joints", "power", "camera", "imu", "depth", "pointcloud"}
 )
 
-_LOCOMOTION_COMMANDS = frozenset(
+LOCOMOTION_COMMANDS = frozenset(
     {
         "move_forward",
         "move_backward",
@@ -269,7 +274,7 @@ def supported_transports_from_metadata(
 def has_locomotion_commands(bundle: dict[str, Any] | None) -> bool:
     """True when the bundle advertises standard locomotion MQTT commands."""
     supported = set(supported_mqtt_commands(bundle))
-    return bool(supported & _LOCOMOTION_COMMANDS)
+    return bool(supported & LOCOMOTION_COMMANDS)
 
 
 def has_joint_update_topic(bundle: dict[str, Any] | None) -> bool:

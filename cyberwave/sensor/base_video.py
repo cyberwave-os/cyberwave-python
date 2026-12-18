@@ -23,6 +23,7 @@ from aiortc import (
     VideoStreamTrack,
 )
 
+from ..utils.source_time import CLOCK_ID_KEY, local_clock_id
 from ..utils.time_reference import monotonic_seconds
 from ._reconnect import (
     FAST_RECONNECT_ATTEMPTS,
@@ -36,6 +37,7 @@ from .ice import DEFAULT_TURN_SERVERS, complete_ice_lite_answer, effective_ice_s
 from .ice_consent import ConsentWatch, apply_ice_consent_patch, watch_consent_expiry
 from .loop_lag import EventLoopLagProbe
 from .peer_close import close_peer_connection
+from .rtp import VIDEO_CLOCK_HZ
 
 if TYPE_CHECKING:
     from ..mqtt_client import CyberwaveMQTTClient
@@ -180,6 +182,37 @@ def read_liveness_counter(track: Any) -> int:
     return getattr(track, "frame_count", 0)
 
 
+def mark_keyframe(frame: Any) -> None:
+    """Ask the encoder to code *frame* as a keyframe, where PyAV allows it."""
+    try:
+        from av.video.frame import PictureType
+
+        frame.pict_type = PictureType.I
+    except (ImportError, AttributeError):
+        pass
+    try:
+        frame.key_frame = 1
+    except AttributeError:
+        pass
+
+
+class RtpClock:
+    """RTP time of frames sent as they arrive: 90 kHz from the first, always rising."""
+
+    def __init__(self) -> None:
+        self._origin: Optional[float] = None
+        self._last = -1
+
+    def pts(self, seconds: float) -> int:
+        """*seconds* (monotonic) as RTP time, at least one past the last."""
+        if self._origin is None:
+            self._origin = seconds
+        self._last = max(
+            self._last + 1, round((seconds - self._origin) * VIDEO_CLOCK_HZ)
+        )
+        return self._last
+
+
 # =============================================================================
 # Abstract Base Classes
 # =============================================================================
@@ -291,6 +324,40 @@ class BaseVideoTrack(VideoStreamTrack, abc.ABC):
             self.sync_frame_time_base_num = time_base_num
             self.sync_frame_time_base_den = time_base_den
 
+    def _record_sent_frame(
+        self,
+        frame: Any,
+        capture_wall_time: Optional[float],
+        capture_monotonic: Optional[float],
+        *,
+        anchor: bool = True,
+    ) -> None:
+        """Sync bookkeeping for *frame* (its ``pts`` and ``time_base`` set), then count it.
+
+        The first stamped frame from ``sync_frame_target`` on anchors the stream;
+        a placeholder (no stamps) or ``anchor=False`` (a repeat) never does.
+        """
+        index = self.frame_count
+        if index == 0:
+            self.frame_0_timestamp = capture_wall_time
+            self.frame_0_timestamp_monotonic = capture_monotonic
+        sync = {
+            "frame_index": index,
+            "pts": frame.pts,
+            "time_base_num": frame.time_base.numerator,
+            "time_base_den": frame.time_base.denominator,
+        }
+        self._store_frame_metadata_for_sync(
+            capture_wall_time=capture_wall_time,
+            capture_monotonic=capture_monotonic,
+            **sync,
+        )
+        if anchor and capture_wall_time is not None and capture_monotonic is not None:
+            if self.sync_frame_pts is None and index > self.sync_frame_target:
+                self.sync_frame_target = index
+            self._capture_sync_frame(capture_wall_time, capture_monotonic, **sync)
+        self.frame_count = index + 1
+
     def get_stream_attributes(self) -> Dict[str, Any]:
         """Get streaming attributes for the offer payload.
 
@@ -310,6 +377,36 @@ class BaseVideoTrack(VideoStreamTrack, abc.ABC):
     def close(self):
         """Release camera resources."""
         raise NotImplementedError("Subclasses must implement this method")
+
+
+#: The twin whose clock a camera stream aligns to: the robot it is docked under.
+SYNC_REFERENCE_TWIN_UUID_KEY = "sync_reference_twin_uuid"
+
+
+def add_stream_clock_id(
+    payload: Dict[str, Any], reference_twin_uuid: Optional[str] = None
+) -> Dict[str, Any]:
+    """Declare the ``clock_id`` of a stream's monotonic stamps on *payload*.
+
+    Video frames are stamped from
+    :func:`~cyberwave.utils.time_reference.monotonic_seconds` (the video sync
+    data's ``capture_monotonic_ns``, ``timestamp_monotonic``), the clock joint
+    updates' ``source_timestamp_ns`` comes from. A matching ``clock_id`` means
+    the two share a timebase; it does not by itself make a synced recording.
+
+    *reference_twin_uuid* names the robot the stream aligns to, the camera's
+    local master from rig discovery, and is declared as
+    ``sync_reference_twin_uuid``. A recording uses the camera's frames on that
+    robot's timeline only when both are declared and the ``clock_id`` values
+    match. Both are left out when the clock can't be named.
+    """
+    clock_id = local_clock_id()
+    if clock_id is None:
+        return payload
+    payload[CLOCK_ID_KEY] = clock_id
+    if reference_twin_uuid:
+        payload[SYNC_REFERENCE_TWIN_UUID_KEY] = str(reference_twin_uuid)
+    return payload
 
 
 class BaseVideoStreamer(abc.ABC):
@@ -360,6 +457,9 @@ class BaseVideoStreamer(abc.ABC):
         """
         self.client = client
         self.twin_uuid: Optional[str] = twin_uuid
+        #: The robot this stream aligns to, set by the driver from rig discovery.
+        #: Declared with the stream's ``clock_id``; see :func:`add_stream_clock_id`.
+        self.sync_reference_twin_uuid: Optional[str] = None
         self.camera_name: Optional[str] = camera_name
         self.stream_source: Optional[str] = stream_source
         self.stream_instance_id: Optional[str] = stream_instance_id
@@ -469,6 +569,7 @@ class BaseVideoStreamer(abc.ABC):
             "sensor": self.camera_name,
             "session_id": f"{self.client.client_id}_{self.camera_name}",
         }
+        add_stream_clock_id(payload, self.sync_reference_twin_uuid)
         self._publish_message(topic, payload)
         logger.info(
             f"Published camera_sync_frame: frame_index={frame_index}, pts={pts}, "
@@ -819,6 +920,9 @@ class BaseVideoStreamer(abc.ABC):
             "track_id": self.streamer.id if self.streamer else None,
             "session_id": f"{self.client.client_id}_{self.camera_name}",
         }
+        # The stream's clock, declared once: the video sync data's
+        # capture_monotonic_ns and timestamp_monotonic come from it.
+        add_stream_clock_id(offer_payload, self.sync_reference_twin_uuid)
         if self.stream_source:
             offer_payload["stream_source"] = self.stream_source
         if self.stream_instance_id:

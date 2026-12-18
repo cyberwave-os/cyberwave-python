@@ -33,12 +33,13 @@ class OrganizationCreditAccountSchema(BaseModel):
     warning_threshold_credits: StrictStr
     enforcement_enabled: StrictBool
     rates: Dict[str, Dict[str, StrictStr]]
+    can_pay_hardware_with_credits: Optional[StrictBool] = False
     manual_block: Optional[StrictBool] = False
     manual_block_reason: Optional[StrictStr] = ''
     billing_provider: Optional[StrictStr] = 'stripe'
     billing_provider_label: Optional[StrictStr] = 'Direct billing'
     billing_status: Optional[StrictStr] = ''
-    __properties: ClassVar[List[str]] = ["organization_uuid", "balance_credits", "status", "warning_threshold_credits", "enforcement_enabled", "rates", "manual_block", "manual_block_reason", "billing_provider", "billing_provider_label", "billing_status"]
+    __properties: ClassVar[List[str]] = ["organization_uuid", "balance_credits", "status", "warning_threshold_credits", "enforcement_enabled", "rates", "can_pay_hardware_with_credits", "manual_block", "manual_block_reason", "billing_provider", "billing_provider_label", "billing_status"]
 
     model_config = ConfigDict(
         validate_by_name=True,
@@ -97,6 +98,7 @@ class OrganizationCreditAccountSchema(BaseModel):
             "warning_threshold_credits": obj.get("warning_threshold_credits"),
             "enforcement_enabled": obj.get("enforcement_enabled"),
             "rates": obj.get("rates"),
+            "can_pay_hardware_with_credits": obj.get("can_pay_hardware_with_credits") if obj.get("can_pay_hardware_with_credits") is not None else False,
             "manual_block": obj.get("manual_block") if obj.get("manual_block") is not None else False,
             "manual_block_reason": obj.get("manual_block_reason") if obj.get("manual_block_reason") is not None else '',
             "billing_provider": obj.get("billing_provider") if obj.get("billing_provider") is not None else 'stripe',

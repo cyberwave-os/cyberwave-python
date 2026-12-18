@@ -10,7 +10,7 @@ to deliver a delightful developer experience.
 
 Architecture:
 - cyberwave/client.py: Main Cyberwave client integrating REST and MQTT
-- cyberwave/twin.py: High-level Twin abstraction for controlling digital twins
+- cyberwave/twin/classes.py: High-level Twin abstraction for controlling digital twins
 - cyberwave/resources.py: Resource managers (Workspaces, Projects, etc.)
 - cyberwave/mqtt_client.py: MQTT client wrapper for real-time updates
 - cyberwave/compact.py: Simplified module-level API

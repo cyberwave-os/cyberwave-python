@@ -558,11 +558,15 @@ class Cyberwave:
         self.datasets = DatasetManager(self.api)
         self.edges = EdgeManager(self.api)
         self.twins = TwinManager(self.api, client=self)
+        # Removed: every method raises an error that says what replaces it.
         self.replay_feeds = ReplayFeedManager(self.api)
         self.asset_kits = AssetKitManager(self.api, client=self)
         from cyberwave.managers.policies import PolicyManager
 
         self.policies = PolicyManager(self)
+        from cyberwave.managers.private_drivers import PrivateDriverManager
+
+        self.private_drivers = PrivateDriverManager(self.api)
         self.actions = ActionsClient(self._api_client)
         self.agents = AgentManager(self._api_client)
         self.control = self.agents.control

@@ -47,6 +47,20 @@ def test_classify_colored_is_pointcloud() -> None:
     assert item.types == frozenset({RecordingType.POINTCLOUD})
 
 
+@pytest.mark.parametrize(
+    ("recording_type", "expected"),
+    [
+        ("depth_map", RecordingType.DEPTH),
+        ("pointcloud", RecordingType.POINTCLOUD),
+        ("pointcloud_rgb", RecordingType.POINTCLOUD),
+    ],
+)
+def test_classify_a_sensor_recording_by_its_own_type(recording_type, expected) -> None:
+    """Native Parquet parts carry no camera link, only their recording type."""
+    item = _item("r1", "t1", {"recording_type": recording_type})
+    assert item.types == frozenset({expected})
+
+
 def test_classify_depth_camera_with_colored_is_camera_depth_pointcloud() -> None:
     item = _item(
         "r1",

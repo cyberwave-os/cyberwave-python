@@ -35,7 +35,11 @@ class FlightPlanSchema(BaseModel):
     version: StrictInt
     status: StrictStr
     plan_sha256: StrictStr
+    archived_at: Optional[datetime] = None
+    is_current: Optional[StrictBool] = Field(default=False, description="Latest plan announcement selected for this twin, not delivery or execution confirmation.")
+    project_uuid: Optional[StrictStr] = None
     mission: Dict[str, Any]
+    source_project: Dict[str, Any]
     validation_report: Dict[str, Any]
     envelope: Dict[str, Any]
     envelope_provenance: Dict[str, StrictStr]
@@ -47,7 +51,7 @@ class FlightPlanSchema(BaseModel):
     created_at: datetime
     export_urls: Optional[Dict[str, StrictStr]] = None
     independent_approval_required: Optional[StrictBool] = Field(default=False, description="The twin's policy requires an approver other than created_by (four eyes). Informational; approval enforces it.")
-    __properties: ClassVar[List[str]] = ["uuid", "twin_uuid", "environment_uuid", "name", "version", "status", "plan_sha256", "mission", "validation_report", "envelope", "envelope_provenance", "created_by_uuid", "approved_by_uuid", "approved_at", "loaded_by_uuid", "loaded_at", "created_at", "export_urls", "independent_approval_required"]
+    __properties: ClassVar[List[str]] = ["uuid", "twin_uuid", "environment_uuid", "name", "version", "status", "plan_sha256", "archived_at", "is_current", "project_uuid", "mission", "source_project", "validation_report", "envelope", "envelope_provenance", "created_by_uuid", "approved_by_uuid", "approved_at", "loaded_by_uuid", "loaded_at", "created_at", "export_urls", "independent_approval_required"]
 
     model_config = ConfigDict(
         validate_by_name=True,
@@ -92,6 +96,16 @@ class FlightPlanSchema(BaseModel):
         # and model_fields_set contains the field
         if self.environment_uuid is None and "environment_uuid" in self.model_fields_set:
             _dict['environment_uuid'] = None
+
+        # set to None if archived_at (nullable) is None
+        # and model_fields_set contains the field
+        if self.archived_at is None and "archived_at" in self.model_fields_set:
+            _dict['archived_at'] = None
+
+        # set to None if project_uuid (nullable) is None
+        # and model_fields_set contains the field
+        if self.project_uuid is None and "project_uuid" in self.model_fields_set:
+            _dict['project_uuid'] = None
 
         # set to None if created_by_uuid (nullable) is None
         # and model_fields_set contains the field
@@ -142,7 +156,11 @@ class FlightPlanSchema(BaseModel):
             "version": obj.get("version"),
             "status": obj.get("status"),
             "plan_sha256": obj.get("plan_sha256"),
+            "archived_at": obj.get("archived_at"),
+            "is_current": obj.get("is_current") if obj.get("is_current") is not None else False,
+            "project_uuid": obj.get("project_uuid"),
             "mission": obj.get("mission"),
+            "source_project": obj.get("source_project"),
             "validation_report": obj.get("validation_report"),
             "envelope": obj.get("envelope"),
             "envelope_provenance": obj.get("envelope_provenance"),

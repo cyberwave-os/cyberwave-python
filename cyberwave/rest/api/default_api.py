@@ -113,9 +113,16 @@ from cyberwave.rest.models.environment_geo_settings_patch_schema import Environm
 from cyberwave.rest.models.environment_mode_schema import EnvironmentModeSchema
 from cyberwave.rest.models.environment_move_destination_schema import EnvironmentMoveDestinationSchema
 from cyberwave.rest.models.environment_navigation_settings_patch_schema import EnvironmentNavigationSettingsPatchSchema
+from cyberwave.rest.models.environment_occupancy_map_anchor_result_schema import EnvironmentOccupancyMapAnchorResultSchema
 from cyberwave.rest.models.environment_occupancy_map_generate_schema import EnvironmentOccupancyMapGenerateSchema
 from cyberwave.rest.models.environment_occupancy_map_result_schema import EnvironmentOccupancyMapResultSchema
+from cyberwave.rest.models.environment_photo_upload_schema import EnvironmentPhotoUploadSchema
 from cyberwave.rest.models.environment_presence_request_schema import EnvironmentPresenceRequestSchema
+from cyberwave.rest.models.environment_procedural_primitive_bulk_create_result_schema import EnvironmentProceduralPrimitiveBulkCreateResultSchema
+from cyberwave.rest.models.environment_procedural_primitive_bulk_create_schema import EnvironmentProceduralPrimitiveBulkCreateSchema
+from cyberwave.rest.models.environment_procedural_primitive_bulk_delete_result_schema import EnvironmentProceduralPrimitiveBulkDeleteResultSchema
+from cyberwave.rest.models.environment_procedural_primitive_bulk_delete_schema import EnvironmentProceduralPrimitiveBulkDeleteSchema
+from cyberwave.rest.models.environment_procedural_primitive_bulk_update_schema import EnvironmentProceduralPrimitiveBulkUpdateSchema
 from cyberwave.rest.models.environment_procedural_primitive_create_schema import EnvironmentProceduralPrimitiveCreateSchema
 from cyberwave.rest.models.environment_procedural_primitive_delete_schema import EnvironmentProceduralPrimitiveDeleteSchema
 from cyberwave.rest.models.environment_procedural_primitive_patch_schema import EnvironmentProceduralPrimitivePatchSchema
@@ -127,6 +134,7 @@ from cyberwave.rest.models.environment_sensor_status_schema import EnvironmentSe
 from cyberwave.rest.models.environment_sensor_status_window_schema import EnvironmentSensorStatusWindowSchema
 from cyberwave.rest.models.environment_snapshot_create_schema import EnvironmentSnapshotCreateSchema
 from cyberwave.rest.models.environment_snapshot_schema import EnvironmentSnapshotSchema
+from cyberwave.rest.models.environment_spatial_changes_schema import EnvironmentSpatialChangesSchema
 from cyberwave.rest.models.environment_stop_everything_schema import EnvironmentStopEverythingSchema
 from cyberwave.rest.models.environment_universal_schema_patch_schema import EnvironmentUniversalSchemaPatchSchema
 from cyberwave.rest.models.environment_visual_observation_schema import EnvironmentVisualObservationSchema
@@ -300,9 +308,6 @@ from cyberwave.rest.models.remote_access_ok_schema import RemoteAccessOkSchema
 from cyberwave.rest.models.remote_access_session_schema import RemoteAccessSessionSchema
 from cyberwave.rest.models.remote_access_state_schema import RemoteAccessStateSchema
 from cyberwave.rest.models.remove_member_response import RemoveMemberResponse
-from cyberwave.rest.models.replay_feed_schema import ReplayFeedSchema
-from cyberwave.rest.models.replay_feed_start_schema import ReplayFeedStartSchema
-from cyberwave.rest.models.replay_feed_update_schema import ReplayFeedUpdateSchema
 from cyberwave.rest.models.replay_timeline_window_events_response_schema import ReplayTimelineWindowEventsResponseSchema
 from cyberwave.rest.models.reset_joint_homes_schema import ResetJointHomesSchema
 from cyberwave.rest.models.resource_metrics_schema import ResourceMetricsSchema
@@ -313,9 +318,13 @@ from cyberwave.rest.models.sample_collection_input import SampleCollectionInput
 from cyberwave.rest.models.sample_review_input import SampleReviewInput
 from cyberwave.rest.models.send_depth_twin_entry import SendDepthTwinEntry
 from cyberwave.rest.models.sensor_merge_patch_schema import SensorMergePatchSchema
+from cyberwave.rest.models.sensors_off_request_schema import SensorsOffRequestSchema
+from cyberwave.rest.models.sensors_off_response_schema import SensorsOffResponseSchema
 from cyberwave.rest.models.setup_intent_response_schema import SetupIntentResponseSchema
 from cyberwave.rest.models.share_schema import ShareSchema
 from cyberwave.rest.models.shares_response_schema import SharesResponseSchema
+from cyberwave.rest.models.shipping_estimate_request_schema import ShippingEstimateRequestSchema
+from cyberwave.rest.models.shipping_estimate_response_schema import ShippingEstimateResponseSchema
 from cyberwave.rest.models.simulation_pose_commit_schema import SimulationPoseCommitSchema
 from cyberwave.rest.models.simulation_preflight_schema import SimulationPreflightSchema
 from cyberwave.rest.models.simulation_reset_schema import SimulationResetSchema
@@ -345,6 +354,7 @@ from cyberwave.rest.models.tax_preview_request_schema import TaxPreviewRequestSc
 from cyberwave.rest.models.tax_preview_response_schema import TaxPreviewResponseSchema
 from cyberwave.rest.models.team_member_response import TeamMemberResponse
 from cyberwave.rest.models.template_environment_schema import TemplateEnvironmentSchema
+from cyberwave.rest.models.terrain_heights_schema import TerrainHeightsSchema
 from cyberwave.rest.models.terrain_profile_request_schema import TerrainProfileRequestSchema
 from cyberwave.rest.models.timeseries_channel_page_schema import TimeseriesChannelPageSchema
 from cyberwave.rest.models.timeseries_rows_response_schema import TimeseriesRowsResponseSchema
@@ -9342,7 +9352,7 @@ class DefaultApi:
     ) -> Dict[str, object]:
         """Get Asset Kinematics
 
-        Get asset kinematics by UUID or registry_id. Supports both authenticated and anonymous access (for public assets).
+        Get asset kinematics by UUID or registry_id. Supports both authenticated and anonymous access (for public assets).  Served from ``universal_schema``, in the ``{\"joints\": [...], \"links\": [...]}`` shape this endpoint has always returned. ``Asset.kinematics`` is a URDF-parse-derived blob the ingest pipeline no longer writes, so it was ``{}`` for every asset created since and pre-patch geometry for older ones.
 
         :param uuid: (required)
         :type uuid: str
@@ -9409,7 +9419,7 @@ class DefaultApi:
     ) -> ApiResponse[Dict[str, object]]:
         """Get Asset Kinematics
 
-        Get asset kinematics by UUID or registry_id. Supports both authenticated and anonymous access (for public assets).
+        Get asset kinematics by UUID or registry_id. Supports both authenticated and anonymous access (for public assets).  Served from ``universal_schema``, in the ``{\"joints\": [...], \"links\": [...]}`` shape this endpoint has always returned. ``Asset.kinematics`` is a URDF-parse-derived blob the ingest pipeline no longer writes, so it was ``{}`` for every asset created since and pre-patch geometry for older ones.
 
         :param uuid: (required)
         :type uuid: str
@@ -9476,7 +9486,7 @@ class DefaultApi:
     ) -> RESTResponseType:
         """Get Asset Kinematics
 
-        Get asset kinematics by UUID or registry_id. Supports both authenticated and anonymous access (for public assets).
+        Get asset kinematics by UUID or registry_id. Supports both authenticated and anonymous access (for public assets).  Served from ``universal_schema``, in the ``{\"joints\": [...], \"links\": [...]}`` shape this endpoint has always returned. ``Asset.kinematics`` is a URDF-parse-derived blob the ingest pipeline no longer writes, so it was ``{}`` for every asset created since and pre-patch geometry for older ones.
 
         :param uuid: (required)
         :type uuid: str
@@ -12255,6 +12265,7 @@ class DefaultApi:
     @validate_call
     def src_app_api_assets_list_assets(
         self,
+        featured_first: Optional[StrictBool] = None,
         ordering: Optional[StrictStr] = None,
         limit: Annotated[Optional[Annotated[int, Field(le=1000, strict=True, ge=1)]], Field(description="Page size (default 60, max 1000)")] = None,
         offset: Optional[Annotated[int, Field(le=1000000, strict=True, ge=0)]] = None,
@@ -12291,6 +12302,8 @@ class DefaultApi:
         """List Assets
 
 
+        :param featured_first:
+        :type featured_first: bool
         :param ordering:
         :type ordering: str
         :param limit: Page size (default 60, max 1000)
@@ -12354,6 +12367,7 @@ class DefaultApi:
         """ # noqa: E501
 
         _param = self._src_app_api_assets_list_assets_serialize(
+            featured_first=featured_first,
             ordering=ordering,
             limit=limit,
             offset=offset,
@@ -12397,6 +12411,7 @@ class DefaultApi:
     @validate_call
     def src_app_api_assets_list_assets_with_http_info(
         self,
+        featured_first: Optional[StrictBool] = None,
         ordering: Optional[StrictStr] = None,
         limit: Annotated[Optional[Annotated[int, Field(le=1000, strict=True, ge=1)]], Field(description="Page size (default 60, max 1000)")] = None,
         offset: Optional[Annotated[int, Field(le=1000000, strict=True, ge=0)]] = None,
@@ -12433,6 +12448,8 @@ class DefaultApi:
         """List Assets
 
 
+        :param featured_first:
+        :type featured_first: bool
         :param ordering:
         :type ordering: str
         :param limit: Page size (default 60, max 1000)
@@ -12496,6 +12513,7 @@ class DefaultApi:
         """ # noqa: E501
 
         _param = self._src_app_api_assets_list_assets_serialize(
+            featured_first=featured_first,
             ordering=ordering,
             limit=limit,
             offset=offset,
@@ -12539,6 +12557,7 @@ class DefaultApi:
     @validate_call
     def src_app_api_assets_list_assets_without_preload_content(
         self,
+        featured_first: Optional[StrictBool] = None,
         ordering: Optional[StrictStr] = None,
         limit: Annotated[Optional[Annotated[int, Field(le=1000, strict=True, ge=1)]], Field(description="Page size (default 60, max 1000)")] = None,
         offset: Optional[Annotated[int, Field(le=1000000, strict=True, ge=0)]] = None,
@@ -12575,6 +12594,8 @@ class DefaultApi:
         """List Assets
 
 
+        :param featured_first:
+        :type featured_first: bool
         :param ordering:
         :type ordering: str
         :param limit: Page size (default 60, max 1000)
@@ -12638,6 +12659,7 @@ class DefaultApi:
         """ # noqa: E501
 
         _param = self._src_app_api_assets_list_assets_serialize(
+            featured_first=featured_first,
             ordering=ordering,
             limit=limit,
             offset=offset,
@@ -12676,6 +12698,7 @@ class DefaultApi:
 
     def _src_app_api_assets_list_assets_serialize(
         self,
+        featured_first,
         ordering,
         limit,
         offset,
@@ -12718,6 +12741,10 @@ class DefaultApi:
 
         # process the path parameters
         # process the query parameters
+        if featured_first is not None:
+            
+            _query_params.append(('featured_first', featured_first))
+            
         if ordering is not None:
             
             _query_params.append(('ordering', ordering))
@@ -15128,7 +15155,6 @@ class DefaultApi:
         self,
         uuid: StrictStr,
         sync: Optional[StrictBool] = None,
-        preserve_authored: Optional[StrictBool] = None,
         _request_timeout: Union[
             None,
             Annotated[StrictFloat, Field(gt=0)],
@@ -15144,14 +15170,12 @@ class DefaultApi:
     ) -> Dict[str, object]:
         """Rebuild Asset Universal Schema
 
-        Trigger regeneration of an Asset's universal_schema from its URDFProject.  By default, queues a Celery task and returns immediately. Pass `?sync=true` to execute synchronously and block until complete (useful for local testing).  The rebuild re-parses the stored URDF, which cannot express every schema field. By default everything authored outside the URDF is carried forward: per-joint `home_position`, `/sensors`, `/actuators`, `/extensions/cyberwave/capabilities` and `/collision_config`. Pass `?preserve_authored=false` to discard it and take the parse wholesale — the right choice when the URDF itself genuinely changed.  Returns:     {         \"queued\": bool,         \"asset_uuid\": \"...\",         \"urdf_project_uuid\": \"...\",         \"preserve_authored\": bool,     }
+        Rebuild an Asset's universal_schema from its URDFProject. **Destructive.**  The rebuild re-parses the pristine uploaded URDF (`{main_file_path}.orig`), applies this asset's catalog `asset_patches`, and stores the result. Any edit made through `PATCH .../universal-schema[/batch]` or a whole-schema `PUT /assets/{uuid}` since the last rebuild is **discarded**; a correction that must survive a rebuild belongs in this asset's `asset_patches` module. The served URDF and `served.zip` are re-rendered from the rebuilt schema.  By default, queues a Celery task and returns immediately. Pass `?sync=true` to execute synchronously and block until complete (useful for local testing); a failed build or rendering is then a 500 rather than a 200 over a stale file — or a 422 when the rebuilt schema would serve mesh references that name no file in the project while the URDF served now loads them. Nothing is published in either case.  A rebuild that stands down because a newer publish or file replacement landed while it rendered still answers 200: every writer that advances `served_generation` either publishes a schema itself or rebuilds from its new `.orig` right afterwards, so the asset converges on the newer input.  Returns:     {         \"queued\": bool,         \"asset_uuid\": \"...\",         \"urdf_project_uuid\": \"...\",         \"patch_operations\": int,   # sync only     }
 
         :param uuid: (required)
         :type uuid: str
         :param sync:
         :type sync: bool
-        :param preserve_authored:
-        :type preserve_authored: bool
         :param _request_timeout: timeout setting for this request. If one
                                  number provided, it will be total request
                                  timeout. It can also be a pair (tuple) of
@@ -15177,7 +15201,6 @@ class DefaultApi:
         _param = self._src_app_api_assets_rebuild_asset_universal_schema_serialize(
             uuid=uuid,
             sync=sync,
-            preserve_authored=preserve_authored,
             _request_auth=_request_auth,
             _content_type=_content_type,
             _headers=_headers,
@@ -15203,7 +15226,6 @@ class DefaultApi:
         self,
         uuid: StrictStr,
         sync: Optional[StrictBool] = None,
-        preserve_authored: Optional[StrictBool] = None,
         _request_timeout: Union[
             None,
             Annotated[StrictFloat, Field(gt=0)],
@@ -15219,14 +15241,12 @@ class DefaultApi:
     ) -> ApiResponse[Dict[str, object]]:
         """Rebuild Asset Universal Schema
 
-        Trigger regeneration of an Asset's universal_schema from its URDFProject.  By default, queues a Celery task and returns immediately. Pass `?sync=true` to execute synchronously and block until complete (useful for local testing).  The rebuild re-parses the stored URDF, which cannot express every schema field. By default everything authored outside the URDF is carried forward: per-joint `home_position`, `/sensors`, `/actuators`, `/extensions/cyberwave/capabilities` and `/collision_config`. Pass `?preserve_authored=false` to discard it and take the parse wholesale — the right choice when the URDF itself genuinely changed.  Returns:     {         \"queued\": bool,         \"asset_uuid\": \"...\",         \"urdf_project_uuid\": \"...\",         \"preserve_authored\": bool,     }
+        Rebuild an Asset's universal_schema from its URDFProject. **Destructive.**  The rebuild re-parses the pristine uploaded URDF (`{main_file_path}.orig`), applies this asset's catalog `asset_patches`, and stores the result. Any edit made through `PATCH .../universal-schema[/batch]` or a whole-schema `PUT /assets/{uuid}` since the last rebuild is **discarded**; a correction that must survive a rebuild belongs in this asset's `asset_patches` module. The served URDF and `served.zip` are re-rendered from the rebuilt schema.  By default, queues a Celery task and returns immediately. Pass `?sync=true` to execute synchronously and block until complete (useful for local testing); a failed build or rendering is then a 500 rather than a 200 over a stale file — or a 422 when the rebuilt schema would serve mesh references that name no file in the project while the URDF served now loads them. Nothing is published in either case.  A rebuild that stands down because a newer publish or file replacement landed while it rendered still answers 200: every writer that advances `served_generation` either publishes a schema itself or rebuilds from its new `.orig` right afterwards, so the asset converges on the newer input.  Returns:     {         \"queued\": bool,         \"asset_uuid\": \"...\",         \"urdf_project_uuid\": \"...\",         \"patch_operations\": int,   # sync only     }
 
         :param uuid: (required)
         :type uuid: str
         :param sync:
         :type sync: bool
-        :param preserve_authored:
-        :type preserve_authored: bool
         :param _request_timeout: timeout setting for this request. If one
                                  number provided, it will be total request
                                  timeout. It can also be a pair (tuple) of
@@ -15252,7 +15272,6 @@ class DefaultApi:
         _param = self._src_app_api_assets_rebuild_asset_universal_schema_serialize(
             uuid=uuid,
             sync=sync,
-            preserve_authored=preserve_authored,
             _request_auth=_request_auth,
             _content_type=_content_type,
             _headers=_headers,
@@ -15278,7 +15297,6 @@ class DefaultApi:
         self,
         uuid: StrictStr,
         sync: Optional[StrictBool] = None,
-        preserve_authored: Optional[StrictBool] = None,
         _request_timeout: Union[
             None,
             Annotated[StrictFloat, Field(gt=0)],
@@ -15294,14 +15312,12 @@ class DefaultApi:
     ) -> RESTResponseType:
         """Rebuild Asset Universal Schema
 
-        Trigger regeneration of an Asset's universal_schema from its URDFProject.  By default, queues a Celery task and returns immediately. Pass `?sync=true` to execute synchronously and block until complete (useful for local testing).  The rebuild re-parses the stored URDF, which cannot express every schema field. By default everything authored outside the URDF is carried forward: per-joint `home_position`, `/sensors`, `/actuators`, `/extensions/cyberwave/capabilities` and `/collision_config`. Pass `?preserve_authored=false` to discard it and take the parse wholesale — the right choice when the URDF itself genuinely changed.  Returns:     {         \"queued\": bool,         \"asset_uuid\": \"...\",         \"urdf_project_uuid\": \"...\",         \"preserve_authored\": bool,     }
+        Rebuild an Asset's universal_schema from its URDFProject. **Destructive.**  The rebuild re-parses the pristine uploaded URDF (`{main_file_path}.orig`), applies this asset's catalog `asset_patches`, and stores the result. Any edit made through `PATCH .../universal-schema[/batch]` or a whole-schema `PUT /assets/{uuid}` since the last rebuild is **discarded**; a correction that must survive a rebuild belongs in this asset's `asset_patches` module. The served URDF and `served.zip` are re-rendered from the rebuilt schema.  By default, queues a Celery task and returns immediately. Pass `?sync=true` to execute synchronously and block until complete (useful for local testing); a failed build or rendering is then a 500 rather than a 200 over a stale file — or a 422 when the rebuilt schema would serve mesh references that name no file in the project while the URDF served now loads them. Nothing is published in either case.  A rebuild that stands down because a newer publish or file replacement landed while it rendered still answers 200: every writer that advances `served_generation` either publishes a schema itself or rebuilds from its new `.orig` right afterwards, so the asset converges on the newer input.  Returns:     {         \"queued\": bool,         \"asset_uuid\": \"...\",         \"urdf_project_uuid\": \"...\",         \"patch_operations\": int,   # sync only     }
 
         :param uuid: (required)
         :type uuid: str
         :param sync:
         :type sync: bool
-        :param preserve_authored:
-        :type preserve_authored: bool
         :param _request_timeout: timeout setting for this request. If one
                                  number provided, it will be total request
                                  timeout. It can also be a pair (tuple) of
@@ -15327,7 +15343,6 @@ class DefaultApi:
         _param = self._src_app_api_assets_rebuild_asset_universal_schema_serialize(
             uuid=uuid,
             sync=sync,
-            preserve_authored=preserve_authored,
             _request_auth=_request_auth,
             _content_type=_content_type,
             _headers=_headers,
@@ -15348,7 +15363,6 @@ class DefaultApi:
         self,
         uuid,
         sync,
-        preserve_authored,
         _request_auth,
         _content_type,
         _headers,
@@ -15376,10 +15390,6 @@ class DefaultApi:
         if sync is not None:
             
             _query_params.append(('sync', sync))
-            
-        if preserve_authored is not None:
-            
-            _query_params.append(('preserve_authored', preserve_authored))
             
         # process the header parameters
         # process the form parameters
@@ -33090,6 +33100,361 @@ class DefaultApi:
 
 
     @validate_call
+    def src_app_api_datasets_get_dataset_timeseries_facets(
+        self,
+        uuid: StrictStr,
+        q: Optional[StrictStr] = None,
+        type: Optional[StrictStr] = None,
+        signal: Optional[StrictStr] = None,
+        thing: Optional[StrictStr] = None,
+        include_hidden: Optional[StrictBool] = None,
+        limit: Optional[Annotated[int, Field(le=500, strict=True, ge=1)]] = None,
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> None:
+        """Get Dataset Timeseries Facets
+
+        Channel counts per type, signal and thing, for the channel browser.  Each facet is counted over the channels matching ``q`` and the *other* facets, so choosing a signal narrows the thing and type counts while the signal list keeps its own. Values come sorted by count, at most ``limit`` per facet, with each facet's ``total``; ``total_channels`` counts the channels matching every filter. Computed from the cached catalog.
+
+        :param uuid: (required)
+        :type uuid: str
+        :param q:
+        :type q: str
+        :param type:
+        :type type: str
+        :param signal:
+        :type signal: str
+        :param thing:
+        :type thing: str
+        :param include_hidden:
+        :type include_hidden: bool
+        :param limit:
+        :type limit: int
+        :param _request_timeout: timeout setting for this request. If one
+                                 number provided, it will be total request
+                                 timeout. It can also be a pair (tuple) of
+                                 (connection, read) timeouts.
+        :type _request_timeout: int, tuple(int, int), optional
+        :param _request_auth: set to override the auth_settings for an a single
+                              request; this effectively ignores the
+                              authentication in the spec for a single request.
+        :type _request_auth: dict, optional
+        :param _content_type: force content-type for the request.
+        :type _content_type: str, Optional
+        :param _headers: set to override the headers for a single
+                         request; this effectively ignores the headers
+                         in the spec for a single request.
+        :type _headers: dict, optional
+        :param _host_index: set to override the host_index for a single
+                            request; this effectively ignores the host_index
+                            in the spec for a single request.
+        :type _host_index: int, optional
+        :return: Returns the result object.
+        """ # noqa: E501
+
+        _param = self._src_app_api_datasets_get_dataset_timeseries_facets_serialize(
+            uuid=uuid,
+            q=q,
+            type=type,
+            signal=signal,
+            thing=thing,
+            include_hidden=include_hidden,
+            limit=limit,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': None,
+        }
+        response_data = self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout
+        )
+        response_data.read()
+        return self.api_client.response_deserialize(
+            response_data=response_data,
+            response_types_map=_response_types_map,
+        ).data
+
+
+    @validate_call
+    def src_app_api_datasets_get_dataset_timeseries_facets_with_http_info(
+        self,
+        uuid: StrictStr,
+        q: Optional[StrictStr] = None,
+        type: Optional[StrictStr] = None,
+        signal: Optional[StrictStr] = None,
+        thing: Optional[StrictStr] = None,
+        include_hidden: Optional[StrictBool] = None,
+        limit: Optional[Annotated[int, Field(le=500, strict=True, ge=1)]] = None,
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> ApiResponse[None]:
+        """Get Dataset Timeseries Facets
+
+        Channel counts per type, signal and thing, for the channel browser.  Each facet is counted over the channels matching ``q`` and the *other* facets, so choosing a signal narrows the thing and type counts while the signal list keeps its own. Values come sorted by count, at most ``limit`` per facet, with each facet's ``total``; ``total_channels`` counts the channels matching every filter. Computed from the cached catalog.
+
+        :param uuid: (required)
+        :type uuid: str
+        :param q:
+        :type q: str
+        :param type:
+        :type type: str
+        :param signal:
+        :type signal: str
+        :param thing:
+        :type thing: str
+        :param include_hidden:
+        :type include_hidden: bool
+        :param limit:
+        :type limit: int
+        :param _request_timeout: timeout setting for this request. If one
+                                 number provided, it will be total request
+                                 timeout. It can also be a pair (tuple) of
+                                 (connection, read) timeouts.
+        :type _request_timeout: int, tuple(int, int), optional
+        :param _request_auth: set to override the auth_settings for an a single
+                              request; this effectively ignores the
+                              authentication in the spec for a single request.
+        :type _request_auth: dict, optional
+        :param _content_type: force content-type for the request.
+        :type _content_type: str, Optional
+        :param _headers: set to override the headers for a single
+                         request; this effectively ignores the headers
+                         in the spec for a single request.
+        :type _headers: dict, optional
+        :param _host_index: set to override the host_index for a single
+                            request; this effectively ignores the host_index
+                            in the spec for a single request.
+        :type _host_index: int, optional
+        :return: Returns the result object.
+        """ # noqa: E501
+
+        _param = self._src_app_api_datasets_get_dataset_timeseries_facets_serialize(
+            uuid=uuid,
+            q=q,
+            type=type,
+            signal=signal,
+            thing=thing,
+            include_hidden=include_hidden,
+            limit=limit,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': None,
+        }
+        response_data = self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout
+        )
+        response_data.read()
+        return self.api_client.response_deserialize(
+            response_data=response_data,
+            response_types_map=_response_types_map,
+        )
+
+
+    @validate_call
+    def src_app_api_datasets_get_dataset_timeseries_facets_without_preload_content(
+        self,
+        uuid: StrictStr,
+        q: Optional[StrictStr] = None,
+        type: Optional[StrictStr] = None,
+        signal: Optional[StrictStr] = None,
+        thing: Optional[StrictStr] = None,
+        include_hidden: Optional[StrictBool] = None,
+        limit: Optional[Annotated[int, Field(le=500, strict=True, ge=1)]] = None,
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> RESTResponseType:
+        """Get Dataset Timeseries Facets
+
+        Channel counts per type, signal and thing, for the channel browser.  Each facet is counted over the channels matching ``q`` and the *other* facets, so choosing a signal narrows the thing and type counts while the signal list keeps its own. Values come sorted by count, at most ``limit`` per facet, with each facet's ``total``; ``total_channels`` counts the channels matching every filter. Computed from the cached catalog.
+
+        :param uuid: (required)
+        :type uuid: str
+        :param q:
+        :type q: str
+        :param type:
+        :type type: str
+        :param signal:
+        :type signal: str
+        :param thing:
+        :type thing: str
+        :param include_hidden:
+        :type include_hidden: bool
+        :param limit:
+        :type limit: int
+        :param _request_timeout: timeout setting for this request. If one
+                                 number provided, it will be total request
+                                 timeout. It can also be a pair (tuple) of
+                                 (connection, read) timeouts.
+        :type _request_timeout: int, tuple(int, int), optional
+        :param _request_auth: set to override the auth_settings for an a single
+                              request; this effectively ignores the
+                              authentication in the spec for a single request.
+        :type _request_auth: dict, optional
+        :param _content_type: force content-type for the request.
+        :type _content_type: str, Optional
+        :param _headers: set to override the headers for a single
+                         request; this effectively ignores the headers
+                         in the spec for a single request.
+        :type _headers: dict, optional
+        :param _host_index: set to override the host_index for a single
+                            request; this effectively ignores the host_index
+                            in the spec for a single request.
+        :type _host_index: int, optional
+        :return: Returns the result object.
+        """ # noqa: E501
+
+        _param = self._src_app_api_datasets_get_dataset_timeseries_facets_serialize(
+            uuid=uuid,
+            q=q,
+            type=type,
+            signal=signal,
+            thing=thing,
+            include_hidden=include_hidden,
+            limit=limit,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': None,
+        }
+        response_data = self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout
+        )
+        return response_data.response
+
+
+    def _src_app_api_datasets_get_dataset_timeseries_facets_serialize(
+        self,
+        uuid,
+        q,
+        type,
+        signal,
+        thing,
+        include_hidden,
+        limit,
+        _request_auth,
+        _content_type,
+        _headers,
+        _host_index,
+    ) -> RequestSerialized:
+
+        _host = None
+
+        _collection_formats: Dict[str, str] = {
+        }
+
+        _path_params: Dict[str, str] = {}
+        _query_params: List[Tuple[str, str]] = []
+        _header_params: Dict[str, Optional[str]] = _headers or {}
+        _form_params: List[Tuple[str, str]] = []
+        _files: Dict[
+            str, Union[str, bytes, List[str], List[bytes], List[Tuple[str, bytes]]]
+        ] = {}
+        _body_params: Optional[bytes] = None
+
+        # process the path parameters
+        if uuid is not None:
+            _path_params['uuid'] = uuid
+        # process the query parameters
+        if q is not None:
+            
+            _query_params.append(('q', q))
+            
+        if type is not None:
+            
+            _query_params.append(('type', type))
+            
+        if signal is not None:
+            
+            _query_params.append(('signal', signal))
+            
+        if thing is not None:
+            
+            _query_params.append(('thing', thing))
+            
+        if include_hidden is not None:
+            
+            _query_params.append(('include_hidden', include_hidden))
+            
+        if limit is not None:
+            
+            _query_params.append(('limit', limit))
+            
+        # process the header parameters
+        # process the form parameters
+        # process the body parameter
+
+
+
+
+        # authentication setting
+        _auth_settings: List[str] = [
+        ]
+
+        return self.api_client.param_serialize(
+            method='GET',
+            resource_path='/api/v1/datasets/{uuid}/timeseries/facets',
+            path_params=_path_params,
+            query_params=_query_params,
+            header_params=_header_params,
+            body=_body_params,
+            post_params=_form_params,
+            files=_files,
+            auth_settings=_auth_settings,
+            collection_formats=_collection_formats,
+            _host=_host,
+            _request_auth=_request_auth
+        )
+
+
+
+
+    @validate_call
     def src_app_api_datasets_get_dataset_timeseries_rows(
         self,
         uuid: StrictStr,
@@ -33421,6 +33786,549 @@ class DefaultApi:
         return self.api_client.param_serialize(
             method='GET',
             resource_path='/api/v1/datasets/{uuid}/timeseries/rows',
+            path_params=_path_params,
+            query_params=_query_params,
+            header_params=_header_params,
+            body=_body_params,
+            post_params=_form_params,
+            files=_files,
+            auth_settings=_auth_settings,
+            collection_formats=_collection_formats,
+            _host=_host,
+            _request_auth=_request_auth
+        )
+
+
+
+
+    @validate_call
+    def src_app_api_datasets_get_dataset_timeseries_window(
+        self,
+        uuid: StrictStr,
+        channel: Optional[List[StrictStr]] = None,
+        signal: Optional[StrictStr] = None,
+        thing: Optional[StrictStr] = None,
+        type: Optional[StrictStr] = None,
+        q: Optional[StrictStr] = None,
+        range: Optional[StrictStr] = None,
+        window_readings: Optional[StrictInt] = None,
+        window_duration: Optional[StrictInt] = None,
+        max_age_seconds: Optional[StrictInt] = None,
+        start: Optional[StrictStr] = None,
+        end: Optional[StrictStr] = None,
+        step_seconds: Optional[StrictInt] = None,
+        start_at: Optional[StrictStr] = None,
+        at_end: Optional[StrictStr] = None,
+        node_uuid: Optional[StrictStr] = None,
+        execution_uuid: Optional[StrictStr] = None,
+        activation_index: Optional[StrictInt] = None,
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> None:
+        """Get Dataset Timeseries Window
+
+        A window of a time-series dataset: the Data Source Dataset window.  What an edge workflow's Dataset window calls; the cloud runner reads the same function (``src.lib.data_windows.dataset_window``). Channels are ``channel`` ids (1-32), or every channel matching ``signal``, ``thing``, ``type`` and ``q`` (it must match 1-32). ``range=last_n`` returns the newest ``window_readings`` per channel up to ``end`` (default: the last reading), or with ``window_duration`` every reading of that span; ``range=between`` returns ``[start, end)``, at most 24 hours. Readings come back as columns, oldest first. A dataset of another kind, or a selection outside the limits, is a 422 naming the problem.  ``range=step`` (with ``step_seconds``, ``start_at``, ``at_end``) continues the stream of the workflow node ``node_uuid`` (the caller must be signed in and able to read its workflow), keyed by ``(execution_uuid, node_uuid)`` so a retried edge read, and every Loop iteration of the run, gets the run's window back (``activation_index`` is accepted and not used). Advancing that stream needs write access to the workflow or to this dataset; any other reader gets a peek, the window with nothing moved and ``cursor.peek`` set.
+
+        :param uuid: (required)
+        :type uuid: str
+        :param channel:
+        :type channel: List[str]
+        :param signal:
+        :type signal: str
+        :param thing:
+        :type thing: str
+        :param type:
+        :type type: str
+        :param q:
+        :type q: str
+        :param range:
+        :type range: str
+        :param window_readings:
+        :type window_readings: int
+        :param window_duration:
+        :type window_duration: int
+        :param max_age_seconds:
+        :type max_age_seconds: int
+        :param start:
+        :type start: str
+        :param end:
+        :type end: str
+        :param step_seconds:
+        :type step_seconds: int
+        :param start_at:
+        :type start_at: str
+        :param at_end:
+        :type at_end: str
+        :param node_uuid:
+        :type node_uuid: str
+        :param execution_uuid:
+        :type execution_uuid: str
+        :param activation_index:
+        :type activation_index: int
+        :param _request_timeout: timeout setting for this request. If one
+                                 number provided, it will be total request
+                                 timeout. It can also be a pair (tuple) of
+                                 (connection, read) timeouts.
+        :type _request_timeout: int, tuple(int, int), optional
+        :param _request_auth: set to override the auth_settings for an a single
+                              request; this effectively ignores the
+                              authentication in the spec for a single request.
+        :type _request_auth: dict, optional
+        :param _content_type: force content-type for the request.
+        :type _content_type: str, Optional
+        :param _headers: set to override the headers for a single
+                         request; this effectively ignores the headers
+                         in the spec for a single request.
+        :type _headers: dict, optional
+        :param _host_index: set to override the host_index for a single
+                            request; this effectively ignores the host_index
+                            in the spec for a single request.
+        :type _host_index: int, optional
+        :return: Returns the result object.
+        """ # noqa: E501
+
+        _param = self._src_app_api_datasets_get_dataset_timeseries_window_serialize(
+            uuid=uuid,
+            channel=channel,
+            signal=signal,
+            thing=thing,
+            type=type,
+            q=q,
+            range=range,
+            window_readings=window_readings,
+            window_duration=window_duration,
+            max_age_seconds=max_age_seconds,
+            start=start,
+            end=end,
+            step_seconds=step_seconds,
+            start_at=start_at,
+            at_end=at_end,
+            node_uuid=node_uuid,
+            execution_uuid=execution_uuid,
+            activation_index=activation_index,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': None,
+        }
+        response_data = self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout
+        )
+        response_data.read()
+        return self.api_client.response_deserialize(
+            response_data=response_data,
+            response_types_map=_response_types_map,
+        ).data
+
+
+    @validate_call
+    def src_app_api_datasets_get_dataset_timeseries_window_with_http_info(
+        self,
+        uuid: StrictStr,
+        channel: Optional[List[StrictStr]] = None,
+        signal: Optional[StrictStr] = None,
+        thing: Optional[StrictStr] = None,
+        type: Optional[StrictStr] = None,
+        q: Optional[StrictStr] = None,
+        range: Optional[StrictStr] = None,
+        window_readings: Optional[StrictInt] = None,
+        window_duration: Optional[StrictInt] = None,
+        max_age_seconds: Optional[StrictInt] = None,
+        start: Optional[StrictStr] = None,
+        end: Optional[StrictStr] = None,
+        step_seconds: Optional[StrictInt] = None,
+        start_at: Optional[StrictStr] = None,
+        at_end: Optional[StrictStr] = None,
+        node_uuid: Optional[StrictStr] = None,
+        execution_uuid: Optional[StrictStr] = None,
+        activation_index: Optional[StrictInt] = None,
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> ApiResponse[None]:
+        """Get Dataset Timeseries Window
+
+        A window of a time-series dataset: the Data Source Dataset window.  What an edge workflow's Dataset window calls; the cloud runner reads the same function (``src.lib.data_windows.dataset_window``). Channels are ``channel`` ids (1-32), or every channel matching ``signal``, ``thing``, ``type`` and ``q`` (it must match 1-32). ``range=last_n`` returns the newest ``window_readings`` per channel up to ``end`` (default: the last reading), or with ``window_duration`` every reading of that span; ``range=between`` returns ``[start, end)``, at most 24 hours. Readings come back as columns, oldest first. A dataset of another kind, or a selection outside the limits, is a 422 naming the problem.  ``range=step`` (with ``step_seconds``, ``start_at``, ``at_end``) continues the stream of the workflow node ``node_uuid`` (the caller must be signed in and able to read its workflow), keyed by ``(execution_uuid, node_uuid)`` so a retried edge read, and every Loop iteration of the run, gets the run's window back (``activation_index`` is accepted and not used). Advancing that stream needs write access to the workflow or to this dataset; any other reader gets a peek, the window with nothing moved and ``cursor.peek`` set.
+
+        :param uuid: (required)
+        :type uuid: str
+        :param channel:
+        :type channel: List[str]
+        :param signal:
+        :type signal: str
+        :param thing:
+        :type thing: str
+        :param type:
+        :type type: str
+        :param q:
+        :type q: str
+        :param range:
+        :type range: str
+        :param window_readings:
+        :type window_readings: int
+        :param window_duration:
+        :type window_duration: int
+        :param max_age_seconds:
+        :type max_age_seconds: int
+        :param start:
+        :type start: str
+        :param end:
+        :type end: str
+        :param step_seconds:
+        :type step_seconds: int
+        :param start_at:
+        :type start_at: str
+        :param at_end:
+        :type at_end: str
+        :param node_uuid:
+        :type node_uuid: str
+        :param execution_uuid:
+        :type execution_uuid: str
+        :param activation_index:
+        :type activation_index: int
+        :param _request_timeout: timeout setting for this request. If one
+                                 number provided, it will be total request
+                                 timeout. It can also be a pair (tuple) of
+                                 (connection, read) timeouts.
+        :type _request_timeout: int, tuple(int, int), optional
+        :param _request_auth: set to override the auth_settings for an a single
+                              request; this effectively ignores the
+                              authentication in the spec for a single request.
+        :type _request_auth: dict, optional
+        :param _content_type: force content-type for the request.
+        :type _content_type: str, Optional
+        :param _headers: set to override the headers for a single
+                         request; this effectively ignores the headers
+                         in the spec for a single request.
+        :type _headers: dict, optional
+        :param _host_index: set to override the host_index for a single
+                            request; this effectively ignores the host_index
+                            in the spec for a single request.
+        :type _host_index: int, optional
+        :return: Returns the result object.
+        """ # noqa: E501
+
+        _param = self._src_app_api_datasets_get_dataset_timeseries_window_serialize(
+            uuid=uuid,
+            channel=channel,
+            signal=signal,
+            thing=thing,
+            type=type,
+            q=q,
+            range=range,
+            window_readings=window_readings,
+            window_duration=window_duration,
+            max_age_seconds=max_age_seconds,
+            start=start,
+            end=end,
+            step_seconds=step_seconds,
+            start_at=start_at,
+            at_end=at_end,
+            node_uuid=node_uuid,
+            execution_uuid=execution_uuid,
+            activation_index=activation_index,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': None,
+        }
+        response_data = self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout
+        )
+        response_data.read()
+        return self.api_client.response_deserialize(
+            response_data=response_data,
+            response_types_map=_response_types_map,
+        )
+
+
+    @validate_call
+    def src_app_api_datasets_get_dataset_timeseries_window_without_preload_content(
+        self,
+        uuid: StrictStr,
+        channel: Optional[List[StrictStr]] = None,
+        signal: Optional[StrictStr] = None,
+        thing: Optional[StrictStr] = None,
+        type: Optional[StrictStr] = None,
+        q: Optional[StrictStr] = None,
+        range: Optional[StrictStr] = None,
+        window_readings: Optional[StrictInt] = None,
+        window_duration: Optional[StrictInt] = None,
+        max_age_seconds: Optional[StrictInt] = None,
+        start: Optional[StrictStr] = None,
+        end: Optional[StrictStr] = None,
+        step_seconds: Optional[StrictInt] = None,
+        start_at: Optional[StrictStr] = None,
+        at_end: Optional[StrictStr] = None,
+        node_uuid: Optional[StrictStr] = None,
+        execution_uuid: Optional[StrictStr] = None,
+        activation_index: Optional[StrictInt] = None,
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> RESTResponseType:
+        """Get Dataset Timeseries Window
+
+        A window of a time-series dataset: the Data Source Dataset window.  What an edge workflow's Dataset window calls; the cloud runner reads the same function (``src.lib.data_windows.dataset_window``). Channels are ``channel`` ids (1-32), or every channel matching ``signal``, ``thing``, ``type`` and ``q`` (it must match 1-32). ``range=last_n`` returns the newest ``window_readings`` per channel up to ``end`` (default: the last reading), or with ``window_duration`` every reading of that span; ``range=between`` returns ``[start, end)``, at most 24 hours. Readings come back as columns, oldest first. A dataset of another kind, or a selection outside the limits, is a 422 naming the problem.  ``range=step`` (with ``step_seconds``, ``start_at``, ``at_end``) continues the stream of the workflow node ``node_uuid`` (the caller must be signed in and able to read its workflow), keyed by ``(execution_uuid, node_uuid)`` so a retried edge read, and every Loop iteration of the run, gets the run's window back (``activation_index`` is accepted and not used). Advancing that stream needs write access to the workflow or to this dataset; any other reader gets a peek, the window with nothing moved and ``cursor.peek`` set.
+
+        :param uuid: (required)
+        :type uuid: str
+        :param channel:
+        :type channel: List[str]
+        :param signal:
+        :type signal: str
+        :param thing:
+        :type thing: str
+        :param type:
+        :type type: str
+        :param q:
+        :type q: str
+        :param range:
+        :type range: str
+        :param window_readings:
+        :type window_readings: int
+        :param window_duration:
+        :type window_duration: int
+        :param max_age_seconds:
+        :type max_age_seconds: int
+        :param start:
+        :type start: str
+        :param end:
+        :type end: str
+        :param step_seconds:
+        :type step_seconds: int
+        :param start_at:
+        :type start_at: str
+        :param at_end:
+        :type at_end: str
+        :param node_uuid:
+        :type node_uuid: str
+        :param execution_uuid:
+        :type execution_uuid: str
+        :param activation_index:
+        :type activation_index: int
+        :param _request_timeout: timeout setting for this request. If one
+                                 number provided, it will be total request
+                                 timeout. It can also be a pair (tuple) of
+                                 (connection, read) timeouts.
+        :type _request_timeout: int, tuple(int, int), optional
+        :param _request_auth: set to override the auth_settings for an a single
+                              request; this effectively ignores the
+                              authentication in the spec for a single request.
+        :type _request_auth: dict, optional
+        :param _content_type: force content-type for the request.
+        :type _content_type: str, Optional
+        :param _headers: set to override the headers for a single
+                         request; this effectively ignores the headers
+                         in the spec for a single request.
+        :type _headers: dict, optional
+        :param _host_index: set to override the host_index for a single
+                            request; this effectively ignores the host_index
+                            in the spec for a single request.
+        :type _host_index: int, optional
+        :return: Returns the result object.
+        """ # noqa: E501
+
+        _param = self._src_app_api_datasets_get_dataset_timeseries_window_serialize(
+            uuid=uuid,
+            channel=channel,
+            signal=signal,
+            thing=thing,
+            type=type,
+            q=q,
+            range=range,
+            window_readings=window_readings,
+            window_duration=window_duration,
+            max_age_seconds=max_age_seconds,
+            start=start,
+            end=end,
+            step_seconds=step_seconds,
+            start_at=start_at,
+            at_end=at_end,
+            node_uuid=node_uuid,
+            execution_uuid=execution_uuid,
+            activation_index=activation_index,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': None,
+        }
+        response_data = self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout
+        )
+        return response_data.response
+
+
+    def _src_app_api_datasets_get_dataset_timeseries_window_serialize(
+        self,
+        uuid,
+        channel,
+        signal,
+        thing,
+        type,
+        q,
+        range,
+        window_readings,
+        window_duration,
+        max_age_seconds,
+        start,
+        end,
+        step_seconds,
+        start_at,
+        at_end,
+        node_uuid,
+        execution_uuid,
+        activation_index,
+        _request_auth,
+        _content_type,
+        _headers,
+        _host_index,
+    ) -> RequestSerialized:
+
+        _host = None
+
+        _collection_formats: Dict[str, str] = {
+            'channel': 'multi',
+        }
+
+        _path_params: Dict[str, str] = {}
+        _query_params: List[Tuple[str, str]] = []
+        _header_params: Dict[str, Optional[str]] = _headers or {}
+        _form_params: List[Tuple[str, str]] = []
+        _files: Dict[
+            str, Union[str, bytes, List[str], List[bytes], List[Tuple[str, bytes]]]
+        ] = {}
+        _body_params: Optional[bytes] = None
+
+        # process the path parameters
+        if uuid is not None:
+            _path_params['uuid'] = uuid
+        # process the query parameters
+        if channel is not None:
+            
+            _query_params.append(('channel', channel))
+            
+        if signal is not None:
+            
+            _query_params.append(('signal', signal))
+            
+        if thing is not None:
+            
+            _query_params.append(('thing', thing))
+            
+        if type is not None:
+            
+            _query_params.append(('type', type))
+            
+        if q is not None:
+            
+            _query_params.append(('q', q))
+            
+        if range is not None:
+            
+            _query_params.append(('range', range))
+            
+        if window_readings is not None:
+            
+            _query_params.append(('window_readings', window_readings))
+            
+        if window_duration is not None:
+            
+            _query_params.append(('window_duration', window_duration))
+            
+        if max_age_seconds is not None:
+            
+            _query_params.append(('max_age_seconds', max_age_seconds))
+            
+        if start is not None:
+            
+            _query_params.append(('start', start))
+            
+        if end is not None:
+            
+            _query_params.append(('end', end))
+            
+        if step_seconds is not None:
+            
+            _query_params.append(('step_seconds', step_seconds))
+            
+        if start_at is not None:
+            
+            _query_params.append(('start_at', start_at))
+            
+        if at_end is not None:
+            
+            _query_params.append(('at_end', at_end))
+            
+        if node_uuid is not None:
+            
+            _query_params.append(('node_uuid', node_uuid))
+            
+        if execution_uuid is not None:
+            
+            _query_params.append(('execution_uuid', execution_uuid))
+            
+        if activation_index is not None:
+            
+            _query_params.append(('activation_index', activation_index))
+            
+        # process the header parameters
+        # process the form parameters
+        # process the body parameter
+
+
+
+
+        # authentication setting
+        _auth_settings: List[str] = [
+        ]
+
+        return self.api_client.param_serialize(
+            method='GET',
+            resource_path='/api/v1/datasets/{uuid}/timeseries/window',
             path_params=_path_params,
             query_params=_query_params,
             header_params=_header_params,
@@ -39958,6 +40866,285 @@ class DefaultApi:
 
 
     @validate_call
+    def src_app_api_environments_bind_environment_occupancy_map_anchor(
+        self,
+        uuid: StrictStr,
+        map_uuid: StrictStr,
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> EnvironmentOccupancyMapAnchorResultSchema:
+        """Bind Environment Occupancy Map Anchor
+
+        Anchor the environment to one of its existing generated maps.  For a generated map that arrived without its anchor. Cross-tier sync copies the map but resets the anchor to ``stale``, and the edge then holds every navigation goal. Nothing is regenerated: the map's recorded scene digest is checked against the current scene, and only a match writes the identity anchor generation would have written. 409 with a ``reason`` when the scene changed, the map is not a generated one, or the anchor belongs to a surveyed map.
+
+        :param uuid: (required)
+        :type uuid: str
+        :param map_uuid: (required)
+        :type map_uuid: str
+        :param _request_timeout: timeout setting for this request. If one
+                                 number provided, it will be total request
+                                 timeout. It can also be a pair (tuple) of
+                                 (connection, read) timeouts.
+        :type _request_timeout: int, tuple(int, int), optional
+        :param _request_auth: set to override the auth_settings for an a single
+                              request; this effectively ignores the
+                              authentication in the spec for a single request.
+        :type _request_auth: dict, optional
+        :param _content_type: force content-type for the request.
+        :type _content_type: str, Optional
+        :param _headers: set to override the headers for a single
+                         request; this effectively ignores the headers
+                         in the spec for a single request.
+        :type _headers: dict, optional
+        :param _host_index: set to override the host_index for a single
+                            request; this effectively ignores the host_index
+                            in the spec for a single request.
+        :type _host_index: int, optional
+        :return: Returns the result object.
+        """ # noqa: E501
+
+        _param = self._src_app_api_environments_bind_environment_occupancy_map_anchor_serialize(
+            uuid=uuid,
+            map_uuid=map_uuid,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': "EnvironmentOccupancyMapAnchorResultSchema",
+            '409': "EnvironmentOccupancyMapAnchorRefusalSchema",
+        }
+        response_data = self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout
+        )
+        response_data.read()
+        return self.api_client.response_deserialize(
+            response_data=response_data,
+            response_types_map=_response_types_map,
+        ).data
+
+
+    @validate_call
+    def src_app_api_environments_bind_environment_occupancy_map_anchor_with_http_info(
+        self,
+        uuid: StrictStr,
+        map_uuid: StrictStr,
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> ApiResponse[EnvironmentOccupancyMapAnchorResultSchema]:
+        """Bind Environment Occupancy Map Anchor
+
+        Anchor the environment to one of its existing generated maps.  For a generated map that arrived without its anchor. Cross-tier sync copies the map but resets the anchor to ``stale``, and the edge then holds every navigation goal. Nothing is regenerated: the map's recorded scene digest is checked against the current scene, and only a match writes the identity anchor generation would have written. 409 with a ``reason`` when the scene changed, the map is not a generated one, or the anchor belongs to a surveyed map.
+
+        :param uuid: (required)
+        :type uuid: str
+        :param map_uuid: (required)
+        :type map_uuid: str
+        :param _request_timeout: timeout setting for this request. If one
+                                 number provided, it will be total request
+                                 timeout. It can also be a pair (tuple) of
+                                 (connection, read) timeouts.
+        :type _request_timeout: int, tuple(int, int), optional
+        :param _request_auth: set to override the auth_settings for an a single
+                              request; this effectively ignores the
+                              authentication in the spec for a single request.
+        :type _request_auth: dict, optional
+        :param _content_type: force content-type for the request.
+        :type _content_type: str, Optional
+        :param _headers: set to override the headers for a single
+                         request; this effectively ignores the headers
+                         in the spec for a single request.
+        :type _headers: dict, optional
+        :param _host_index: set to override the host_index for a single
+                            request; this effectively ignores the host_index
+                            in the spec for a single request.
+        :type _host_index: int, optional
+        :return: Returns the result object.
+        """ # noqa: E501
+
+        _param = self._src_app_api_environments_bind_environment_occupancy_map_anchor_serialize(
+            uuid=uuid,
+            map_uuid=map_uuid,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': "EnvironmentOccupancyMapAnchorResultSchema",
+            '409': "EnvironmentOccupancyMapAnchorRefusalSchema",
+        }
+        response_data = self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout
+        )
+        response_data.read()
+        return self.api_client.response_deserialize(
+            response_data=response_data,
+            response_types_map=_response_types_map,
+        )
+
+
+    @validate_call
+    def src_app_api_environments_bind_environment_occupancy_map_anchor_without_preload_content(
+        self,
+        uuid: StrictStr,
+        map_uuid: StrictStr,
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> RESTResponseType:
+        """Bind Environment Occupancy Map Anchor
+
+        Anchor the environment to one of its existing generated maps.  For a generated map that arrived without its anchor. Cross-tier sync copies the map but resets the anchor to ``stale``, and the edge then holds every navigation goal. Nothing is regenerated: the map's recorded scene digest is checked against the current scene, and only a match writes the identity anchor generation would have written. 409 with a ``reason`` when the scene changed, the map is not a generated one, or the anchor belongs to a surveyed map.
+
+        :param uuid: (required)
+        :type uuid: str
+        :param map_uuid: (required)
+        :type map_uuid: str
+        :param _request_timeout: timeout setting for this request. If one
+                                 number provided, it will be total request
+                                 timeout. It can also be a pair (tuple) of
+                                 (connection, read) timeouts.
+        :type _request_timeout: int, tuple(int, int), optional
+        :param _request_auth: set to override the auth_settings for an a single
+                              request; this effectively ignores the
+                              authentication in the spec for a single request.
+        :type _request_auth: dict, optional
+        :param _content_type: force content-type for the request.
+        :type _content_type: str, Optional
+        :param _headers: set to override the headers for a single
+                         request; this effectively ignores the headers
+                         in the spec for a single request.
+        :type _headers: dict, optional
+        :param _host_index: set to override the host_index for a single
+                            request; this effectively ignores the host_index
+                            in the spec for a single request.
+        :type _host_index: int, optional
+        :return: Returns the result object.
+        """ # noqa: E501
+
+        _param = self._src_app_api_environments_bind_environment_occupancy_map_anchor_serialize(
+            uuid=uuid,
+            map_uuid=map_uuid,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': "EnvironmentOccupancyMapAnchorResultSchema",
+            '409': "EnvironmentOccupancyMapAnchorRefusalSchema",
+        }
+        response_data = self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout
+        )
+        return response_data.response
+
+
+    def _src_app_api_environments_bind_environment_occupancy_map_anchor_serialize(
+        self,
+        uuid,
+        map_uuid,
+        _request_auth,
+        _content_type,
+        _headers,
+        _host_index,
+    ) -> RequestSerialized:
+
+        _host = None
+
+        _collection_formats: Dict[str, str] = {
+        }
+
+        _path_params: Dict[str, str] = {}
+        _query_params: List[Tuple[str, str]] = []
+        _header_params: Dict[str, Optional[str]] = _headers or {}
+        _form_params: List[Tuple[str, str]] = []
+        _files: Dict[
+            str, Union[str, bytes, List[str], List[bytes], List[Tuple[str, bytes]]]
+        ] = {}
+        _body_params: Optional[bytes] = None
+
+        # process the path parameters
+        if uuid is not None:
+            _path_params['uuid'] = uuid
+        if map_uuid is not None:
+            _path_params['map_uuid'] = map_uuid
+        # process the query parameters
+        # process the header parameters
+        # process the form parameters
+        # process the body parameter
+
+
+        # set the HTTP header `Accept`
+        if 'Accept' not in _header_params:
+            _header_params['Accept'] = self.api_client.select_header_accept(
+                [
+                    'application/json'
+                ]
+            )
+
+
+        # authentication setting
+        _auth_settings: List[str] = [
+            'CustomTokenAuthentication'
+        ]
+
+        return self.api_client.param_serialize(
+            method='POST',
+            resource_path='/api/v1/environments/{uuid}/occupancy-map/{map_uuid}/anchor',
+            path_params=_path_params,
+            query_params=_query_params,
+            header_params=_header_params,
+            body=_body_params,
+            post_params=_form_params,
+            files=_files,
+            auth_settings=_auth_settings,
+            collection_formats=_collection_formats,
+            _host=_host,
+            _request_auth=_request_auth
+        )
+
+
+
+
+    @validate_call
     def src_app_api_environments_clone_environment(
         self,
         uuid: StrictStr,
@@ -40551,6 +41738,7 @@ class DefaultApi:
         self,
         uuid: StrictStr,
         environment_procedural_primitive_create_schema: EnvironmentProceduralPrimitiveCreateSchema,
+        include_revisions: Annotated[Optional[StrictBool], Field(description="Return the primitive's revision and the environment's revision before and after the create, so a client can add it to its scene instead of reloading.")] = None,
         _request_timeout: Union[
             None,
             Annotated[StrictFloat, Field(gt=0)],
@@ -40571,6 +41759,8 @@ class DefaultApi:
         :type uuid: str
         :param environment_procedural_primitive_create_schema: (required)
         :type environment_procedural_primitive_create_schema: EnvironmentProceduralPrimitiveCreateSchema
+        :param include_revisions: Return the primitive's revision and the environment's revision before and after the create, so a client can add it to its scene instead of reloading.
+        :type include_revisions: bool
         :param _request_timeout: timeout setting for this request. If one
                                  number provided, it will be total request
                                  timeout. It can also be a pair (tuple) of
@@ -40596,6 +41786,7 @@ class DefaultApi:
         _param = self._src_app_api_environments_create_environment_procedural_primitive_serialize(
             uuid=uuid,
             environment_procedural_primitive_create_schema=environment_procedural_primitive_create_schema,
+            include_revisions=include_revisions,
             _request_auth=_request_auth,
             _content_type=_content_type,
             _headers=_headers,
@@ -40621,6 +41812,7 @@ class DefaultApi:
         self,
         uuid: StrictStr,
         environment_procedural_primitive_create_schema: EnvironmentProceduralPrimitiveCreateSchema,
+        include_revisions: Annotated[Optional[StrictBool], Field(description="Return the primitive's revision and the environment's revision before and after the create, so a client can add it to its scene instead of reloading.")] = None,
         _request_timeout: Union[
             None,
             Annotated[StrictFloat, Field(gt=0)],
@@ -40641,6 +41833,8 @@ class DefaultApi:
         :type uuid: str
         :param environment_procedural_primitive_create_schema: (required)
         :type environment_procedural_primitive_create_schema: EnvironmentProceduralPrimitiveCreateSchema
+        :param include_revisions: Return the primitive's revision and the environment's revision before and after the create, so a client can add it to its scene instead of reloading.
+        :type include_revisions: bool
         :param _request_timeout: timeout setting for this request. If one
                                  number provided, it will be total request
                                  timeout. It can also be a pair (tuple) of
@@ -40666,6 +41860,7 @@ class DefaultApi:
         _param = self._src_app_api_environments_create_environment_procedural_primitive_serialize(
             uuid=uuid,
             environment_procedural_primitive_create_schema=environment_procedural_primitive_create_schema,
+            include_revisions=include_revisions,
             _request_auth=_request_auth,
             _content_type=_content_type,
             _headers=_headers,
@@ -40691,6 +41886,7 @@ class DefaultApi:
         self,
         uuid: StrictStr,
         environment_procedural_primitive_create_schema: EnvironmentProceduralPrimitiveCreateSchema,
+        include_revisions: Annotated[Optional[StrictBool], Field(description="Return the primitive's revision and the environment's revision before and after the create, so a client can add it to its scene instead of reloading.")] = None,
         _request_timeout: Union[
             None,
             Annotated[StrictFloat, Field(gt=0)],
@@ -40711,6 +41907,8 @@ class DefaultApi:
         :type uuid: str
         :param environment_procedural_primitive_create_schema: (required)
         :type environment_procedural_primitive_create_schema: EnvironmentProceduralPrimitiveCreateSchema
+        :param include_revisions: Return the primitive's revision and the environment's revision before and after the create, so a client can add it to its scene instead of reloading.
+        :type include_revisions: bool
         :param _request_timeout: timeout setting for this request. If one
                                  number provided, it will be total request
                                  timeout. It can also be a pair (tuple) of
@@ -40736,6 +41934,7 @@ class DefaultApi:
         _param = self._src_app_api_environments_create_environment_procedural_primitive_serialize(
             uuid=uuid,
             environment_procedural_primitive_create_schema=environment_procedural_primitive_create_schema,
+            include_revisions=include_revisions,
             _request_auth=_request_auth,
             _content_type=_content_type,
             _headers=_headers,
@@ -40756,6 +41955,7 @@ class DefaultApi:
         self,
         uuid,
         environment_procedural_primitive_create_schema,
+        include_revisions,
         _request_auth,
         _content_type,
         _headers,
@@ -40780,6 +41980,10 @@ class DefaultApi:
         if uuid is not None:
             _path_params['uuid'] = uuid
         # process the query parameters
+        if include_revisions is not None:
+            
+            _query_params.append(('include_revisions', include_revisions))
+            
         # process the header parameters
         # process the form parameters
         # process the body parameter
@@ -40817,6 +42021,295 @@ class DefaultApi:
         return self.api_client.param_serialize(
             method='POST',
             resource_path='/api/v1/environments/{uuid}/procedural-primitives',
+            path_params=_path_params,
+            query_params=_query_params,
+            header_params=_header_params,
+            body=_body_params,
+            post_params=_form_params,
+            files=_files,
+            auth_settings=_auth_settings,
+            collection_formats=_collection_formats,
+            _host=_host,
+            _request_auth=_request_auth
+        )
+
+
+
+
+    @validate_call
+    def src_app_api_environments_create_environment_procedural_primitives_bulk(
+        self,
+        uuid: StrictStr,
+        environment_procedural_primitive_bulk_create_schema: EnvironmentProceduralPrimitiveBulkCreateSchema,
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> EnvironmentProceduralPrimitiveBulkCreateResultSchema:
+        """Create Environment Procedural Primitives Bulk
+
+        Create up to 500 primitives in one request: all of them or none.  Each is checked against the scene and the earlier items, as a single create would be. A failure names the item's index and creates nothing.
+
+        :param uuid: (required)
+        :type uuid: str
+        :param environment_procedural_primitive_bulk_create_schema: (required)
+        :type environment_procedural_primitive_bulk_create_schema: EnvironmentProceduralPrimitiveBulkCreateSchema
+        :param _request_timeout: timeout setting for this request. If one
+                                 number provided, it will be total request
+                                 timeout. It can also be a pair (tuple) of
+                                 (connection, read) timeouts.
+        :type _request_timeout: int, tuple(int, int), optional
+        :param _request_auth: set to override the auth_settings for an a single
+                              request; this effectively ignores the
+                              authentication in the spec for a single request.
+        :type _request_auth: dict, optional
+        :param _content_type: force content-type for the request.
+        :type _content_type: str, Optional
+        :param _headers: set to override the headers for a single
+                         request; this effectively ignores the headers
+                         in the spec for a single request.
+        :type _headers: dict, optional
+        :param _host_index: set to override the host_index for a single
+                            request; this effectively ignores the host_index
+                            in the spec for a single request.
+        :type _host_index: int, optional
+        :return: Returns the result object.
+        """ # noqa: E501
+
+        _param = self._src_app_api_environments_create_environment_procedural_primitives_bulk_serialize(
+            uuid=uuid,
+            environment_procedural_primitive_bulk_create_schema=environment_procedural_primitive_bulk_create_schema,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': "EnvironmentProceduralPrimitiveBulkCreateResultSchema",
+        }
+        response_data = self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout
+        )
+        response_data.read()
+        return self.api_client.response_deserialize(
+            response_data=response_data,
+            response_types_map=_response_types_map,
+        ).data
+
+
+    @validate_call
+    def src_app_api_environments_create_environment_procedural_primitives_bulk_with_http_info(
+        self,
+        uuid: StrictStr,
+        environment_procedural_primitive_bulk_create_schema: EnvironmentProceduralPrimitiveBulkCreateSchema,
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> ApiResponse[EnvironmentProceduralPrimitiveBulkCreateResultSchema]:
+        """Create Environment Procedural Primitives Bulk
+
+        Create up to 500 primitives in one request: all of them or none.  Each is checked against the scene and the earlier items, as a single create would be. A failure names the item's index and creates nothing.
+
+        :param uuid: (required)
+        :type uuid: str
+        :param environment_procedural_primitive_bulk_create_schema: (required)
+        :type environment_procedural_primitive_bulk_create_schema: EnvironmentProceduralPrimitiveBulkCreateSchema
+        :param _request_timeout: timeout setting for this request. If one
+                                 number provided, it will be total request
+                                 timeout. It can also be a pair (tuple) of
+                                 (connection, read) timeouts.
+        :type _request_timeout: int, tuple(int, int), optional
+        :param _request_auth: set to override the auth_settings for an a single
+                              request; this effectively ignores the
+                              authentication in the spec for a single request.
+        :type _request_auth: dict, optional
+        :param _content_type: force content-type for the request.
+        :type _content_type: str, Optional
+        :param _headers: set to override the headers for a single
+                         request; this effectively ignores the headers
+                         in the spec for a single request.
+        :type _headers: dict, optional
+        :param _host_index: set to override the host_index for a single
+                            request; this effectively ignores the host_index
+                            in the spec for a single request.
+        :type _host_index: int, optional
+        :return: Returns the result object.
+        """ # noqa: E501
+
+        _param = self._src_app_api_environments_create_environment_procedural_primitives_bulk_serialize(
+            uuid=uuid,
+            environment_procedural_primitive_bulk_create_schema=environment_procedural_primitive_bulk_create_schema,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': "EnvironmentProceduralPrimitiveBulkCreateResultSchema",
+        }
+        response_data = self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout
+        )
+        response_data.read()
+        return self.api_client.response_deserialize(
+            response_data=response_data,
+            response_types_map=_response_types_map,
+        )
+
+
+    @validate_call
+    def src_app_api_environments_create_environment_procedural_primitives_bulk_without_preload_content(
+        self,
+        uuid: StrictStr,
+        environment_procedural_primitive_bulk_create_schema: EnvironmentProceduralPrimitiveBulkCreateSchema,
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> RESTResponseType:
+        """Create Environment Procedural Primitives Bulk
+
+        Create up to 500 primitives in one request: all of them or none.  Each is checked against the scene and the earlier items, as a single create would be. A failure names the item's index and creates nothing.
+
+        :param uuid: (required)
+        :type uuid: str
+        :param environment_procedural_primitive_bulk_create_schema: (required)
+        :type environment_procedural_primitive_bulk_create_schema: EnvironmentProceduralPrimitiveBulkCreateSchema
+        :param _request_timeout: timeout setting for this request. If one
+                                 number provided, it will be total request
+                                 timeout. It can also be a pair (tuple) of
+                                 (connection, read) timeouts.
+        :type _request_timeout: int, tuple(int, int), optional
+        :param _request_auth: set to override the auth_settings for an a single
+                              request; this effectively ignores the
+                              authentication in the spec for a single request.
+        :type _request_auth: dict, optional
+        :param _content_type: force content-type for the request.
+        :type _content_type: str, Optional
+        :param _headers: set to override the headers for a single
+                         request; this effectively ignores the headers
+                         in the spec for a single request.
+        :type _headers: dict, optional
+        :param _host_index: set to override the host_index for a single
+                            request; this effectively ignores the host_index
+                            in the spec for a single request.
+        :type _host_index: int, optional
+        :return: Returns the result object.
+        """ # noqa: E501
+
+        _param = self._src_app_api_environments_create_environment_procedural_primitives_bulk_serialize(
+            uuid=uuid,
+            environment_procedural_primitive_bulk_create_schema=environment_procedural_primitive_bulk_create_schema,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': "EnvironmentProceduralPrimitiveBulkCreateResultSchema",
+        }
+        response_data = self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout
+        )
+        return response_data.response
+
+
+    def _src_app_api_environments_create_environment_procedural_primitives_bulk_serialize(
+        self,
+        uuid,
+        environment_procedural_primitive_bulk_create_schema,
+        _request_auth,
+        _content_type,
+        _headers,
+        _host_index,
+    ) -> RequestSerialized:
+
+        _host = None
+
+        _collection_formats: Dict[str, str] = {
+        }
+
+        _path_params: Dict[str, str] = {}
+        _query_params: List[Tuple[str, str]] = []
+        _header_params: Dict[str, Optional[str]] = _headers or {}
+        _form_params: List[Tuple[str, str]] = []
+        _files: Dict[
+            str, Union[str, bytes, List[str], List[bytes], List[Tuple[str, bytes]]]
+        ] = {}
+        _body_params: Optional[bytes] = None
+
+        # process the path parameters
+        if uuid is not None:
+            _path_params['uuid'] = uuid
+        # process the query parameters
+        # process the header parameters
+        # process the form parameters
+        # process the body parameter
+        if environment_procedural_primitive_bulk_create_schema is not None:
+            _body_params = environment_procedural_primitive_bulk_create_schema
+
+
+        # set the HTTP header `Accept`
+        if 'Accept' not in _header_params:
+            _header_params['Accept'] = self.api_client.select_header_accept(
+                [
+                    'application/json'
+                ]
+            )
+
+        # set the HTTP header `Content-Type`
+        if _content_type:
+            _header_params['Content-Type'] = _content_type
+        else:
+            _default_content_type = (
+                self.api_client.select_header_content_type(
+                    [
+                        'application/json'
+                    ]
+                )
+            )
+            if _default_content_type is not None:
+                _header_params['Content-Type'] = _default_content_type
+
+        # authentication setting
+        _auth_settings: List[str] = [
+            'CustomTokenAuthentication'
+        ]
+
+        return self.api_client.param_serialize(
+            method='POST',
+            resource_path='/api/v1/environments/{uuid}/procedural-primitives/bulk',
             path_params=_path_params,
             query_params=_query_params,
             header_params=_header_params,
@@ -42473,6 +43966,8 @@ class DefaultApi:
         uuid: StrictStr,
         primitive_id: StrictStr,
         expected_revision: Optional[StrictStr] = None,
+        include_remaining: Annotated[Optional[StrictBool], Field(description="Return the remaining primitives of the environment.")] = None,
+        include_revisions: Annotated[Optional[StrictBool], Field(description="Return the environment's revision before and after the delete.")] = None,
         _request_timeout: Union[
             None,
             Annotated[StrictFloat, Field(gt=0)],
@@ -42495,6 +43990,10 @@ class DefaultApi:
         :type primitive_id: str
         :param expected_revision:
         :type expected_revision: str
+        :param include_remaining: Return the remaining primitives of the environment.
+        :type include_remaining: bool
+        :param include_revisions: Return the environment's revision before and after the delete.
+        :type include_revisions: bool
         :param _request_timeout: timeout setting for this request. If one
                                  number provided, it will be total request
                                  timeout. It can also be a pair (tuple) of
@@ -42521,6 +44020,8 @@ class DefaultApi:
             uuid=uuid,
             primitive_id=primitive_id,
             expected_revision=expected_revision,
+            include_remaining=include_remaining,
+            include_revisions=include_revisions,
             _request_auth=_request_auth,
             _content_type=_content_type,
             _headers=_headers,
@@ -42547,6 +44048,8 @@ class DefaultApi:
         uuid: StrictStr,
         primitive_id: StrictStr,
         expected_revision: Optional[StrictStr] = None,
+        include_remaining: Annotated[Optional[StrictBool], Field(description="Return the remaining primitives of the environment.")] = None,
+        include_revisions: Annotated[Optional[StrictBool], Field(description="Return the environment's revision before and after the delete.")] = None,
         _request_timeout: Union[
             None,
             Annotated[StrictFloat, Field(gt=0)],
@@ -42569,6 +44072,10 @@ class DefaultApi:
         :type primitive_id: str
         :param expected_revision:
         :type expected_revision: str
+        :param include_remaining: Return the remaining primitives of the environment.
+        :type include_remaining: bool
+        :param include_revisions: Return the environment's revision before and after the delete.
+        :type include_revisions: bool
         :param _request_timeout: timeout setting for this request. If one
                                  number provided, it will be total request
                                  timeout. It can also be a pair (tuple) of
@@ -42595,6 +44102,8 @@ class DefaultApi:
             uuid=uuid,
             primitive_id=primitive_id,
             expected_revision=expected_revision,
+            include_remaining=include_remaining,
+            include_revisions=include_revisions,
             _request_auth=_request_auth,
             _content_type=_content_type,
             _headers=_headers,
@@ -42621,6 +44130,8 @@ class DefaultApi:
         uuid: StrictStr,
         primitive_id: StrictStr,
         expected_revision: Optional[StrictStr] = None,
+        include_remaining: Annotated[Optional[StrictBool], Field(description="Return the remaining primitives of the environment.")] = None,
+        include_revisions: Annotated[Optional[StrictBool], Field(description="Return the environment's revision before and after the delete.")] = None,
         _request_timeout: Union[
             None,
             Annotated[StrictFloat, Field(gt=0)],
@@ -42643,6 +44154,10 @@ class DefaultApi:
         :type primitive_id: str
         :param expected_revision:
         :type expected_revision: str
+        :param include_remaining: Return the remaining primitives of the environment.
+        :type include_remaining: bool
+        :param include_revisions: Return the environment's revision before and after the delete.
+        :type include_revisions: bool
         :param _request_timeout: timeout setting for this request. If one
                                  number provided, it will be total request
                                  timeout. It can also be a pair (tuple) of
@@ -42669,6 +44184,8 @@ class DefaultApi:
             uuid=uuid,
             primitive_id=primitive_id,
             expected_revision=expected_revision,
+            include_remaining=include_remaining,
+            include_revisions=include_revisions,
             _request_auth=_request_auth,
             _content_type=_content_type,
             _headers=_headers,
@@ -42690,6 +44207,8 @@ class DefaultApi:
         uuid,
         primitive_id,
         expected_revision,
+        include_remaining,
+        include_revisions,
         _request_auth,
         _content_type,
         _headers,
@@ -42720,6 +44239,14 @@ class DefaultApi:
             
             _query_params.append(('expected_revision', expected_revision))
             
+        if include_remaining is not None:
+            
+            _query_params.append(('include_remaining', include_remaining))
+            
+        if include_revisions is not None:
+            
+            _query_params.append(('include_revisions', include_revisions))
+            
         # process the header parameters
         # process the form parameters
         # process the body parameter
@@ -42742,6 +44269,295 @@ class DefaultApi:
         return self.api_client.param_serialize(
             method='DELETE',
             resource_path='/api/v1/environments/{uuid}/procedural-primitives/{primitive_id}',
+            path_params=_path_params,
+            query_params=_query_params,
+            header_params=_header_params,
+            body=_body_params,
+            post_params=_form_params,
+            files=_files,
+            auth_settings=_auth_settings,
+            collection_formats=_collection_formats,
+            _host=_host,
+            _request_auth=_request_auth
+        )
+
+
+
+
+    @validate_call
+    def src_app_api_environments_delete_environment_procedural_primitives_bulk(
+        self,
+        uuid: StrictStr,
+        environment_procedural_primitive_bulk_delete_schema: EnvironmentProceduralPrimitiveBulkDeleteSchema,
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> EnvironmentProceduralPrimitiveBulkDeleteResultSchema:
+        """Delete Environment Procedural Primitives Bulk
+
+        Delete up to 500 primitives in one request: all of them or none.
+
+        :param uuid: (required)
+        :type uuid: str
+        :param environment_procedural_primitive_bulk_delete_schema: (required)
+        :type environment_procedural_primitive_bulk_delete_schema: EnvironmentProceduralPrimitiveBulkDeleteSchema
+        :param _request_timeout: timeout setting for this request. If one
+                                 number provided, it will be total request
+                                 timeout. It can also be a pair (tuple) of
+                                 (connection, read) timeouts.
+        :type _request_timeout: int, tuple(int, int), optional
+        :param _request_auth: set to override the auth_settings for an a single
+                              request; this effectively ignores the
+                              authentication in the spec for a single request.
+        :type _request_auth: dict, optional
+        :param _content_type: force content-type for the request.
+        :type _content_type: str, Optional
+        :param _headers: set to override the headers for a single
+                         request; this effectively ignores the headers
+                         in the spec for a single request.
+        :type _headers: dict, optional
+        :param _host_index: set to override the host_index for a single
+                            request; this effectively ignores the host_index
+                            in the spec for a single request.
+        :type _host_index: int, optional
+        :return: Returns the result object.
+        """ # noqa: E501
+
+        _param = self._src_app_api_environments_delete_environment_procedural_primitives_bulk_serialize(
+            uuid=uuid,
+            environment_procedural_primitive_bulk_delete_schema=environment_procedural_primitive_bulk_delete_schema,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': "EnvironmentProceduralPrimitiveBulkDeleteResultSchema",
+        }
+        response_data = self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout
+        )
+        response_data.read()
+        return self.api_client.response_deserialize(
+            response_data=response_data,
+            response_types_map=_response_types_map,
+        ).data
+
+
+    @validate_call
+    def src_app_api_environments_delete_environment_procedural_primitives_bulk_with_http_info(
+        self,
+        uuid: StrictStr,
+        environment_procedural_primitive_bulk_delete_schema: EnvironmentProceduralPrimitiveBulkDeleteSchema,
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> ApiResponse[EnvironmentProceduralPrimitiveBulkDeleteResultSchema]:
+        """Delete Environment Procedural Primitives Bulk
+
+        Delete up to 500 primitives in one request: all of them or none.
+
+        :param uuid: (required)
+        :type uuid: str
+        :param environment_procedural_primitive_bulk_delete_schema: (required)
+        :type environment_procedural_primitive_bulk_delete_schema: EnvironmentProceduralPrimitiveBulkDeleteSchema
+        :param _request_timeout: timeout setting for this request. If one
+                                 number provided, it will be total request
+                                 timeout. It can also be a pair (tuple) of
+                                 (connection, read) timeouts.
+        :type _request_timeout: int, tuple(int, int), optional
+        :param _request_auth: set to override the auth_settings for an a single
+                              request; this effectively ignores the
+                              authentication in the spec for a single request.
+        :type _request_auth: dict, optional
+        :param _content_type: force content-type for the request.
+        :type _content_type: str, Optional
+        :param _headers: set to override the headers for a single
+                         request; this effectively ignores the headers
+                         in the spec for a single request.
+        :type _headers: dict, optional
+        :param _host_index: set to override the host_index for a single
+                            request; this effectively ignores the host_index
+                            in the spec for a single request.
+        :type _host_index: int, optional
+        :return: Returns the result object.
+        """ # noqa: E501
+
+        _param = self._src_app_api_environments_delete_environment_procedural_primitives_bulk_serialize(
+            uuid=uuid,
+            environment_procedural_primitive_bulk_delete_schema=environment_procedural_primitive_bulk_delete_schema,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': "EnvironmentProceduralPrimitiveBulkDeleteResultSchema",
+        }
+        response_data = self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout
+        )
+        response_data.read()
+        return self.api_client.response_deserialize(
+            response_data=response_data,
+            response_types_map=_response_types_map,
+        )
+
+
+    @validate_call
+    def src_app_api_environments_delete_environment_procedural_primitives_bulk_without_preload_content(
+        self,
+        uuid: StrictStr,
+        environment_procedural_primitive_bulk_delete_schema: EnvironmentProceduralPrimitiveBulkDeleteSchema,
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> RESTResponseType:
+        """Delete Environment Procedural Primitives Bulk
+
+        Delete up to 500 primitives in one request: all of them or none.
+
+        :param uuid: (required)
+        :type uuid: str
+        :param environment_procedural_primitive_bulk_delete_schema: (required)
+        :type environment_procedural_primitive_bulk_delete_schema: EnvironmentProceduralPrimitiveBulkDeleteSchema
+        :param _request_timeout: timeout setting for this request. If one
+                                 number provided, it will be total request
+                                 timeout. It can also be a pair (tuple) of
+                                 (connection, read) timeouts.
+        :type _request_timeout: int, tuple(int, int), optional
+        :param _request_auth: set to override the auth_settings for an a single
+                              request; this effectively ignores the
+                              authentication in the spec for a single request.
+        :type _request_auth: dict, optional
+        :param _content_type: force content-type for the request.
+        :type _content_type: str, Optional
+        :param _headers: set to override the headers for a single
+                         request; this effectively ignores the headers
+                         in the spec for a single request.
+        :type _headers: dict, optional
+        :param _host_index: set to override the host_index for a single
+                            request; this effectively ignores the host_index
+                            in the spec for a single request.
+        :type _host_index: int, optional
+        :return: Returns the result object.
+        """ # noqa: E501
+
+        _param = self._src_app_api_environments_delete_environment_procedural_primitives_bulk_serialize(
+            uuid=uuid,
+            environment_procedural_primitive_bulk_delete_schema=environment_procedural_primitive_bulk_delete_schema,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': "EnvironmentProceduralPrimitiveBulkDeleteResultSchema",
+        }
+        response_data = self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout
+        )
+        return response_data.response
+
+
+    def _src_app_api_environments_delete_environment_procedural_primitives_bulk_serialize(
+        self,
+        uuid,
+        environment_procedural_primitive_bulk_delete_schema,
+        _request_auth,
+        _content_type,
+        _headers,
+        _host_index,
+    ) -> RequestSerialized:
+
+        _host = None
+
+        _collection_formats: Dict[str, str] = {
+        }
+
+        _path_params: Dict[str, str] = {}
+        _query_params: List[Tuple[str, str]] = []
+        _header_params: Dict[str, Optional[str]] = _headers or {}
+        _form_params: List[Tuple[str, str]] = []
+        _files: Dict[
+            str, Union[str, bytes, List[str], List[bytes], List[Tuple[str, bytes]]]
+        ] = {}
+        _body_params: Optional[bytes] = None
+
+        # process the path parameters
+        if uuid is not None:
+            _path_params['uuid'] = uuid
+        # process the query parameters
+        # process the header parameters
+        # process the form parameters
+        # process the body parameter
+        if environment_procedural_primitive_bulk_delete_schema is not None:
+            _body_params = environment_procedural_primitive_bulk_delete_schema
+
+
+        # set the HTTP header `Accept`
+        if 'Accept' not in _header_params:
+            _header_params['Accept'] = self.api_client.select_header_accept(
+                [
+                    'application/json'
+                ]
+            )
+
+        # set the HTTP header `Content-Type`
+        if _content_type:
+            _header_params['Content-Type'] = _content_type
+        else:
+            _default_content_type = (
+                self.api_client.select_header_content_type(
+                    [
+                        'application/json'
+                    ]
+                )
+            )
+            if _default_content_type is not None:
+                _header_params['Content-Type'] = _default_content_type
+
+        # authentication setting
+        _auth_settings: List[str] = [
+            'CustomTokenAuthentication'
+        ]
+
+        return self.api_client.param_serialize(
+            method='POST',
+            resource_path='/api/v1/environments/{uuid}/procedural-primitives/bulk-delete',
             path_params=_path_params,
             query_params=_query_params,
             header_params=_header_params,
@@ -47720,6 +49536,7 @@ class DefaultApi:
     def src_app_api_environments_get_environment(
         self,
         uuid: StrictStr,
+        include_collision: Optional[StrictBool] = None,
         _request_timeout: Union[
             None,
             Annotated[StrictFloat, Field(gt=0)],
@@ -47735,9 +49552,12 @@ class DefaultApi:
     ) -> EnvironmentSchema:
         """Get Environment
 
+        One environment.  ``include_collision=false`` leaves ``compiled.collision`` out of every procedural primitive drawn from visual boxes: the viewer never reads it, and it is a quarter of a large scene's download (CYB-5370).  The ETag lets a client revalidate an unchanged scene with a 304 instead of the whole download. It also turns over every hour, so the signed thumbnail URL in a cached copy, and changes that bypass ``updated_at``, never age past that.
 
         :param uuid: (required)
         :type uuid: str
+        :param include_collision:
+        :type include_collision: bool
         :param _request_timeout: timeout setting for this request. If one
                                  number provided, it will be total request
                                  timeout. It can also be a pair (tuple) of
@@ -47762,6 +49582,7 @@ class DefaultApi:
 
         _param = self._src_app_api_environments_get_environment_serialize(
             uuid=uuid,
+            include_collision=include_collision,
             _request_auth=_request_auth,
             _content_type=_content_type,
             _headers=_headers,
@@ -47786,6 +49607,7 @@ class DefaultApi:
     def src_app_api_environments_get_environment_with_http_info(
         self,
         uuid: StrictStr,
+        include_collision: Optional[StrictBool] = None,
         _request_timeout: Union[
             None,
             Annotated[StrictFloat, Field(gt=0)],
@@ -47801,9 +49623,12 @@ class DefaultApi:
     ) -> ApiResponse[EnvironmentSchema]:
         """Get Environment
 
+        One environment.  ``include_collision=false`` leaves ``compiled.collision`` out of every procedural primitive drawn from visual boxes: the viewer never reads it, and it is a quarter of a large scene's download (CYB-5370).  The ETag lets a client revalidate an unchanged scene with a 304 instead of the whole download. It also turns over every hour, so the signed thumbnail URL in a cached copy, and changes that bypass ``updated_at``, never age past that.
 
         :param uuid: (required)
         :type uuid: str
+        :param include_collision:
+        :type include_collision: bool
         :param _request_timeout: timeout setting for this request. If one
                                  number provided, it will be total request
                                  timeout. It can also be a pair (tuple) of
@@ -47828,6 +49653,7 @@ class DefaultApi:
 
         _param = self._src_app_api_environments_get_environment_serialize(
             uuid=uuid,
+            include_collision=include_collision,
             _request_auth=_request_auth,
             _content_type=_content_type,
             _headers=_headers,
@@ -47852,6 +49678,7 @@ class DefaultApi:
     def src_app_api_environments_get_environment_without_preload_content(
         self,
         uuid: StrictStr,
+        include_collision: Optional[StrictBool] = None,
         _request_timeout: Union[
             None,
             Annotated[StrictFloat, Field(gt=0)],
@@ -47867,9 +49694,12 @@ class DefaultApi:
     ) -> RESTResponseType:
         """Get Environment
 
+        One environment.  ``include_collision=false`` leaves ``compiled.collision`` out of every procedural primitive drawn from visual boxes: the viewer never reads it, and it is a quarter of a large scene's download (CYB-5370).  The ETag lets a client revalidate an unchanged scene with a 304 instead of the whole download. It also turns over every hour, so the signed thumbnail URL in a cached copy, and changes that bypass ``updated_at``, never age past that.
 
         :param uuid: (required)
         :type uuid: str
+        :param include_collision:
+        :type include_collision: bool
         :param _request_timeout: timeout setting for this request. If one
                                  number provided, it will be total request
                                  timeout. It can also be a pair (tuple) of
@@ -47894,6 +49724,7 @@ class DefaultApi:
 
         _param = self._src_app_api_environments_get_environment_serialize(
             uuid=uuid,
+            include_collision=include_collision,
             _request_auth=_request_auth,
             _content_type=_content_type,
             _headers=_headers,
@@ -47913,6 +49744,7 @@ class DefaultApi:
     def _src_app_api_environments_get_environment_serialize(
         self,
         uuid,
+        include_collision,
         _request_auth,
         _content_type,
         _headers,
@@ -47937,6 +49769,10 @@ class DefaultApi:
         if uuid is not None:
             _path_params['uuid'] = uuid
         # process the query parameters
+        if include_collision is not None:
+            
+            _query_params.append(('include_collision', include_collision))
+            
         # process the header parameters
         # process the form parameters
         # process the body parameter
@@ -48253,7 +50089,7 @@ class DefaultApi:
     ) -> EnvironmentSchema:
         """Get Environment By Slug
 
-        Retrieve an environment by its full unified slug (``{workspace-slug}/envs/{entity-slug}``).  This is an alternative to the UUID-based endpoint when the caller knows the slug but not the UUID.
+        Retrieve an environment by its full unified slug (``{workspace-slug}/envs/{entity-slug}``), or by the entity slug alone when one environment the caller can read has it.  This is an alternative to the UUID-based endpoint when the caller knows the slug but not the UUID.
 
         :param slug: (required)
         :type slug: str
@@ -48320,7 +50156,7 @@ class DefaultApi:
     ) -> ApiResponse[EnvironmentSchema]:
         """Get Environment By Slug
 
-        Retrieve an environment by its full unified slug (``{workspace-slug}/envs/{entity-slug}``).  This is an alternative to the UUID-based endpoint when the caller knows the slug but not the UUID.
+        Retrieve an environment by its full unified slug (``{workspace-slug}/envs/{entity-slug}``), or by the entity slug alone when one environment the caller can read has it.  This is an alternative to the UUID-based endpoint when the caller knows the slug but not the UUID.
 
         :param slug: (required)
         :type slug: str
@@ -48387,7 +50223,7 @@ class DefaultApi:
     ) -> RESTResponseType:
         """Get Environment By Slug
 
-        Retrieve an environment by its full unified slug (``{workspace-slug}/envs/{entity-slug}``).  This is an alternative to the UUID-based endpoint when the caller knows the slug but not the UUID.
+        Retrieve an environment by its full unified slug (``{workspace-slug}/envs/{entity-slug}``), or by the entity slug alone when one environment the caller can read has it.  This is an alternative to the UUID-based endpoint when the caller knows the slug but not the UUID.
 
         :param slug: (required)
         :type slug: str
@@ -49030,7 +50866,6 @@ class DefaultApi:
 
         # authentication setting
         _auth_settings: List[str] = [
-            'CustomTokenAuthentication'
         ]
 
         return self.api_client.param_serialize(
@@ -50216,7 +52051,6 @@ class DefaultApi:
 
         # authentication setting
         _auth_settings: List[str] = [
-            'CustomTokenAuthentication'
         ]
 
         return self.api_client.param_serialize(
@@ -50757,6 +52591,309 @@ class DefaultApi:
 
 
     @validate_call
+    def src_app_api_environments_get_environment_primitive_heights(
+        self,
+        uuid: StrictStr,
+        primitive_id: StrictStr,
+        attachment_id: Optional[StrictStr] = None,
+        format: Optional[StrictStr] = None,
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> None:
+        """Get Environment Primitive Heights
+
+        Return a terrain's heights: the stored PNG, or ``format=json`` for its values.  Served through the environment, and cached under the ``attachment_id`` address, as primitive textures are. The JSON form (``values``, row-major, row 0 the +Y edge, beside the ``heights`` parameter) is for clients without a 16-bit PNG decoder.
+
+        :param uuid: (required)
+        :type uuid: str
+        :param primitive_id: (required)
+        :type primitive_id: str
+        :param attachment_id:
+        :type attachment_id: str
+        :param format:
+        :type format: str
+        :param _request_timeout: timeout setting for this request. If one
+                                 number provided, it will be total request
+                                 timeout. It can also be a pair (tuple) of
+                                 (connection, read) timeouts.
+        :type _request_timeout: int, tuple(int, int), optional
+        :param _request_auth: set to override the auth_settings for an a single
+                              request; this effectively ignores the
+                              authentication in the spec for a single request.
+        :type _request_auth: dict, optional
+        :param _content_type: force content-type for the request.
+        :type _content_type: str, Optional
+        :param _headers: set to override the headers for a single
+                         request; this effectively ignores the headers
+                         in the spec for a single request.
+        :type _headers: dict, optional
+        :param _host_index: set to override the host_index for a single
+                            request; this effectively ignores the host_index
+                            in the spec for a single request.
+        :type _host_index: int, optional
+        :return: Returns the result object.
+        """ # noqa: E501
+
+        _param = self._src_app_api_environments_get_environment_primitive_heights_serialize(
+            uuid=uuid,
+            primitive_id=primitive_id,
+            attachment_id=attachment_id,
+            format=format,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': None,
+        }
+        response_data = self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout
+        )
+        response_data.read()
+        return self.api_client.response_deserialize(
+            response_data=response_data,
+            response_types_map=_response_types_map,
+        ).data
+
+
+    @validate_call
+    def src_app_api_environments_get_environment_primitive_heights_with_http_info(
+        self,
+        uuid: StrictStr,
+        primitive_id: StrictStr,
+        attachment_id: Optional[StrictStr] = None,
+        format: Optional[StrictStr] = None,
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> ApiResponse[None]:
+        """Get Environment Primitive Heights
+
+        Return a terrain's heights: the stored PNG, or ``format=json`` for its values.  Served through the environment, and cached under the ``attachment_id`` address, as primitive textures are. The JSON form (``values``, row-major, row 0 the +Y edge, beside the ``heights`` parameter) is for clients without a 16-bit PNG decoder.
+
+        :param uuid: (required)
+        :type uuid: str
+        :param primitive_id: (required)
+        :type primitive_id: str
+        :param attachment_id:
+        :type attachment_id: str
+        :param format:
+        :type format: str
+        :param _request_timeout: timeout setting for this request. If one
+                                 number provided, it will be total request
+                                 timeout. It can also be a pair (tuple) of
+                                 (connection, read) timeouts.
+        :type _request_timeout: int, tuple(int, int), optional
+        :param _request_auth: set to override the auth_settings for an a single
+                              request; this effectively ignores the
+                              authentication in the spec for a single request.
+        :type _request_auth: dict, optional
+        :param _content_type: force content-type for the request.
+        :type _content_type: str, Optional
+        :param _headers: set to override the headers for a single
+                         request; this effectively ignores the headers
+                         in the spec for a single request.
+        :type _headers: dict, optional
+        :param _host_index: set to override the host_index for a single
+                            request; this effectively ignores the host_index
+                            in the spec for a single request.
+        :type _host_index: int, optional
+        :return: Returns the result object.
+        """ # noqa: E501
+
+        _param = self._src_app_api_environments_get_environment_primitive_heights_serialize(
+            uuid=uuid,
+            primitive_id=primitive_id,
+            attachment_id=attachment_id,
+            format=format,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': None,
+        }
+        response_data = self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout
+        )
+        response_data.read()
+        return self.api_client.response_deserialize(
+            response_data=response_data,
+            response_types_map=_response_types_map,
+        )
+
+
+    @validate_call
+    def src_app_api_environments_get_environment_primitive_heights_without_preload_content(
+        self,
+        uuid: StrictStr,
+        primitive_id: StrictStr,
+        attachment_id: Optional[StrictStr] = None,
+        format: Optional[StrictStr] = None,
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> RESTResponseType:
+        """Get Environment Primitive Heights
+
+        Return a terrain's heights: the stored PNG, or ``format=json`` for its values.  Served through the environment, and cached under the ``attachment_id`` address, as primitive textures are. The JSON form (``values``, row-major, row 0 the +Y edge, beside the ``heights`` parameter) is for clients without a 16-bit PNG decoder.
+
+        :param uuid: (required)
+        :type uuid: str
+        :param primitive_id: (required)
+        :type primitive_id: str
+        :param attachment_id:
+        :type attachment_id: str
+        :param format:
+        :type format: str
+        :param _request_timeout: timeout setting for this request. If one
+                                 number provided, it will be total request
+                                 timeout. It can also be a pair (tuple) of
+                                 (connection, read) timeouts.
+        :type _request_timeout: int, tuple(int, int), optional
+        :param _request_auth: set to override the auth_settings for an a single
+                              request; this effectively ignores the
+                              authentication in the spec for a single request.
+        :type _request_auth: dict, optional
+        :param _content_type: force content-type for the request.
+        :type _content_type: str, Optional
+        :param _headers: set to override the headers for a single
+                         request; this effectively ignores the headers
+                         in the spec for a single request.
+        :type _headers: dict, optional
+        :param _host_index: set to override the host_index for a single
+                            request; this effectively ignores the host_index
+                            in the spec for a single request.
+        :type _host_index: int, optional
+        :return: Returns the result object.
+        """ # noqa: E501
+
+        _param = self._src_app_api_environments_get_environment_primitive_heights_serialize(
+            uuid=uuid,
+            primitive_id=primitive_id,
+            attachment_id=attachment_id,
+            format=format,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': None,
+        }
+        response_data = self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout
+        )
+        return response_data.response
+
+
+    def _src_app_api_environments_get_environment_primitive_heights_serialize(
+        self,
+        uuid,
+        primitive_id,
+        attachment_id,
+        format,
+        _request_auth,
+        _content_type,
+        _headers,
+        _host_index,
+    ) -> RequestSerialized:
+
+        _host = None
+
+        _collection_formats: Dict[str, str] = {
+        }
+
+        _path_params: Dict[str, str] = {}
+        _query_params: List[Tuple[str, str]] = []
+        _header_params: Dict[str, Optional[str]] = _headers or {}
+        _form_params: List[Tuple[str, str]] = []
+        _files: Dict[
+            str, Union[str, bytes, List[str], List[bytes], List[Tuple[str, bytes]]]
+        ] = {}
+        _body_params: Optional[bytes] = None
+
+        # process the path parameters
+        if uuid is not None:
+            _path_params['uuid'] = uuid
+        if primitive_id is not None:
+            _path_params['primitive_id'] = primitive_id
+        # process the query parameters
+        if attachment_id is not None:
+            
+            _query_params.append(('attachment_id', attachment_id))
+            
+        if format is not None:
+            
+            _query_params.append(('format', format))
+            
+        # process the header parameters
+        # process the form parameters
+        # process the body parameter
+
+
+
+
+        # authentication setting
+        _auth_settings: List[str] = [
+            'CustomTokenAuthentication'
+        ]
+
+        return self.api_client.param_serialize(
+            method='GET',
+            resource_path='/api/v1/environments/{uuid}/primitives/{primitive_id}/heights',
+            path_params=_path_params,
+            query_params=_query_params,
+            header_params=_header_params,
+            body=_body_params,
+            post_params=_form_params,
+            files=_files,
+            auth_settings=_auth_settings,
+            collection_formats=_collection_formats,
+            _host=_host,
+            _request_auth=_request_auth
+        )
+
+
+
+
+    @validate_call
     def src_app_api_environments_get_environment_primitive_texture(
         self,
         uuid: StrictStr,
@@ -51021,7 +53158,6 @@ class DefaultApi:
 
         # authentication setting
         _auth_settings: List[str] = [
-            'CustomTokenAuthentication'
         ]
 
         return self.api_client.param_serialize(
@@ -51061,7 +53197,7 @@ class DefaultApi:
     ) -> EnvironmentSensorSourcesSchema:
         """Get Environment Sensor Sources
 
-        Twin slots bound to recorded channels, and the coverage of their datasets.  Contract: ``src/lib/replay_feed/README.md`` §2, §11 and §16. Twins without a binding are omitted; a dataset that is deleted or has no time-series data is not listed and its slots carry ``dataset_missing``. Slot label, unit and type fall back to the twin's resolved sensor slot (``twin_slots``, asset-declared slots included), and the type gate's verdict is reported per slot from the same slot and the dataset catalog (loaded once per dataset). Two queries, no pagination.
+        Twin slots bound to recorded channels, and the coverage of their datasets.  Contract: ``src/lib/replay_feed/README.md`` §2, §11 and §16. Twins without a binding are omitted; a dataset that is deleted or has no time-series data is not listed and its slots carry ``dataset_missing``. Slot label, unit and type fall back to the twin's resolved sensor slot (``twin_slots``, asset-declared slots included), and the type gate's verdict is reported per slot from the same slot and the dataset catalog (loaded once per dataset). ``reported`` lists when the environment's twins reported values through Cyberwave, read from the twins' samples (``metrics_spans``), so the Replay calendar offers those days too. Three queries, no pagination.
 
         :param uuid: (required)
         :type uuid: str
@@ -51128,7 +53264,7 @@ class DefaultApi:
     ) -> ApiResponse[EnvironmentSensorSourcesSchema]:
         """Get Environment Sensor Sources
 
-        Twin slots bound to recorded channels, and the coverage of their datasets.  Contract: ``src/lib/replay_feed/README.md`` §2, §11 and §16. Twins without a binding are omitted; a dataset that is deleted or has no time-series data is not listed and its slots carry ``dataset_missing``. Slot label, unit and type fall back to the twin's resolved sensor slot (``twin_slots``, asset-declared slots included), and the type gate's verdict is reported per slot from the same slot and the dataset catalog (loaded once per dataset). Two queries, no pagination.
+        Twin slots bound to recorded channels, and the coverage of their datasets.  Contract: ``src/lib/replay_feed/README.md`` §2, §11 and §16. Twins without a binding are omitted; a dataset that is deleted or has no time-series data is not listed and its slots carry ``dataset_missing``. Slot label, unit and type fall back to the twin's resolved sensor slot (``twin_slots``, asset-declared slots included), and the type gate's verdict is reported per slot from the same slot and the dataset catalog (loaded once per dataset). ``reported`` lists when the environment's twins reported values through Cyberwave, read from the twins' samples (``metrics_spans``), so the Replay calendar offers those days too. Three queries, no pagination.
 
         :param uuid: (required)
         :type uuid: str
@@ -51195,7 +53331,7 @@ class DefaultApi:
     ) -> RESTResponseType:
         """Get Environment Sensor Sources
 
-        Twin slots bound to recorded channels, and the coverage of their datasets.  Contract: ``src/lib/replay_feed/README.md`` §2, §11 and §16. Twins without a binding are omitted; a dataset that is deleted or has no time-series data is not listed and its slots carry ``dataset_missing``. Slot label, unit and type fall back to the twin's resolved sensor slot (``twin_slots``, asset-declared slots included), and the type gate's verdict is reported per slot from the same slot and the dataset catalog (loaded once per dataset). Two queries, no pagination.
+        Twin slots bound to recorded channels, and the coverage of their datasets.  Contract: ``src/lib/replay_feed/README.md`` §2, §11 and §16. Twins without a binding are omitted; a dataset that is deleted or has no time-series data is not listed and its slots carry ``dataset_missing``. Slot label, unit and type fall back to the twin's resolved sensor slot (``twin_slots``, asset-declared slots included), and the type gate's verdict is reported per slot from the same slot and the dataset catalog (loaded once per dataset). ``reported`` lists when the environment's twins reported values through Cyberwave, read from the twins' samples (``metrics_spans``), so the Replay calendar offers those days too. Three queries, no pagination.
 
         :param uuid: (required)
         :type uuid: str
@@ -51571,6 +53707,7 @@ class DefaultApi:
         start: StrictStr,
         end: StrictStr,
         lookback: Optional[StrictInt] = None,
+        source: Optional[StrictStr] = None,
         _request_timeout: Union[
             None,
             Annotated[StrictFloat, Field(gt=0)],
@@ -51586,7 +53723,7 @@ class DefaultApi:
     ) -> EnvironmentSensorStatusWindowSchema:
         """Get Environment Sensor Status Window
 
-        Out-of-range verdicts of every bound twin over ``[start, end)`` of the recorded data (replay_feed README §17), for Replay mode in the browser: ``at_start`` per twin plus every time inside the window at which its list changes. Every attached binding counts, switch or not. Reads the stores like the feed does (``RowsSource``) for ``[start - lookback, end)`` and keeps the body in the cache for two minutes.  422 when ``start``/``end`` are missing or not ISO-8601, ``end <= start``, the window is longer than an hour or ``lookback`` is outside 0..3600.
+        Out-of-range verdicts of every bound twin over ``[start, end)`` of the recorded data (replay_feed README §17), for Replay mode in the browser: ``at_start`` per twin plus every time inside the window at which its list changes. Every attached binding counts. Reads the stores (``RowsSource``) for ``[start - lookback, end)`` and keeps the body in the cache for two minutes.  ``source=cyberwave`` answers the same for the values the twins reported through Cyberwave, judged when read from their samples (``src/lib/cyberwave_sensor_status.py``) against the ranges the twins have now: a twin is listed when one of its slots with a range has a sample in ``[start - lookback, end)``, the lookback at least 15 minutes there (``STALE_AFTER``; ``lookback_s`` says which).  422 when ``start``/``end`` are missing or not ISO-8601, ``end <= start``, the window is longer than an hour, ``lookback`` is outside 0..3600 or ``source`` is neither ``imported`` nor ``cyberwave``.
 
         :param uuid: (required)
         :type uuid: str
@@ -51596,6 +53733,8 @@ class DefaultApi:
         :type end: str
         :param lookback:
         :type lookback: int
+        :param source:
+        :type source: str
         :param _request_timeout: timeout setting for this request. If one
                                  number provided, it will be total request
                                  timeout. It can also be a pair (tuple) of
@@ -51623,6 +53762,7 @@ class DefaultApi:
             start=start,
             end=end,
             lookback=lookback,
+            source=source,
             _request_auth=_request_auth,
             _content_type=_content_type,
             _headers=_headers,
@@ -51650,6 +53790,7 @@ class DefaultApi:
         start: StrictStr,
         end: StrictStr,
         lookback: Optional[StrictInt] = None,
+        source: Optional[StrictStr] = None,
         _request_timeout: Union[
             None,
             Annotated[StrictFloat, Field(gt=0)],
@@ -51665,7 +53806,7 @@ class DefaultApi:
     ) -> ApiResponse[EnvironmentSensorStatusWindowSchema]:
         """Get Environment Sensor Status Window
 
-        Out-of-range verdicts of every bound twin over ``[start, end)`` of the recorded data (replay_feed README §17), for Replay mode in the browser: ``at_start`` per twin plus every time inside the window at which its list changes. Every attached binding counts, switch or not. Reads the stores like the feed does (``RowsSource``) for ``[start - lookback, end)`` and keeps the body in the cache for two minutes.  422 when ``start``/``end`` are missing or not ISO-8601, ``end <= start``, the window is longer than an hour or ``lookback`` is outside 0..3600.
+        Out-of-range verdicts of every bound twin over ``[start, end)`` of the recorded data (replay_feed README §17), for Replay mode in the browser: ``at_start`` per twin plus every time inside the window at which its list changes. Every attached binding counts. Reads the stores (``RowsSource``) for ``[start - lookback, end)`` and keeps the body in the cache for two minutes.  ``source=cyberwave`` answers the same for the values the twins reported through Cyberwave, judged when read from their samples (``src/lib/cyberwave_sensor_status.py``) against the ranges the twins have now: a twin is listed when one of its slots with a range has a sample in ``[start - lookback, end)``, the lookback at least 15 minutes there (``STALE_AFTER``; ``lookback_s`` says which).  422 when ``start``/``end`` are missing or not ISO-8601, ``end <= start``, the window is longer than an hour, ``lookback`` is outside 0..3600 or ``source`` is neither ``imported`` nor ``cyberwave``.
 
         :param uuid: (required)
         :type uuid: str
@@ -51675,6 +53816,8 @@ class DefaultApi:
         :type end: str
         :param lookback:
         :type lookback: int
+        :param source:
+        :type source: str
         :param _request_timeout: timeout setting for this request. If one
                                  number provided, it will be total request
                                  timeout. It can also be a pair (tuple) of
@@ -51702,6 +53845,7 @@ class DefaultApi:
             start=start,
             end=end,
             lookback=lookback,
+            source=source,
             _request_auth=_request_auth,
             _content_type=_content_type,
             _headers=_headers,
@@ -51729,6 +53873,7 @@ class DefaultApi:
         start: StrictStr,
         end: StrictStr,
         lookback: Optional[StrictInt] = None,
+        source: Optional[StrictStr] = None,
         _request_timeout: Union[
             None,
             Annotated[StrictFloat, Field(gt=0)],
@@ -51744,7 +53889,7 @@ class DefaultApi:
     ) -> RESTResponseType:
         """Get Environment Sensor Status Window
 
-        Out-of-range verdicts of every bound twin over ``[start, end)`` of the recorded data (replay_feed README §17), for Replay mode in the browser: ``at_start`` per twin plus every time inside the window at which its list changes. Every attached binding counts, switch or not. Reads the stores like the feed does (``RowsSource``) for ``[start - lookback, end)`` and keeps the body in the cache for two minutes.  422 when ``start``/``end`` are missing or not ISO-8601, ``end <= start``, the window is longer than an hour or ``lookback`` is outside 0..3600.
+        Out-of-range verdicts of every bound twin over ``[start, end)`` of the recorded data (replay_feed README §17), for Replay mode in the browser: ``at_start`` per twin plus every time inside the window at which its list changes. Every attached binding counts. Reads the stores (``RowsSource``) for ``[start - lookback, end)`` and keeps the body in the cache for two minutes.  ``source=cyberwave`` answers the same for the values the twins reported through Cyberwave, judged when read from their samples (``src/lib/cyberwave_sensor_status.py``) against the ranges the twins have now: a twin is listed when one of its slots with a range has a sample in ``[start - lookback, end)``, the lookback at least 15 minutes there (``STALE_AFTER``; ``lookback_s`` says which).  422 when ``start``/``end`` are missing or not ISO-8601, ``end <= start``, the window is longer than an hour, ``lookback`` is outside 0..3600 or ``source`` is neither ``imported`` nor ``cyberwave``.
 
         :param uuid: (required)
         :type uuid: str
@@ -51754,6 +53899,8 @@ class DefaultApi:
         :type end: str
         :param lookback:
         :type lookback: int
+        :param source:
+        :type source: str
         :param _request_timeout: timeout setting for this request. If one
                                  number provided, it will be total request
                                  timeout. It can also be a pair (tuple) of
@@ -51781,6 +53928,7 @@ class DefaultApi:
             start=start,
             end=end,
             lookback=lookback,
+            source=source,
             _request_auth=_request_auth,
             _content_type=_content_type,
             _headers=_headers,
@@ -51803,6 +53951,7 @@ class DefaultApi:
         start,
         end,
         lookback,
+        source,
         _request_auth,
         _content_type,
         _headers,
@@ -51839,6 +53988,10 @@ class DefaultApi:
             
             _query_params.append(('lookback', lookback))
             
+        if source is not None:
+            
+            _query_params.append(('source', source))
+            
         # process the header parameters
         # process the form parameters
         # process the body parameter
@@ -51861,6 +54014,300 @@ class DefaultApi:
         return self.api_client.param_serialize(
             method='GET',
             resource_path='/api/v1/environments/{uuid}/sensor-status/window',
+            path_params=_path_params,
+            query_params=_query_params,
+            header_params=_header_params,
+            body=_body_params,
+            post_params=_form_params,
+            files=_files,
+            auth_settings=_auth_settings,
+            collection_formats=_collection_formats,
+            _host=_host,
+            _request_auth=_request_auth
+        )
+
+
+
+
+    @validate_call
+    def src_app_api_environments_get_environment_spatial_changes(
+        self,
+        uuid: StrictStr,
+        since: StrictStr,
+        include_collision: Optional[StrictBool] = None,
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> EnvironmentSpatialChangesSchema:
+        """Get Environment Spatial Changes
+
+        The waypoints, areas and primitives written after ``since``.  ``since`` is an environment revision (its ``updated_at``) the client's scene is at. With the environment itself, minus its spatial objects, the answer brings a cached scene up to ``environment_revision`` without downloading the rest. ``complete`` is false when more than ``MAX_SPATIAL_CHANGES`` objects changed: the client reloads instead.
+
+        :param uuid: (required)
+        :type uuid: str
+        :param since: (required)
+        :type since: str
+        :param include_collision:
+        :type include_collision: bool
+        :param _request_timeout: timeout setting for this request. If one
+                                 number provided, it will be total request
+                                 timeout. It can also be a pair (tuple) of
+                                 (connection, read) timeouts.
+        :type _request_timeout: int, tuple(int, int), optional
+        :param _request_auth: set to override the auth_settings for an a single
+                              request; this effectively ignores the
+                              authentication in the spec for a single request.
+        :type _request_auth: dict, optional
+        :param _content_type: force content-type for the request.
+        :type _content_type: str, Optional
+        :param _headers: set to override the headers for a single
+                         request; this effectively ignores the headers
+                         in the spec for a single request.
+        :type _headers: dict, optional
+        :param _host_index: set to override the host_index for a single
+                            request; this effectively ignores the host_index
+                            in the spec for a single request.
+        :type _host_index: int, optional
+        :return: Returns the result object.
+        """ # noqa: E501
+
+        _param = self._src_app_api_environments_get_environment_spatial_changes_serialize(
+            uuid=uuid,
+            since=since,
+            include_collision=include_collision,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': "EnvironmentSpatialChangesSchema",
+        }
+        response_data = self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout
+        )
+        response_data.read()
+        return self.api_client.response_deserialize(
+            response_data=response_data,
+            response_types_map=_response_types_map,
+        ).data
+
+
+    @validate_call
+    def src_app_api_environments_get_environment_spatial_changes_with_http_info(
+        self,
+        uuid: StrictStr,
+        since: StrictStr,
+        include_collision: Optional[StrictBool] = None,
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> ApiResponse[EnvironmentSpatialChangesSchema]:
+        """Get Environment Spatial Changes
+
+        The waypoints, areas and primitives written after ``since``.  ``since`` is an environment revision (its ``updated_at``) the client's scene is at. With the environment itself, minus its spatial objects, the answer brings a cached scene up to ``environment_revision`` without downloading the rest. ``complete`` is false when more than ``MAX_SPATIAL_CHANGES`` objects changed: the client reloads instead.
+
+        :param uuid: (required)
+        :type uuid: str
+        :param since: (required)
+        :type since: str
+        :param include_collision:
+        :type include_collision: bool
+        :param _request_timeout: timeout setting for this request. If one
+                                 number provided, it will be total request
+                                 timeout. It can also be a pair (tuple) of
+                                 (connection, read) timeouts.
+        :type _request_timeout: int, tuple(int, int), optional
+        :param _request_auth: set to override the auth_settings for an a single
+                              request; this effectively ignores the
+                              authentication in the spec for a single request.
+        :type _request_auth: dict, optional
+        :param _content_type: force content-type for the request.
+        :type _content_type: str, Optional
+        :param _headers: set to override the headers for a single
+                         request; this effectively ignores the headers
+                         in the spec for a single request.
+        :type _headers: dict, optional
+        :param _host_index: set to override the host_index for a single
+                            request; this effectively ignores the host_index
+                            in the spec for a single request.
+        :type _host_index: int, optional
+        :return: Returns the result object.
+        """ # noqa: E501
+
+        _param = self._src_app_api_environments_get_environment_spatial_changes_serialize(
+            uuid=uuid,
+            since=since,
+            include_collision=include_collision,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': "EnvironmentSpatialChangesSchema",
+        }
+        response_data = self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout
+        )
+        response_data.read()
+        return self.api_client.response_deserialize(
+            response_data=response_data,
+            response_types_map=_response_types_map,
+        )
+
+
+    @validate_call
+    def src_app_api_environments_get_environment_spatial_changes_without_preload_content(
+        self,
+        uuid: StrictStr,
+        since: StrictStr,
+        include_collision: Optional[StrictBool] = None,
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> RESTResponseType:
+        """Get Environment Spatial Changes
+
+        The waypoints, areas and primitives written after ``since``.  ``since`` is an environment revision (its ``updated_at``) the client's scene is at. With the environment itself, minus its spatial objects, the answer brings a cached scene up to ``environment_revision`` without downloading the rest. ``complete`` is false when more than ``MAX_SPATIAL_CHANGES`` objects changed: the client reloads instead.
+
+        :param uuid: (required)
+        :type uuid: str
+        :param since: (required)
+        :type since: str
+        :param include_collision:
+        :type include_collision: bool
+        :param _request_timeout: timeout setting for this request. If one
+                                 number provided, it will be total request
+                                 timeout. It can also be a pair (tuple) of
+                                 (connection, read) timeouts.
+        :type _request_timeout: int, tuple(int, int), optional
+        :param _request_auth: set to override the auth_settings for an a single
+                              request; this effectively ignores the
+                              authentication in the spec for a single request.
+        :type _request_auth: dict, optional
+        :param _content_type: force content-type for the request.
+        :type _content_type: str, Optional
+        :param _headers: set to override the headers for a single
+                         request; this effectively ignores the headers
+                         in the spec for a single request.
+        :type _headers: dict, optional
+        :param _host_index: set to override the host_index for a single
+                            request; this effectively ignores the host_index
+                            in the spec for a single request.
+        :type _host_index: int, optional
+        :return: Returns the result object.
+        """ # noqa: E501
+
+        _param = self._src_app_api_environments_get_environment_spatial_changes_serialize(
+            uuid=uuid,
+            since=since,
+            include_collision=include_collision,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': "EnvironmentSpatialChangesSchema",
+        }
+        response_data = self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout
+        )
+        return response_data.response
+
+
+    def _src_app_api_environments_get_environment_spatial_changes_serialize(
+        self,
+        uuid,
+        since,
+        include_collision,
+        _request_auth,
+        _content_type,
+        _headers,
+        _host_index,
+    ) -> RequestSerialized:
+
+        _host = None
+
+        _collection_formats: Dict[str, str] = {
+        }
+
+        _path_params: Dict[str, str] = {}
+        _query_params: List[Tuple[str, str]] = []
+        _header_params: Dict[str, Optional[str]] = _headers or {}
+        _form_params: List[Tuple[str, str]] = []
+        _files: Dict[
+            str, Union[str, bytes, List[str], List[bytes], List[Tuple[str, bytes]]]
+        ] = {}
+        _body_params: Optional[bytes] = None
+
+        # process the path parameters
+        if uuid is not None:
+            _path_params['uuid'] = uuid
+        # process the query parameters
+        if since is not None:
+            
+            _query_params.append(('since', since))
+            
+        if include_collision is not None:
+            
+            _query_params.append(('include_collision', include_collision))
+            
+        # process the header parameters
+        # process the form parameters
+        # process the body parameter
+
+
+        # set the HTTP header `Accept`
+        if 'Accept' not in _header_params:
+            _header_params['Accept'] = self.api_client.select_header_accept(
+                [
+                    'application/json'
+                ]
+            )
+
+
+        # authentication setting
+        _auth_settings: List[str] = [
+        ]
+
+        return self.api_client.param_serialize(
+            method='GET',
+            resource_path='/api/v1/environments/{uuid}/spatial-changes',
             path_params=_path_params,
             query_params=_query_params,
             header_params=_header_params,
@@ -52121,6 +54568,292 @@ class DefaultApi:
         return self.api_client.param_serialize(
             method='GET',
             resource_path='/api/v1/environments/{uuid}/twins',
+            path_params=_path_params,
+            query_params=_query_params,
+            header_params=_header_params,
+            body=_body_params,
+            post_params=_form_params,
+            files=_files,
+            auth_settings=_auth_settings,
+            collection_formats=_collection_formats,
+            _host=_host,
+            _request_auth=_request_auth
+        )
+
+
+
+
+    @validate_call
+    def src_app_api_environments_get_environment_waypoint_photo(
+        self,
+        uuid: StrictStr,
+        waypoint_id: StrictStr,
+        attachment_id: Optional[StrictStr] = None,
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> None:
+        """Get Environment Waypoint Photo
+
+        Return the photo a waypoint shows.  Served through the environment, as primitive textures are, so anyone who can read the environment can see it. Clients put the photo's ``attachment_id`` in the query string, so a replaced photo changes the address instead of being served from cache.
+
+        :param uuid: (required)
+        :type uuid: str
+        :param waypoint_id: (required)
+        :type waypoint_id: str
+        :param attachment_id:
+        :type attachment_id: str
+        :param _request_timeout: timeout setting for this request. If one
+                                 number provided, it will be total request
+                                 timeout. It can also be a pair (tuple) of
+                                 (connection, read) timeouts.
+        :type _request_timeout: int, tuple(int, int), optional
+        :param _request_auth: set to override the auth_settings for an a single
+                              request; this effectively ignores the
+                              authentication in the spec for a single request.
+        :type _request_auth: dict, optional
+        :param _content_type: force content-type for the request.
+        :type _content_type: str, Optional
+        :param _headers: set to override the headers for a single
+                         request; this effectively ignores the headers
+                         in the spec for a single request.
+        :type _headers: dict, optional
+        :param _host_index: set to override the host_index for a single
+                            request; this effectively ignores the host_index
+                            in the spec for a single request.
+        :type _host_index: int, optional
+        :return: Returns the result object.
+        """ # noqa: E501
+
+        _param = self._src_app_api_environments_get_environment_waypoint_photo_serialize(
+            uuid=uuid,
+            waypoint_id=waypoint_id,
+            attachment_id=attachment_id,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': None,
+        }
+        response_data = self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout
+        )
+        response_data.read()
+        return self.api_client.response_deserialize(
+            response_data=response_data,
+            response_types_map=_response_types_map,
+        ).data
+
+
+    @validate_call
+    def src_app_api_environments_get_environment_waypoint_photo_with_http_info(
+        self,
+        uuid: StrictStr,
+        waypoint_id: StrictStr,
+        attachment_id: Optional[StrictStr] = None,
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> ApiResponse[None]:
+        """Get Environment Waypoint Photo
+
+        Return the photo a waypoint shows.  Served through the environment, as primitive textures are, so anyone who can read the environment can see it. Clients put the photo's ``attachment_id`` in the query string, so a replaced photo changes the address instead of being served from cache.
+
+        :param uuid: (required)
+        :type uuid: str
+        :param waypoint_id: (required)
+        :type waypoint_id: str
+        :param attachment_id:
+        :type attachment_id: str
+        :param _request_timeout: timeout setting for this request. If one
+                                 number provided, it will be total request
+                                 timeout. It can also be a pair (tuple) of
+                                 (connection, read) timeouts.
+        :type _request_timeout: int, tuple(int, int), optional
+        :param _request_auth: set to override the auth_settings for an a single
+                              request; this effectively ignores the
+                              authentication in the spec for a single request.
+        :type _request_auth: dict, optional
+        :param _content_type: force content-type for the request.
+        :type _content_type: str, Optional
+        :param _headers: set to override the headers for a single
+                         request; this effectively ignores the headers
+                         in the spec for a single request.
+        :type _headers: dict, optional
+        :param _host_index: set to override the host_index for a single
+                            request; this effectively ignores the host_index
+                            in the spec for a single request.
+        :type _host_index: int, optional
+        :return: Returns the result object.
+        """ # noqa: E501
+
+        _param = self._src_app_api_environments_get_environment_waypoint_photo_serialize(
+            uuid=uuid,
+            waypoint_id=waypoint_id,
+            attachment_id=attachment_id,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': None,
+        }
+        response_data = self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout
+        )
+        response_data.read()
+        return self.api_client.response_deserialize(
+            response_data=response_data,
+            response_types_map=_response_types_map,
+        )
+
+
+    @validate_call
+    def src_app_api_environments_get_environment_waypoint_photo_without_preload_content(
+        self,
+        uuid: StrictStr,
+        waypoint_id: StrictStr,
+        attachment_id: Optional[StrictStr] = None,
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> RESTResponseType:
+        """Get Environment Waypoint Photo
+
+        Return the photo a waypoint shows.  Served through the environment, as primitive textures are, so anyone who can read the environment can see it. Clients put the photo's ``attachment_id`` in the query string, so a replaced photo changes the address instead of being served from cache.
+
+        :param uuid: (required)
+        :type uuid: str
+        :param waypoint_id: (required)
+        :type waypoint_id: str
+        :param attachment_id:
+        :type attachment_id: str
+        :param _request_timeout: timeout setting for this request. If one
+                                 number provided, it will be total request
+                                 timeout. It can also be a pair (tuple) of
+                                 (connection, read) timeouts.
+        :type _request_timeout: int, tuple(int, int), optional
+        :param _request_auth: set to override the auth_settings for an a single
+                              request; this effectively ignores the
+                              authentication in the spec for a single request.
+        :type _request_auth: dict, optional
+        :param _content_type: force content-type for the request.
+        :type _content_type: str, Optional
+        :param _headers: set to override the headers for a single
+                         request; this effectively ignores the headers
+                         in the spec for a single request.
+        :type _headers: dict, optional
+        :param _host_index: set to override the host_index for a single
+                            request; this effectively ignores the host_index
+                            in the spec for a single request.
+        :type _host_index: int, optional
+        :return: Returns the result object.
+        """ # noqa: E501
+
+        _param = self._src_app_api_environments_get_environment_waypoint_photo_serialize(
+            uuid=uuid,
+            waypoint_id=waypoint_id,
+            attachment_id=attachment_id,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': None,
+        }
+        response_data = self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout
+        )
+        return response_data.response
+
+
+    def _src_app_api_environments_get_environment_waypoint_photo_serialize(
+        self,
+        uuid,
+        waypoint_id,
+        attachment_id,
+        _request_auth,
+        _content_type,
+        _headers,
+        _host_index,
+    ) -> RequestSerialized:
+
+        _host = None
+
+        _collection_formats: Dict[str, str] = {
+        }
+
+        _path_params: Dict[str, str] = {}
+        _query_params: List[Tuple[str, str]] = []
+        _header_params: Dict[str, Optional[str]] = _headers or {}
+        _form_params: List[Tuple[str, str]] = []
+        _files: Dict[
+            str, Union[str, bytes, List[str], List[bytes], List[Tuple[str, bytes]]]
+        ] = {}
+        _body_params: Optional[bytes] = None
+
+        # process the path parameters
+        if uuid is not None:
+            _path_params['uuid'] = uuid
+        if waypoint_id is not None:
+            _path_params['waypoint_id'] = waypoint_id
+        # process the query parameters
+        if attachment_id is not None:
+            
+            _query_params.append(('attachment_id', attachment_id))
+            
+        # process the header parameters
+        # process the form parameters
+        # process the body parameter
+
+
+
+
+        # authentication setting
+        _auth_settings: List[str] = [
+            'CustomTokenAuthentication'
+        ]
+
+        return self.api_client.param_serialize(
+            method='GET',
+            resource_path='/api/v1/environments/{uuid}/waypoints/{waypoint_id}/photo',
             path_params=_path_params,
             query_params=_query_params,
             header_params=_header_params,
@@ -53849,11 +56582,360 @@ class DefaultApi:
 
 
     @validate_call
+    def src_app_api_environments_latest_metrics_get_environment_latest_metrics(
+        self,
+        uuid: StrictStr,
+        mode: Optional[StrictStr] = None,
+        twin_uuid: Optional[List[Optional[UUID]]] = None,
+        name: Optional[List[StrictStr]] = None,
+        kind: Optional[StrictStr] = None,
+        at: Optional[StrictStr] = None,
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> Dict[str, object]:
+        """Get Environment Latest Metrics
+
+        The latest value of each sensor and channel of the environment's twins.  ``twins`` maps each twin uuid to ``{name: {value, unit, quality, at, out_of_range, kind}}`` in ``mode`` (``live``, default, or ``simulation``): sensors first, then channels; slots switched off in the mode, values received while they were off and, in Simulation, values from outside a simulation run are left out, and so are twins without a value. ``twin_uuid`` (repeatable, at most 2,000) narrows the twins to those of the environment it names; ``name`` (repeatable, at most 200) and ``kind`` (``sensor`` or ``channel``) narrow the values. ``at`` (ISO-8601; without an offset, UTC) reads the room as it was then, in the same shape: each value is the newest stored sample of its name at or before ``at`` (its own time), by the same rules as of ``at``: a slot switched off then is left out, and so is what it received before it was last switched on again by then (``twin_values.HistoryRules.as_of``). Whether a name is a sensor, its declared unit and its verdict come from the twins as they are now. 422 for an unknown mode or kind, a time that is not ISO-8601 or is outside the times a value can have (2001 to ten years from now), or too many filters; 503 when a read at ``at`` takes longer than the database allows it (``twin_values.PROBE_TIMEOUT_SECONDS``).
+
+        :param uuid: (required)
+        :type uuid: str
+        :param mode:
+        :type mode: str
+        :param twin_uuid:
+        :type twin_uuid: List[Optional[UUID]]
+        :param name:
+        :type name: List[str]
+        :param kind:
+        :type kind: str
+        :param at:
+        :type at: str
+        :param _request_timeout: timeout setting for this request. If one
+                                 number provided, it will be total request
+                                 timeout. It can also be a pair (tuple) of
+                                 (connection, read) timeouts.
+        :type _request_timeout: int, tuple(int, int), optional
+        :param _request_auth: set to override the auth_settings for an a single
+                              request; this effectively ignores the
+                              authentication in the spec for a single request.
+        :type _request_auth: dict, optional
+        :param _content_type: force content-type for the request.
+        :type _content_type: str, Optional
+        :param _headers: set to override the headers for a single
+                         request; this effectively ignores the headers
+                         in the spec for a single request.
+        :type _headers: dict, optional
+        :param _host_index: set to override the host_index for a single
+                            request; this effectively ignores the host_index
+                            in the spec for a single request.
+        :type _host_index: int, optional
+        :return: Returns the result object.
+        """ # noqa: E501
+
+        _param = self._src_app_api_environments_latest_metrics_get_environment_latest_metrics_serialize(
+            uuid=uuid,
+            mode=mode,
+            twin_uuid=twin_uuid,
+            name=name,
+            kind=kind,
+            at=at,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': "Dict[str, object]",
+        }
+        response_data = self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout
+        )
+        response_data.read()
+        return self.api_client.response_deserialize(
+            response_data=response_data,
+            response_types_map=_response_types_map,
+        ).data
+
+
+    @validate_call
+    def src_app_api_environments_latest_metrics_get_environment_latest_metrics_with_http_info(
+        self,
+        uuid: StrictStr,
+        mode: Optional[StrictStr] = None,
+        twin_uuid: Optional[List[Optional[UUID]]] = None,
+        name: Optional[List[StrictStr]] = None,
+        kind: Optional[StrictStr] = None,
+        at: Optional[StrictStr] = None,
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> ApiResponse[Dict[str, object]]:
+        """Get Environment Latest Metrics
+
+        The latest value of each sensor and channel of the environment's twins.  ``twins`` maps each twin uuid to ``{name: {value, unit, quality, at, out_of_range, kind}}`` in ``mode`` (``live``, default, or ``simulation``): sensors first, then channels; slots switched off in the mode, values received while they were off and, in Simulation, values from outside a simulation run are left out, and so are twins without a value. ``twin_uuid`` (repeatable, at most 2,000) narrows the twins to those of the environment it names; ``name`` (repeatable, at most 200) and ``kind`` (``sensor`` or ``channel``) narrow the values. ``at`` (ISO-8601; without an offset, UTC) reads the room as it was then, in the same shape: each value is the newest stored sample of its name at or before ``at`` (its own time), by the same rules as of ``at``: a slot switched off then is left out, and so is what it received before it was last switched on again by then (``twin_values.HistoryRules.as_of``). Whether a name is a sensor, its declared unit and its verdict come from the twins as they are now. 422 for an unknown mode or kind, a time that is not ISO-8601 or is outside the times a value can have (2001 to ten years from now), or too many filters; 503 when a read at ``at`` takes longer than the database allows it (``twin_values.PROBE_TIMEOUT_SECONDS``).
+
+        :param uuid: (required)
+        :type uuid: str
+        :param mode:
+        :type mode: str
+        :param twin_uuid:
+        :type twin_uuid: List[Optional[UUID]]
+        :param name:
+        :type name: List[str]
+        :param kind:
+        :type kind: str
+        :param at:
+        :type at: str
+        :param _request_timeout: timeout setting for this request. If one
+                                 number provided, it will be total request
+                                 timeout. It can also be a pair (tuple) of
+                                 (connection, read) timeouts.
+        :type _request_timeout: int, tuple(int, int), optional
+        :param _request_auth: set to override the auth_settings for an a single
+                              request; this effectively ignores the
+                              authentication in the spec for a single request.
+        :type _request_auth: dict, optional
+        :param _content_type: force content-type for the request.
+        :type _content_type: str, Optional
+        :param _headers: set to override the headers for a single
+                         request; this effectively ignores the headers
+                         in the spec for a single request.
+        :type _headers: dict, optional
+        :param _host_index: set to override the host_index for a single
+                            request; this effectively ignores the host_index
+                            in the spec for a single request.
+        :type _host_index: int, optional
+        :return: Returns the result object.
+        """ # noqa: E501
+
+        _param = self._src_app_api_environments_latest_metrics_get_environment_latest_metrics_serialize(
+            uuid=uuid,
+            mode=mode,
+            twin_uuid=twin_uuid,
+            name=name,
+            kind=kind,
+            at=at,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': "Dict[str, object]",
+        }
+        response_data = self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout
+        )
+        response_data.read()
+        return self.api_client.response_deserialize(
+            response_data=response_data,
+            response_types_map=_response_types_map,
+        )
+
+
+    @validate_call
+    def src_app_api_environments_latest_metrics_get_environment_latest_metrics_without_preload_content(
+        self,
+        uuid: StrictStr,
+        mode: Optional[StrictStr] = None,
+        twin_uuid: Optional[List[Optional[UUID]]] = None,
+        name: Optional[List[StrictStr]] = None,
+        kind: Optional[StrictStr] = None,
+        at: Optional[StrictStr] = None,
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> RESTResponseType:
+        """Get Environment Latest Metrics
+
+        The latest value of each sensor and channel of the environment's twins.  ``twins`` maps each twin uuid to ``{name: {value, unit, quality, at, out_of_range, kind}}`` in ``mode`` (``live``, default, or ``simulation``): sensors first, then channels; slots switched off in the mode, values received while they were off and, in Simulation, values from outside a simulation run are left out, and so are twins without a value. ``twin_uuid`` (repeatable, at most 2,000) narrows the twins to those of the environment it names; ``name`` (repeatable, at most 200) and ``kind`` (``sensor`` or ``channel``) narrow the values. ``at`` (ISO-8601; without an offset, UTC) reads the room as it was then, in the same shape: each value is the newest stored sample of its name at or before ``at`` (its own time), by the same rules as of ``at``: a slot switched off then is left out, and so is what it received before it was last switched on again by then (``twin_values.HistoryRules.as_of``). Whether a name is a sensor, its declared unit and its verdict come from the twins as they are now. 422 for an unknown mode or kind, a time that is not ISO-8601 or is outside the times a value can have (2001 to ten years from now), or too many filters; 503 when a read at ``at`` takes longer than the database allows it (``twin_values.PROBE_TIMEOUT_SECONDS``).
+
+        :param uuid: (required)
+        :type uuid: str
+        :param mode:
+        :type mode: str
+        :param twin_uuid:
+        :type twin_uuid: List[Optional[UUID]]
+        :param name:
+        :type name: List[str]
+        :param kind:
+        :type kind: str
+        :param at:
+        :type at: str
+        :param _request_timeout: timeout setting for this request. If one
+                                 number provided, it will be total request
+                                 timeout. It can also be a pair (tuple) of
+                                 (connection, read) timeouts.
+        :type _request_timeout: int, tuple(int, int), optional
+        :param _request_auth: set to override the auth_settings for an a single
+                              request; this effectively ignores the
+                              authentication in the spec for a single request.
+        :type _request_auth: dict, optional
+        :param _content_type: force content-type for the request.
+        :type _content_type: str, Optional
+        :param _headers: set to override the headers for a single
+                         request; this effectively ignores the headers
+                         in the spec for a single request.
+        :type _headers: dict, optional
+        :param _host_index: set to override the host_index for a single
+                            request; this effectively ignores the host_index
+                            in the spec for a single request.
+        :type _host_index: int, optional
+        :return: Returns the result object.
+        """ # noqa: E501
+
+        _param = self._src_app_api_environments_latest_metrics_get_environment_latest_metrics_serialize(
+            uuid=uuid,
+            mode=mode,
+            twin_uuid=twin_uuid,
+            name=name,
+            kind=kind,
+            at=at,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': "Dict[str, object]",
+        }
+        response_data = self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout
+        )
+        return response_data.response
+
+
+    def _src_app_api_environments_latest_metrics_get_environment_latest_metrics_serialize(
+        self,
+        uuid,
+        mode,
+        twin_uuid,
+        name,
+        kind,
+        at,
+        _request_auth,
+        _content_type,
+        _headers,
+        _host_index,
+    ) -> RequestSerialized:
+
+        _host = None
+
+        _collection_formats: Dict[str, str] = {
+            'twin_uuid': 'multi',
+            'name': 'multi',
+        }
+
+        _path_params: Dict[str, str] = {}
+        _query_params: List[Tuple[str, str]] = []
+        _header_params: Dict[str, Optional[str]] = _headers or {}
+        _form_params: List[Tuple[str, str]] = []
+        _files: Dict[
+            str, Union[str, bytes, List[str], List[bytes], List[Tuple[str, bytes]]]
+        ] = {}
+        _body_params: Optional[bytes] = None
+
+        # process the path parameters
+        if uuid is not None:
+            _path_params['uuid'] = uuid
+        # process the query parameters
+        if mode is not None:
+            
+            _query_params.append(('mode', mode))
+            
+        if twin_uuid is not None:
+            
+            _query_params.append(('twin_uuid', twin_uuid))
+            
+        if name is not None:
+            
+            _query_params.append(('name', name))
+            
+        if kind is not None:
+            
+            _query_params.append(('kind', kind))
+            
+        if at is not None:
+            
+            _query_params.append(('at', at))
+            
+        # process the header parameters
+        # process the form parameters
+        # process the body parameter
+
+
+        # set the HTTP header `Accept`
+        if 'Accept' not in _header_params:
+            _header_params['Accept'] = self.api_client.select_header_accept(
+                [
+                    'application/json'
+                ]
+            )
+
+
+        # authentication setting
+        _auth_settings: List[str] = [
+            'CustomTokenAuthentication'
+        ]
+
+        return self.api_client.param_serialize(
+            method='GET',
+            resource_path='/api/v1/environments/{uuid}/metrics/latest',
+            path_params=_path_params,
+            query_params=_query_params,
+            header_params=_header_params,
+            body=_body_params,
+            post_params=_form_params,
+            files=_files,
+            auth_settings=_auth_settings,
+            collection_formats=_collection_formats,
+            _host=_host,
+            _request_auth=_request_auth
+        )
+
+
+
+
+    @validate_call
     def src_app_api_environments_list_all_environments(
         self,
         workspace_uuid: Optional[StrictStr] = None,
         search: Optional[StrictStr] = None,
         prioritize_personal: Optional[StrictBool] = None,
+        include_spatial_objects: Optional[StrictBool] = None,
         limit: Optional[Annotated[int, Field(le=200, strict=True, ge=1)]] = None,
         offset: Optional[Annotated[int, Field(le=1000000, strict=True, ge=0)]] = None,
         _request_timeout: Union[
@@ -53871,6 +56953,7 @@ class DefaultApi:
     ) -> List[EnvironmentSchema]:
         """List All Environments
 
+        List visible environments.  ``include_spatial_objects=false`` leaves waypoints, areas and procedural primitives out of each row's ``settings``. They are most of the payload on built-out scenes and no list view renders them (CYB-5305).
 
         :param workspace_uuid:
         :type workspace_uuid: str
@@ -53878,6 +56961,8 @@ class DefaultApi:
         :type search: str
         :param prioritize_personal:
         :type prioritize_personal: bool
+        :param include_spatial_objects:
+        :type include_spatial_objects: bool
         :param limit:
         :type limit: int
         :param offset:
@@ -53908,6 +56993,7 @@ class DefaultApi:
             workspace_uuid=workspace_uuid,
             search=search,
             prioritize_personal=prioritize_personal,
+            include_spatial_objects=include_spatial_objects,
             limit=limit,
             offset=offset,
             _request_auth=_request_auth,
@@ -53936,6 +57022,7 @@ class DefaultApi:
         workspace_uuid: Optional[StrictStr] = None,
         search: Optional[StrictStr] = None,
         prioritize_personal: Optional[StrictBool] = None,
+        include_spatial_objects: Optional[StrictBool] = None,
         limit: Optional[Annotated[int, Field(le=200, strict=True, ge=1)]] = None,
         offset: Optional[Annotated[int, Field(le=1000000, strict=True, ge=0)]] = None,
         _request_timeout: Union[
@@ -53953,6 +57040,7 @@ class DefaultApi:
     ) -> ApiResponse[List[EnvironmentSchema]]:
         """List All Environments
 
+        List visible environments.  ``include_spatial_objects=false`` leaves waypoints, areas and procedural primitives out of each row's ``settings``. They are most of the payload on built-out scenes and no list view renders them (CYB-5305).
 
         :param workspace_uuid:
         :type workspace_uuid: str
@@ -53960,6 +57048,8 @@ class DefaultApi:
         :type search: str
         :param prioritize_personal:
         :type prioritize_personal: bool
+        :param include_spatial_objects:
+        :type include_spatial_objects: bool
         :param limit:
         :type limit: int
         :param offset:
@@ -53990,6 +57080,7 @@ class DefaultApi:
             workspace_uuid=workspace_uuid,
             search=search,
             prioritize_personal=prioritize_personal,
+            include_spatial_objects=include_spatial_objects,
             limit=limit,
             offset=offset,
             _request_auth=_request_auth,
@@ -54018,6 +57109,7 @@ class DefaultApi:
         workspace_uuid: Optional[StrictStr] = None,
         search: Optional[StrictStr] = None,
         prioritize_personal: Optional[StrictBool] = None,
+        include_spatial_objects: Optional[StrictBool] = None,
         limit: Optional[Annotated[int, Field(le=200, strict=True, ge=1)]] = None,
         offset: Optional[Annotated[int, Field(le=1000000, strict=True, ge=0)]] = None,
         _request_timeout: Union[
@@ -54035,6 +57127,7 @@ class DefaultApi:
     ) -> RESTResponseType:
         """List All Environments
 
+        List visible environments.  ``include_spatial_objects=false`` leaves waypoints, areas and procedural primitives out of each row's ``settings``. They are most of the payload on built-out scenes and no list view renders them (CYB-5305).
 
         :param workspace_uuid:
         :type workspace_uuid: str
@@ -54042,6 +57135,8 @@ class DefaultApi:
         :type search: str
         :param prioritize_personal:
         :type prioritize_personal: bool
+        :param include_spatial_objects:
+        :type include_spatial_objects: bool
         :param limit:
         :type limit: int
         :param offset:
@@ -54072,6 +57167,7 @@ class DefaultApi:
             workspace_uuid=workspace_uuid,
             search=search,
             prioritize_personal=prioritize_personal,
+            include_spatial_objects=include_spatial_objects,
             limit=limit,
             offset=offset,
             _request_auth=_request_auth,
@@ -54095,6 +57191,7 @@ class DefaultApi:
         workspace_uuid,
         search,
         prioritize_personal,
+        include_spatial_objects,
         limit,
         offset,
         _request_auth,
@@ -54130,6 +57227,10 @@ class DefaultApi:
         if prioritize_personal is not None:
             
             _query_params.append(('prioritize_personal', prioritize_personal))
+            
+        if include_spatial_objects is not None:
+            
+            _query_params.append(('include_spatial_objects', include_spatial_objects))
             
         if limit is not None:
             
@@ -56486,6 +59587,7 @@ class DefaultApi:
     def src_app_api_environments_list_environments_for_project(
         self,
         uuid: StrictStr,
+        include_spatial_objects: Optional[StrictBool] = None,
         limit: Optional[Annotated[int, Field(le=200, strict=True, ge=1)]] = None,
         offset: Optional[Annotated[int, Field(le=1000000, strict=True, ge=0)]] = None,
         _request_timeout: Union[
@@ -56503,9 +59605,12 @@ class DefaultApi:
     ) -> List[EnvironmentSchema]:
         """List Environments For Project
 
+        A project's environments; ``include_spatial_objects`` as for the full list.
 
         :param uuid: (required)
         :type uuid: str
+        :param include_spatial_objects:
+        :type include_spatial_objects: bool
         :param limit:
         :type limit: int
         :param offset:
@@ -56534,6 +59639,7 @@ class DefaultApi:
 
         _param = self._src_app_api_environments_list_environments_for_project_serialize(
             uuid=uuid,
+            include_spatial_objects=include_spatial_objects,
             limit=limit,
             offset=offset,
             _request_auth=_request_auth,
@@ -56560,6 +59666,7 @@ class DefaultApi:
     def src_app_api_environments_list_environments_for_project_with_http_info(
         self,
         uuid: StrictStr,
+        include_spatial_objects: Optional[StrictBool] = None,
         limit: Optional[Annotated[int, Field(le=200, strict=True, ge=1)]] = None,
         offset: Optional[Annotated[int, Field(le=1000000, strict=True, ge=0)]] = None,
         _request_timeout: Union[
@@ -56577,9 +59684,12 @@ class DefaultApi:
     ) -> ApiResponse[List[EnvironmentSchema]]:
         """List Environments For Project
 
+        A project's environments; ``include_spatial_objects`` as for the full list.
 
         :param uuid: (required)
         :type uuid: str
+        :param include_spatial_objects:
+        :type include_spatial_objects: bool
         :param limit:
         :type limit: int
         :param offset:
@@ -56608,6 +59718,7 @@ class DefaultApi:
 
         _param = self._src_app_api_environments_list_environments_for_project_serialize(
             uuid=uuid,
+            include_spatial_objects=include_spatial_objects,
             limit=limit,
             offset=offset,
             _request_auth=_request_auth,
@@ -56634,6 +59745,7 @@ class DefaultApi:
     def src_app_api_environments_list_environments_for_project_without_preload_content(
         self,
         uuid: StrictStr,
+        include_spatial_objects: Optional[StrictBool] = None,
         limit: Optional[Annotated[int, Field(le=200, strict=True, ge=1)]] = None,
         offset: Optional[Annotated[int, Field(le=1000000, strict=True, ge=0)]] = None,
         _request_timeout: Union[
@@ -56651,9 +59763,12 @@ class DefaultApi:
     ) -> RESTResponseType:
         """List Environments For Project
 
+        A project's environments; ``include_spatial_objects`` as for the full list.
 
         :param uuid: (required)
         :type uuid: str
+        :param include_spatial_objects:
+        :type include_spatial_objects: bool
         :param limit:
         :type limit: int
         :param offset:
@@ -56682,6 +59797,7 @@ class DefaultApi:
 
         _param = self._src_app_api_environments_list_environments_for_project_serialize(
             uuid=uuid,
+            include_spatial_objects=include_spatial_objects,
             limit=limit,
             offset=offset,
             _request_auth=_request_auth,
@@ -56703,6 +59819,7 @@ class DefaultApi:
     def _src_app_api_environments_list_environments_for_project_serialize(
         self,
         uuid,
+        include_spatial_objects,
         limit,
         offset,
         _request_auth,
@@ -56729,6 +59846,10 @@ class DefaultApi:
         if uuid is not None:
             _path_params['uuid'] = uuid
         # process the query parameters
+        if include_spatial_objects is not None:
+            
+            _query_params.append(('include_spatial_objects', include_spatial_objects))
+            
         if limit is not None:
             
             _query_params.append(('limit', limit))
@@ -59305,7 +62426,7 @@ class DefaultApi:
     def src_app_api_environments_preview_environment_occupancy_map(
         self,
         uuid: StrictStr,
-        resolution: Optional[Union[Annotated[float, Field(le=1.0, strict=True, gt=0.0)], Annotated[int, Field(le=1, strict=True, gt=0)]]] = None,
+        resolution: Annotated[Optional[Union[Annotated[float, Field(le=1.0, strict=True, gt=0.0)], Annotated[int, Field(le=1, strict=True, gt=0)]]], Field(description="Metres per pixel. Values below 0.01 are refused with a 400.")] = None,
         min_obstacle_height: Optional[Union[Annotated[float, Field(le=10.0, strict=True, ge=0.0)], Annotated[int, Field(le=10, strict=True, ge=0)]]] = None,
         max_obstacle_height: Optional[Union[Annotated[float, Field(le=10.0, strict=True, gt=0.0)], Annotated[int, Field(le=10, strict=True, gt=0)]]] = None,
         margin_m: Optional[Union[Annotated[float, Field(le=100.0, strict=True, ge=0.0)], Annotated[int, Field(le=100, strict=True, ge=0)]]] = None,
@@ -59329,7 +62450,7 @@ class DefaultApi:
 
         :param uuid: (required)
         :type uuid: str
-        :param resolution:
+        :param resolution: Metres per pixel. Values below 0.01 are refused with a 400.
         :type resolution: float
         :param min_obstacle_height:
         :type min_obstacle_height: float
@@ -59392,7 +62513,7 @@ class DefaultApi:
     def src_app_api_environments_preview_environment_occupancy_map_with_http_info(
         self,
         uuid: StrictStr,
-        resolution: Optional[Union[Annotated[float, Field(le=1.0, strict=True, gt=0.0)], Annotated[int, Field(le=1, strict=True, gt=0)]]] = None,
+        resolution: Annotated[Optional[Union[Annotated[float, Field(le=1.0, strict=True, gt=0.0)], Annotated[int, Field(le=1, strict=True, gt=0)]]], Field(description="Metres per pixel. Values below 0.01 are refused with a 400.")] = None,
         min_obstacle_height: Optional[Union[Annotated[float, Field(le=10.0, strict=True, ge=0.0)], Annotated[int, Field(le=10, strict=True, ge=0)]]] = None,
         max_obstacle_height: Optional[Union[Annotated[float, Field(le=10.0, strict=True, gt=0.0)], Annotated[int, Field(le=10, strict=True, gt=0)]]] = None,
         margin_m: Optional[Union[Annotated[float, Field(le=100.0, strict=True, ge=0.0)], Annotated[int, Field(le=100, strict=True, ge=0)]]] = None,
@@ -59416,7 +62537,7 @@ class DefaultApi:
 
         :param uuid: (required)
         :type uuid: str
-        :param resolution:
+        :param resolution: Metres per pixel. Values below 0.01 are refused with a 400.
         :type resolution: float
         :param min_obstacle_height:
         :type min_obstacle_height: float
@@ -59479,7 +62600,7 @@ class DefaultApi:
     def src_app_api_environments_preview_environment_occupancy_map_without_preload_content(
         self,
         uuid: StrictStr,
-        resolution: Optional[Union[Annotated[float, Field(le=1.0, strict=True, gt=0.0)], Annotated[int, Field(le=1, strict=True, gt=0)]]] = None,
+        resolution: Annotated[Optional[Union[Annotated[float, Field(le=1.0, strict=True, gt=0.0)], Annotated[int, Field(le=1, strict=True, gt=0)]]], Field(description="Metres per pixel. Values below 0.01 are refused with a 400.")] = None,
         min_obstacle_height: Optional[Union[Annotated[float, Field(le=10.0, strict=True, ge=0.0)], Annotated[int, Field(le=10, strict=True, ge=0)]]] = None,
         max_obstacle_height: Optional[Union[Annotated[float, Field(le=10.0, strict=True, gt=0.0)], Annotated[int, Field(le=10, strict=True, gt=0)]]] = None,
         margin_m: Optional[Union[Annotated[float, Field(le=100.0, strict=True, ge=0.0)], Annotated[int, Field(le=100, strict=True, ge=0)]]] = None,
@@ -59503,7 +62624,7 @@ class DefaultApi:
 
         :param uuid: (required)
         :type uuid: str
-        :param resolution:
+        :param resolution: Metres per pixel. Values below 0.01 are refused with a 400.
         :type resolution: float
         :param min_obstacle_height:
         :type min_obstacle_height: float
@@ -60825,6 +63946,7 @@ class DefaultApi:
         self,
         uuid: StrictStr,
         batch_delete_recordings_schema: BatchDeleteRecordingsSchema,
+        origin: Optional[StrictStr] = None,
         _request_timeout: Union[
             None,
             Annotated[StrictFloat, Field(gt=0)],
@@ -60840,12 +63962,14 @@ class DefaultApi:
     ) -> Dict[str, object]:
         """Batch Delete Recordings
 
-        Delete multiple recordings and all associated storage artifacts.
+        Delete multiple recordings and all associated storage artifacts.  Each id resolves in both tables (D-122): a recording held in both is deleted from both, an fMP4 session whole or not at all, and nothing is deleted when one is still recording. An id naming two different recordings is a ``409`` unless ``origin`` (``recording`` | ``telemetry``) picks one.
 
         :param uuid: (required)
         :type uuid: str
         :param batch_delete_recordings_schema: (required)
         :type batch_delete_recordings_schema: BatchDeleteRecordingsSchema
+        :param origin:
+        :type origin: str
         :param _request_timeout: timeout setting for this request. If one
                                  number provided, it will be total request
                                  timeout. It can also be a pair (tuple) of
@@ -60871,6 +63995,7 @@ class DefaultApi:
         _param = self._src_app_api_environments_recordings_batch_delete_recordings_serialize(
             uuid=uuid,
             batch_delete_recordings_schema=batch_delete_recordings_schema,
+            origin=origin,
             _request_auth=_request_auth,
             _content_type=_content_type,
             _headers=_headers,
@@ -60896,6 +64021,7 @@ class DefaultApi:
         self,
         uuid: StrictStr,
         batch_delete_recordings_schema: BatchDeleteRecordingsSchema,
+        origin: Optional[StrictStr] = None,
         _request_timeout: Union[
             None,
             Annotated[StrictFloat, Field(gt=0)],
@@ -60911,12 +64037,14 @@ class DefaultApi:
     ) -> ApiResponse[Dict[str, object]]:
         """Batch Delete Recordings
 
-        Delete multiple recordings and all associated storage artifacts.
+        Delete multiple recordings and all associated storage artifacts.  Each id resolves in both tables (D-122): a recording held in both is deleted from both, an fMP4 session whole or not at all, and nothing is deleted when one is still recording. An id naming two different recordings is a ``409`` unless ``origin`` (``recording`` | ``telemetry``) picks one.
 
         :param uuid: (required)
         :type uuid: str
         :param batch_delete_recordings_schema: (required)
         :type batch_delete_recordings_schema: BatchDeleteRecordingsSchema
+        :param origin:
+        :type origin: str
         :param _request_timeout: timeout setting for this request. If one
                                  number provided, it will be total request
                                  timeout. It can also be a pair (tuple) of
@@ -60942,6 +64070,7 @@ class DefaultApi:
         _param = self._src_app_api_environments_recordings_batch_delete_recordings_serialize(
             uuid=uuid,
             batch_delete_recordings_schema=batch_delete_recordings_schema,
+            origin=origin,
             _request_auth=_request_auth,
             _content_type=_content_type,
             _headers=_headers,
@@ -60967,6 +64096,7 @@ class DefaultApi:
         self,
         uuid: StrictStr,
         batch_delete_recordings_schema: BatchDeleteRecordingsSchema,
+        origin: Optional[StrictStr] = None,
         _request_timeout: Union[
             None,
             Annotated[StrictFloat, Field(gt=0)],
@@ -60982,12 +64112,14 @@ class DefaultApi:
     ) -> RESTResponseType:
         """Batch Delete Recordings
 
-        Delete multiple recordings and all associated storage artifacts.
+        Delete multiple recordings and all associated storage artifacts.  Each id resolves in both tables (D-122): a recording held in both is deleted from both, an fMP4 session whole or not at all, and nothing is deleted when one is still recording. An id naming two different recordings is a ``409`` unless ``origin`` (``recording`` | ``telemetry``) picks one.
 
         :param uuid: (required)
         :type uuid: str
         :param batch_delete_recordings_schema: (required)
         :type batch_delete_recordings_schema: BatchDeleteRecordingsSchema
+        :param origin:
+        :type origin: str
         :param _request_timeout: timeout setting for this request. If one
                                  number provided, it will be total request
                                  timeout. It can also be a pair (tuple) of
@@ -61013,6 +64145,7 @@ class DefaultApi:
         _param = self._src_app_api_environments_recordings_batch_delete_recordings_serialize(
             uuid=uuid,
             batch_delete_recordings_schema=batch_delete_recordings_schema,
+            origin=origin,
             _request_auth=_request_auth,
             _content_type=_content_type,
             _headers=_headers,
@@ -61033,6 +64166,7 @@ class DefaultApi:
         self,
         uuid,
         batch_delete_recordings_schema,
+        origin,
         _request_auth,
         _content_type,
         _headers,
@@ -61057,6 +64191,10 @@ class DefaultApi:
         if uuid is not None:
             _path_params['uuid'] = uuid
         # process the query parameters
+        if origin is not None:
+            
+            _query_params.append(('origin', origin))
+            
         # process the header parameters
         # process the form parameters
         # process the body parameter
@@ -61114,6 +64252,7 @@ class DefaultApi:
         self,
         uuid: StrictStr,
         recording_uuid: StrictStr,
+        origin: Optional[StrictStr] = None,
         _request_timeout: Union[
             None,
             Annotated[StrictFloat, Field(gt=0)],
@@ -61129,12 +64268,14 @@ class DefaultApi:
     ) -> Dict[str, object]:
         """Delete Recording
 
-        Delete a recording and all associated storage artifacts (parquet, MP4, pointcloud FBs).
+        Delete a recording and all associated storage artifacts (parquet, MP4, pointcloud FBs).  The id resolves in both tables (D-122): a recording held in both is deleted from both, with the ``Recording`` side's rules (an fMP4 session whole, never while recording). An id naming two different recordings is a ``409`` unless ``origin`` (``recording`` | ``telemetry``) picks one.
 
         :param uuid: (required)
         :type uuid: str
         :param recording_uuid: (required)
         :type recording_uuid: str
+        :param origin:
+        :type origin: str
         :param _request_timeout: timeout setting for this request. If one
                                  number provided, it will be total request
                                  timeout. It can also be a pair (tuple) of
@@ -61160,6 +64301,7 @@ class DefaultApi:
         _param = self._src_app_api_environments_recordings_delete_recording_serialize(
             uuid=uuid,
             recording_uuid=recording_uuid,
+            origin=origin,
             _request_auth=_request_auth,
             _content_type=_content_type,
             _headers=_headers,
@@ -61185,6 +64327,7 @@ class DefaultApi:
         self,
         uuid: StrictStr,
         recording_uuid: StrictStr,
+        origin: Optional[StrictStr] = None,
         _request_timeout: Union[
             None,
             Annotated[StrictFloat, Field(gt=0)],
@@ -61200,12 +64343,14 @@ class DefaultApi:
     ) -> ApiResponse[Dict[str, object]]:
         """Delete Recording
 
-        Delete a recording and all associated storage artifacts (parquet, MP4, pointcloud FBs).
+        Delete a recording and all associated storage artifacts (parquet, MP4, pointcloud FBs).  The id resolves in both tables (D-122): a recording held in both is deleted from both, with the ``Recording`` side's rules (an fMP4 session whole, never while recording). An id naming two different recordings is a ``409`` unless ``origin`` (``recording`` | ``telemetry``) picks one.
 
         :param uuid: (required)
         :type uuid: str
         :param recording_uuid: (required)
         :type recording_uuid: str
+        :param origin:
+        :type origin: str
         :param _request_timeout: timeout setting for this request. If one
                                  number provided, it will be total request
                                  timeout. It can also be a pair (tuple) of
@@ -61231,6 +64376,7 @@ class DefaultApi:
         _param = self._src_app_api_environments_recordings_delete_recording_serialize(
             uuid=uuid,
             recording_uuid=recording_uuid,
+            origin=origin,
             _request_auth=_request_auth,
             _content_type=_content_type,
             _headers=_headers,
@@ -61256,6 +64402,7 @@ class DefaultApi:
         self,
         uuid: StrictStr,
         recording_uuid: StrictStr,
+        origin: Optional[StrictStr] = None,
         _request_timeout: Union[
             None,
             Annotated[StrictFloat, Field(gt=0)],
@@ -61271,12 +64418,14 @@ class DefaultApi:
     ) -> RESTResponseType:
         """Delete Recording
 
-        Delete a recording and all associated storage artifacts (parquet, MP4, pointcloud FBs).
+        Delete a recording and all associated storage artifacts (parquet, MP4, pointcloud FBs).  The id resolves in both tables (D-122): a recording held in both is deleted from both, with the ``Recording`` side's rules (an fMP4 session whole, never while recording). An id naming two different recordings is a ``409`` unless ``origin`` (``recording`` | ``telemetry``) picks one.
 
         :param uuid: (required)
         :type uuid: str
         :param recording_uuid: (required)
         :type recording_uuid: str
+        :param origin:
+        :type origin: str
         :param _request_timeout: timeout setting for this request. If one
                                  number provided, it will be total request
                                  timeout. It can also be a pair (tuple) of
@@ -61302,6 +64451,7 @@ class DefaultApi:
         _param = self._src_app_api_environments_recordings_delete_recording_serialize(
             uuid=uuid,
             recording_uuid=recording_uuid,
+            origin=origin,
             _request_auth=_request_auth,
             _content_type=_content_type,
             _headers=_headers,
@@ -61322,6 +64472,7 @@ class DefaultApi:
         self,
         uuid,
         recording_uuid,
+        origin,
         _request_auth,
         _content_type,
         _headers,
@@ -61348,6 +64499,10 @@ class DefaultApi:
         if recording_uuid is not None:
             _path_params['recording_uuid'] = recording_uuid
         # process the query parameters
+        if origin is not None:
+            
+            _query_params.append(('origin', origin))
+            
         # process the header parameters
         # process the form parameters
         # process the body parameter
@@ -61689,6 +64844,8 @@ class DefaultApi:
         context: Optional[List[StrictStr]] = None,
         source_type: Optional[List[StrictStr]] = None,
         active_only: Optional[StrictBool] = None,
+        kind: Optional[List[StrictStr]] = None,
+        type: Optional[List[StrictStr]] = None,
         _request_timeout: Union[
             None,
             Annotated[StrictFloat, Field(gt=0)],
@@ -61704,7 +64861,7 @@ class DefaultApi:
     ) -> RecordingListResponse:
         """Get Environment Recordings
 
-        List a stable, filterable recording catalog.  Every response is a bounded, newest-first page ordered by ``(effective_start_us, uuid)`` descending. With no date filters it covers the environment's whole eligible history, not only its latest day. Omitting ``limit`` returns the first ``CATALOG_DEFAULT_PAGE_SIZE`` (100) items; a supplied ``limit`` above ``CATALOG_MAX_PAGE_SIZE`` (max 100) is a 422, not a clamped page. Follow ``next_cursor`` while ``has_more`` is true to read the selected catalog.  A date window is applied only when both ``start_date`` and ``end_date`` (or both legacy ``start_timestamp``/``end_timestamp`` aliases) are given. ``include_unready=false`` always returns ready rows only; ``include_unready=true`` is restricted to staff/administrators. When it is omitted, non-administrators receive ready rows only and staff/admin users follow the deployment's ``RECORDINGS_READY_ONLY_DEFAULT`` policy. Repeated twin/context/source filters are ORed within a kind and ANDed across kinds.  ``active_only=true`` narrows to recordings still being written. Use it to watch for an in-progress recording instead of polling the newest page: the catalog is ordered by start time, so a long-running recording with enough newer ones ahead of it is not on page 1, and a newest-page poll would stop seeing it while it is still being written.
+        List a stable, filterable recording catalog.  Every response is a bounded, newest-first page ordered by ``(effective_start_us, uuid)`` descending. With no date filters it covers the environment's whole eligible history, not only its latest day. Omitting ``limit`` returns the first ``CATALOG_DEFAULT_PAGE_SIZE`` (100) items; a supplied ``limit`` above ``CATALOG_MAX_PAGE_SIZE`` (max 100) is a 422, not a clamped page. Follow ``next_cursor`` while ``has_more`` is true to read the selected catalog.  A date window is applied only when both ``start_date`` and ``end_date`` (or both legacy ``start_timestamp``/``end_timestamp`` aliases) are given. ``include_unready=false`` always returns ready rows only; ``include_unready=true`` is restricted to staff/administrators. When it is omitted, non-administrators receive ready rows only and staff/admin users follow the deployment's ``RECORDINGS_READY_ONLY_DEFAULT`` policy. Repeated twin/context/source filters are ORed within a kind and ANDed across kinds.  ``active_only=true`` narrows to recordings still being written. Use it to watch for an in-progress recording instead of polling the newest page: the catalog is ordered by start time, so a long-running recording with enough newer ones ahead of it is not on page 1, and a newest-page poll would stop seeing it while it is still being written.  The catalog covers both tables whatever ``VIDEO_RECORDING_CONTAINER`` says (D-122), one item per recording, each with its ``origin`` (``recording`` or ``telemetry``). A ``Recording`` item (``environments_recordings_table``) is one fMP4 recorder part, robot, copied camera, point cloud or audio session, with its ``type``, ``status``, ``kind``, ``stream`` block and playlist routes. ``kind`` (repeatable: ``part``, ``bucket``, ``robot``) narrows to those ``Recording`` rows (plus telemetry robot recordings for ``robot``) and is the only way to list sync ``bucket`` rows.  Depth maps and pointcloud RGB are their own items on both sides of the switch (``type`` ``depth_map`` / ``pointcloud_rgb``), never bound to a camera recording. ``type`` (repeatable: ``robot``, ``camera``, ``depth_map``, ``pointcloud_rgb``) narrows the catalog to those types.
 
         :param uuid: (required)
         :type uuid: str
@@ -61730,6 +64887,10 @@ class DefaultApi:
         :type source_type: List[str]
         :param active_only:
         :type active_only: bool
+        :param kind:
+        :type kind: List[str]
+        :param type:
+        :type type: List[str]
         :param _request_timeout: timeout setting for this request. If one
                                  number provided, it will be total request
                                  timeout. It can also be a pair (tuple) of
@@ -61765,6 +64926,8 @@ class DefaultApi:
             context=context,
             source_type=source_type,
             active_only=active_only,
+            kind=kind,
+            type=type,
             _request_auth=_request_auth,
             _content_type=_content_type,
             _headers=_headers,
@@ -61800,6 +64963,8 @@ class DefaultApi:
         context: Optional[List[StrictStr]] = None,
         source_type: Optional[List[StrictStr]] = None,
         active_only: Optional[StrictBool] = None,
+        kind: Optional[List[StrictStr]] = None,
+        type: Optional[List[StrictStr]] = None,
         _request_timeout: Union[
             None,
             Annotated[StrictFloat, Field(gt=0)],
@@ -61815,7 +64980,7 @@ class DefaultApi:
     ) -> ApiResponse[RecordingListResponse]:
         """Get Environment Recordings
 
-        List a stable, filterable recording catalog.  Every response is a bounded, newest-first page ordered by ``(effective_start_us, uuid)`` descending. With no date filters it covers the environment's whole eligible history, not only its latest day. Omitting ``limit`` returns the first ``CATALOG_DEFAULT_PAGE_SIZE`` (100) items; a supplied ``limit`` above ``CATALOG_MAX_PAGE_SIZE`` (max 100) is a 422, not a clamped page. Follow ``next_cursor`` while ``has_more`` is true to read the selected catalog.  A date window is applied only when both ``start_date`` and ``end_date`` (or both legacy ``start_timestamp``/``end_timestamp`` aliases) are given. ``include_unready=false`` always returns ready rows only; ``include_unready=true`` is restricted to staff/administrators. When it is omitted, non-administrators receive ready rows only and staff/admin users follow the deployment's ``RECORDINGS_READY_ONLY_DEFAULT`` policy. Repeated twin/context/source filters are ORed within a kind and ANDed across kinds.  ``active_only=true`` narrows to recordings still being written. Use it to watch for an in-progress recording instead of polling the newest page: the catalog is ordered by start time, so a long-running recording with enough newer ones ahead of it is not on page 1, and a newest-page poll would stop seeing it while it is still being written.
+        List a stable, filterable recording catalog.  Every response is a bounded, newest-first page ordered by ``(effective_start_us, uuid)`` descending. With no date filters it covers the environment's whole eligible history, not only its latest day. Omitting ``limit`` returns the first ``CATALOG_DEFAULT_PAGE_SIZE`` (100) items; a supplied ``limit`` above ``CATALOG_MAX_PAGE_SIZE`` (max 100) is a 422, not a clamped page. Follow ``next_cursor`` while ``has_more`` is true to read the selected catalog.  A date window is applied only when both ``start_date`` and ``end_date`` (or both legacy ``start_timestamp``/``end_timestamp`` aliases) are given. ``include_unready=false`` always returns ready rows only; ``include_unready=true`` is restricted to staff/administrators. When it is omitted, non-administrators receive ready rows only and staff/admin users follow the deployment's ``RECORDINGS_READY_ONLY_DEFAULT`` policy. Repeated twin/context/source filters are ORed within a kind and ANDed across kinds.  ``active_only=true`` narrows to recordings still being written. Use it to watch for an in-progress recording instead of polling the newest page: the catalog is ordered by start time, so a long-running recording with enough newer ones ahead of it is not on page 1, and a newest-page poll would stop seeing it while it is still being written.  The catalog covers both tables whatever ``VIDEO_RECORDING_CONTAINER`` says (D-122), one item per recording, each with its ``origin`` (``recording`` or ``telemetry``). A ``Recording`` item (``environments_recordings_table``) is one fMP4 recorder part, robot, copied camera, point cloud or audio session, with its ``type``, ``status``, ``kind``, ``stream`` block and playlist routes. ``kind`` (repeatable: ``part``, ``bucket``, ``robot``) narrows to those ``Recording`` rows (plus telemetry robot recordings for ``robot``) and is the only way to list sync ``bucket`` rows.  Depth maps and pointcloud RGB are their own items on both sides of the switch (``type`` ``depth_map`` / ``pointcloud_rgb``), never bound to a camera recording. ``type`` (repeatable: ``robot``, ``camera``, ``depth_map``, ``pointcloud_rgb``) narrows the catalog to those types.
 
         :param uuid: (required)
         :type uuid: str
@@ -61841,6 +65006,10 @@ class DefaultApi:
         :type source_type: List[str]
         :param active_only:
         :type active_only: bool
+        :param kind:
+        :type kind: List[str]
+        :param type:
+        :type type: List[str]
         :param _request_timeout: timeout setting for this request. If one
                                  number provided, it will be total request
                                  timeout. It can also be a pair (tuple) of
@@ -61876,6 +65045,8 @@ class DefaultApi:
             context=context,
             source_type=source_type,
             active_only=active_only,
+            kind=kind,
+            type=type,
             _request_auth=_request_auth,
             _content_type=_content_type,
             _headers=_headers,
@@ -61911,6 +65082,8 @@ class DefaultApi:
         context: Optional[List[StrictStr]] = None,
         source_type: Optional[List[StrictStr]] = None,
         active_only: Optional[StrictBool] = None,
+        kind: Optional[List[StrictStr]] = None,
+        type: Optional[List[StrictStr]] = None,
         _request_timeout: Union[
             None,
             Annotated[StrictFloat, Field(gt=0)],
@@ -61926,7 +65099,7 @@ class DefaultApi:
     ) -> RESTResponseType:
         """Get Environment Recordings
 
-        List a stable, filterable recording catalog.  Every response is a bounded, newest-first page ordered by ``(effective_start_us, uuid)`` descending. With no date filters it covers the environment's whole eligible history, not only its latest day. Omitting ``limit`` returns the first ``CATALOG_DEFAULT_PAGE_SIZE`` (100) items; a supplied ``limit`` above ``CATALOG_MAX_PAGE_SIZE`` (max 100) is a 422, not a clamped page. Follow ``next_cursor`` while ``has_more`` is true to read the selected catalog.  A date window is applied only when both ``start_date`` and ``end_date`` (or both legacy ``start_timestamp``/``end_timestamp`` aliases) are given. ``include_unready=false`` always returns ready rows only; ``include_unready=true`` is restricted to staff/administrators. When it is omitted, non-administrators receive ready rows only and staff/admin users follow the deployment's ``RECORDINGS_READY_ONLY_DEFAULT`` policy. Repeated twin/context/source filters are ORed within a kind and ANDed across kinds.  ``active_only=true`` narrows to recordings still being written. Use it to watch for an in-progress recording instead of polling the newest page: the catalog is ordered by start time, so a long-running recording with enough newer ones ahead of it is not on page 1, and a newest-page poll would stop seeing it while it is still being written.
+        List a stable, filterable recording catalog.  Every response is a bounded, newest-first page ordered by ``(effective_start_us, uuid)`` descending. With no date filters it covers the environment's whole eligible history, not only its latest day. Omitting ``limit`` returns the first ``CATALOG_DEFAULT_PAGE_SIZE`` (100) items; a supplied ``limit`` above ``CATALOG_MAX_PAGE_SIZE`` (max 100) is a 422, not a clamped page. Follow ``next_cursor`` while ``has_more`` is true to read the selected catalog.  A date window is applied only when both ``start_date`` and ``end_date`` (or both legacy ``start_timestamp``/``end_timestamp`` aliases) are given. ``include_unready=false`` always returns ready rows only; ``include_unready=true`` is restricted to staff/administrators. When it is omitted, non-administrators receive ready rows only and staff/admin users follow the deployment's ``RECORDINGS_READY_ONLY_DEFAULT`` policy. Repeated twin/context/source filters are ORed within a kind and ANDed across kinds.  ``active_only=true`` narrows to recordings still being written. Use it to watch for an in-progress recording instead of polling the newest page: the catalog is ordered by start time, so a long-running recording with enough newer ones ahead of it is not on page 1, and a newest-page poll would stop seeing it while it is still being written.  The catalog covers both tables whatever ``VIDEO_RECORDING_CONTAINER`` says (D-122), one item per recording, each with its ``origin`` (``recording`` or ``telemetry``). A ``Recording`` item (``environments_recordings_table``) is one fMP4 recorder part, robot, copied camera, point cloud or audio session, with its ``type``, ``status``, ``kind``, ``stream`` block and playlist routes. ``kind`` (repeatable: ``part``, ``bucket``, ``robot``) narrows to those ``Recording`` rows (plus telemetry robot recordings for ``robot``) and is the only way to list sync ``bucket`` rows.  Depth maps and pointcloud RGB are their own items on both sides of the switch (``type`` ``depth_map`` / ``pointcloud_rgb``), never bound to a camera recording. ``type`` (repeatable: ``robot``, ``camera``, ``depth_map``, ``pointcloud_rgb``) narrows the catalog to those types.
 
         :param uuid: (required)
         :type uuid: str
@@ -61952,6 +65125,10 @@ class DefaultApi:
         :type source_type: List[str]
         :param active_only:
         :type active_only: bool
+        :param kind:
+        :type kind: List[str]
+        :param type:
+        :type type: List[str]
         :param _request_timeout: timeout setting for this request. If one
                                  number provided, it will be total request
                                  timeout. It can also be a pair (tuple) of
@@ -61987,6 +65164,8 @@ class DefaultApi:
             context=context,
             source_type=source_type,
             active_only=active_only,
+            kind=kind,
+            type=type,
             _request_auth=_request_auth,
             _content_type=_content_type,
             _headers=_headers,
@@ -62017,6 +65196,8 @@ class DefaultApi:
         context,
         source_type,
         active_only,
+        kind,
+        type,
         _request_auth,
         _content_type,
         _headers,
@@ -62029,6 +65210,8 @@ class DefaultApi:
             'twin_uuid': 'multi',
             'context': 'multi',
             'source_type': 'multi',
+            'kind': 'multi',
+            'type': 'multi',
         }
 
         _path_params: Dict[str, str] = {}
@@ -62124,6 +65307,14 @@ class DefaultApi:
             
             _query_params.append(('active_only', active_only))
             
+        if kind is not None:
+            
+            _query_params.append(('kind', kind))
+            
+        if type is not None:
+            
+            _query_params.append(('type', type))
+            
         # process the header parameters
         # process the form parameters
         # process the body parameter
@@ -62174,6 +65365,7 @@ class DefaultApi:
         context: Optional[List[StrictStr]] = None,
         source_type: Optional[List[StrictStr]] = None,
         timezone: Optional[StrictStr] = None,
+        type: Optional[List[StrictStr]] = None,
         _request_timeout: Union[
             None,
             Annotated[StrictFloat, Field(gt=0)],
@@ -62211,6 +65403,8 @@ class DefaultApi:
         :type source_type: List[str]
         :param timezone:
         :type timezone: str
+        :param type:
+        :type type: List[str]
         :param _request_timeout: timeout setting for this request. If one
                                  number provided, it will be total request
                                  timeout. It can also be a pair (tuple) of
@@ -62244,6 +65438,7 @@ class DefaultApi:
             context=context,
             source_type=source_type,
             timezone=timezone,
+            type=type,
             _request_auth=_request_auth,
             _content_type=_content_type,
             _headers=_headers,
@@ -62277,6 +65472,7 @@ class DefaultApi:
         context: Optional[List[StrictStr]] = None,
         source_type: Optional[List[StrictStr]] = None,
         timezone: Optional[StrictStr] = None,
+        type: Optional[List[StrictStr]] = None,
         _request_timeout: Union[
             None,
             Annotated[StrictFloat, Field(gt=0)],
@@ -62314,6 +65510,8 @@ class DefaultApi:
         :type source_type: List[str]
         :param timezone:
         :type timezone: str
+        :param type:
+        :type type: List[str]
         :param _request_timeout: timeout setting for this request. If one
                                  number provided, it will be total request
                                  timeout. It can also be a pair (tuple) of
@@ -62347,6 +65545,7 @@ class DefaultApi:
             context=context,
             source_type=source_type,
             timezone=timezone,
+            type=type,
             _request_auth=_request_auth,
             _content_type=_content_type,
             _headers=_headers,
@@ -62380,6 +65579,7 @@ class DefaultApi:
         context: Optional[List[StrictStr]] = None,
         source_type: Optional[List[StrictStr]] = None,
         timezone: Optional[StrictStr] = None,
+        type: Optional[List[StrictStr]] = None,
         _request_timeout: Union[
             None,
             Annotated[StrictFloat, Field(gt=0)],
@@ -62417,6 +65617,8 @@ class DefaultApi:
         :type source_type: List[str]
         :param timezone:
         :type timezone: str
+        :param type:
+        :type type: List[str]
         :param _request_timeout: timeout setting for this request. If one
                                  number provided, it will be total request
                                  timeout. It can also be a pair (tuple) of
@@ -62450,6 +65652,7 @@ class DefaultApi:
             context=context,
             source_type=source_type,
             timezone=timezone,
+            type=type,
             _request_auth=_request_auth,
             _content_type=_content_type,
             _headers=_headers,
@@ -62478,6 +65681,7 @@ class DefaultApi:
         context,
         source_type,
         timezone,
+        type,
         _request_auth,
         _content_type,
         _headers,
@@ -62490,6 +65694,7 @@ class DefaultApi:
             'twin_uuid': 'multi',
             'context': 'multi',
             'source_type': 'multi',
+            'type': 'multi',
         }
 
         _path_params: Dict[str, str] = {}
@@ -62576,6 +65781,10 @@ class DefaultApi:
         if timezone is not None:
             
             _query_params.append(('timezone', timezone))
+            
+        if type is not None:
+            
+            _query_params.append(('type', type))
             
         # process the header parameters
         # process the form parameters
@@ -63261,6 +66470,8 @@ class DefaultApi:
         uuid: StrictStr,
         recording_uuid: StrictStr,
         return_flatbuffers: Optional[StrictBool] = None,
+        include_pointclouds: Optional[StrictBool] = None,
+        origin: Optional[StrictStr] = None,
         _request_timeout: Union[
             None,
             Annotated[StrictFloat, Field(gt=0)],
@@ -63276,7 +66487,7 @@ class DefaultApi:
     ) -> RecordingSourcesEnvelopeSchema:
         """Get Recording Data
 
-        Return signed URLs and minimal metadata for replay (no sampled frames).  Camera: MP4 signed URL (legacy MKV chunks may require a narrow parquet read). Robot: parquet signed URL for client-side windowed reads. Pointcloud: flatbuffer chunk signed URLs when ``return_flatbuffers`` (default); otherwise parquet descriptors (generating/updating/ready) and a prewarm of the parquet build for each linked stream.
+        Return signed URLs and minimal metadata for replay (no sampled frames).  Camera: MP4 signed URL (legacy MKV chunks may require a narrow parquet read). Robot: parquet signed URL for client-side windowed reads. Pointcloud: flatbuffer chunk signed URLs when ``return_flatbuffers`` (default); otherwise parquet descriptors (generating/updating/ready) and a prewarm of the parquet build for each linked stream.  The id resolves in both tables whatever ``VIDEO_RECORDING_CONTAINER`` says (D-122), and the body's ``origin`` says which served it. A ``Recording`` row (``environments_recordings_table.recording_data``) wins, unless it is still recording or failed and the telemetry side holds the finished recording. An fMP4 camera is ``camera.format = \"hls\"``, and the envelope's ``recording`` block carries the row's ``kind``, ``stream``, ``parquet`` and ``media`` (with its segment timing). An id naming two different recordings is a ``409`` unless ``origin`` (``recording`` | ``telemetry``) picks one.  A depth map or pointcloud RGB recording is its own item on both sides: its ``/data`` carries that one source (``pointcloud`` / ``colored_pointcloud``). A camera or robot recording still embeds the point clouds linked to it for older callers (removed in CYB-4812); ``include_pointclouds=false`` leaves them out, so a client that loads each source on its own fetches nothing it did not ask for.
 
         :param uuid: (required)
         :type uuid: str
@@ -63284,6 +66495,10 @@ class DefaultApi:
         :type recording_uuid: str
         :param return_flatbuffers:
         :type return_flatbuffers: bool
+        :param include_pointclouds:
+        :type include_pointclouds: bool
+        :param origin:
+        :type origin: str
         :param _request_timeout: timeout setting for this request. If one
                                  number provided, it will be total request
                                  timeout. It can also be a pair (tuple) of
@@ -63310,6 +66525,8 @@ class DefaultApi:
             uuid=uuid,
             recording_uuid=recording_uuid,
             return_flatbuffers=return_flatbuffers,
+            include_pointclouds=include_pointclouds,
+            origin=origin,
             _request_auth=_request_auth,
             _content_type=_content_type,
             _headers=_headers,
@@ -63337,6 +66554,8 @@ class DefaultApi:
         uuid: StrictStr,
         recording_uuid: StrictStr,
         return_flatbuffers: Optional[StrictBool] = None,
+        include_pointclouds: Optional[StrictBool] = None,
+        origin: Optional[StrictStr] = None,
         _request_timeout: Union[
             None,
             Annotated[StrictFloat, Field(gt=0)],
@@ -63352,7 +66571,7 @@ class DefaultApi:
     ) -> ApiResponse[RecordingSourcesEnvelopeSchema]:
         """Get Recording Data
 
-        Return signed URLs and minimal metadata for replay (no sampled frames).  Camera: MP4 signed URL (legacy MKV chunks may require a narrow parquet read). Robot: parquet signed URL for client-side windowed reads. Pointcloud: flatbuffer chunk signed URLs when ``return_flatbuffers`` (default); otherwise parquet descriptors (generating/updating/ready) and a prewarm of the parquet build for each linked stream.
+        Return signed URLs and minimal metadata for replay (no sampled frames).  Camera: MP4 signed URL (legacy MKV chunks may require a narrow parquet read). Robot: parquet signed URL for client-side windowed reads. Pointcloud: flatbuffer chunk signed URLs when ``return_flatbuffers`` (default); otherwise parquet descriptors (generating/updating/ready) and a prewarm of the parquet build for each linked stream.  The id resolves in both tables whatever ``VIDEO_RECORDING_CONTAINER`` says (D-122), and the body's ``origin`` says which served it. A ``Recording`` row (``environments_recordings_table.recording_data``) wins, unless it is still recording or failed and the telemetry side holds the finished recording. An fMP4 camera is ``camera.format = \"hls\"``, and the envelope's ``recording`` block carries the row's ``kind``, ``stream``, ``parquet`` and ``media`` (with its segment timing). An id naming two different recordings is a ``409`` unless ``origin`` (``recording`` | ``telemetry``) picks one.  A depth map or pointcloud RGB recording is its own item on both sides: its ``/data`` carries that one source (``pointcloud`` / ``colored_pointcloud``). A camera or robot recording still embeds the point clouds linked to it for older callers (removed in CYB-4812); ``include_pointclouds=false`` leaves them out, so a client that loads each source on its own fetches nothing it did not ask for.
 
         :param uuid: (required)
         :type uuid: str
@@ -63360,6 +66579,10 @@ class DefaultApi:
         :type recording_uuid: str
         :param return_flatbuffers:
         :type return_flatbuffers: bool
+        :param include_pointclouds:
+        :type include_pointclouds: bool
+        :param origin:
+        :type origin: str
         :param _request_timeout: timeout setting for this request. If one
                                  number provided, it will be total request
                                  timeout. It can also be a pair (tuple) of
@@ -63386,6 +66609,8 @@ class DefaultApi:
             uuid=uuid,
             recording_uuid=recording_uuid,
             return_flatbuffers=return_flatbuffers,
+            include_pointclouds=include_pointclouds,
+            origin=origin,
             _request_auth=_request_auth,
             _content_type=_content_type,
             _headers=_headers,
@@ -63413,6 +66638,8 @@ class DefaultApi:
         uuid: StrictStr,
         recording_uuid: StrictStr,
         return_flatbuffers: Optional[StrictBool] = None,
+        include_pointclouds: Optional[StrictBool] = None,
+        origin: Optional[StrictStr] = None,
         _request_timeout: Union[
             None,
             Annotated[StrictFloat, Field(gt=0)],
@@ -63428,7 +66655,7 @@ class DefaultApi:
     ) -> RESTResponseType:
         """Get Recording Data
 
-        Return signed URLs and minimal metadata for replay (no sampled frames).  Camera: MP4 signed URL (legacy MKV chunks may require a narrow parquet read). Robot: parquet signed URL for client-side windowed reads. Pointcloud: flatbuffer chunk signed URLs when ``return_flatbuffers`` (default); otherwise parquet descriptors (generating/updating/ready) and a prewarm of the parquet build for each linked stream.
+        Return signed URLs and minimal metadata for replay (no sampled frames).  Camera: MP4 signed URL (legacy MKV chunks may require a narrow parquet read). Robot: parquet signed URL for client-side windowed reads. Pointcloud: flatbuffer chunk signed URLs when ``return_flatbuffers`` (default); otherwise parquet descriptors (generating/updating/ready) and a prewarm of the parquet build for each linked stream.  The id resolves in both tables whatever ``VIDEO_RECORDING_CONTAINER`` says (D-122), and the body's ``origin`` says which served it. A ``Recording`` row (``environments_recordings_table.recording_data``) wins, unless it is still recording or failed and the telemetry side holds the finished recording. An fMP4 camera is ``camera.format = \"hls\"``, and the envelope's ``recording`` block carries the row's ``kind``, ``stream``, ``parquet`` and ``media`` (with its segment timing). An id naming two different recordings is a ``409`` unless ``origin`` (``recording`` | ``telemetry``) picks one.  A depth map or pointcloud RGB recording is its own item on both sides: its ``/data`` carries that one source (``pointcloud`` / ``colored_pointcloud``). A camera or robot recording still embeds the point clouds linked to it for older callers (removed in CYB-4812); ``include_pointclouds=false`` leaves them out, so a client that loads each source on its own fetches nothing it did not ask for.
 
         :param uuid: (required)
         :type uuid: str
@@ -63436,6 +66663,10 @@ class DefaultApi:
         :type recording_uuid: str
         :param return_flatbuffers:
         :type return_flatbuffers: bool
+        :param include_pointclouds:
+        :type include_pointclouds: bool
+        :param origin:
+        :type origin: str
         :param _request_timeout: timeout setting for this request. If one
                                  number provided, it will be total request
                                  timeout. It can also be a pair (tuple) of
@@ -63462,6 +66693,8 @@ class DefaultApi:
             uuid=uuid,
             recording_uuid=recording_uuid,
             return_flatbuffers=return_flatbuffers,
+            include_pointclouds=include_pointclouds,
+            origin=origin,
             _request_auth=_request_auth,
             _content_type=_content_type,
             _headers=_headers,
@@ -63484,6 +66717,8 @@ class DefaultApi:
         uuid,
         recording_uuid,
         return_flatbuffers,
+        include_pointclouds,
+        origin,
         _request_auth,
         _content_type,
         _headers,
@@ -63513,6 +66748,14 @@ class DefaultApi:
         if return_flatbuffers is not None:
             
             _query_params.append(('return_flatbuffers', return_flatbuffers))
+            
+        if include_pointclouds is not None:
+            
+            _query_params.append(('include_pointclouds', include_pointclouds))
+            
+        if origin is not None:
+            
+            _query_params.append(('origin', origin))
             
         # process the header parameters
         # process the form parameters
@@ -64094,6 +67337,7 @@ class DefaultApi:
         uuid: StrictStr,
         recording_uuid: StrictStr,
         update_recording_metadata_schema: UpdateRecordingMetadataSchema,
+        origin: Optional[StrictStr] = None,
         _request_timeout: Union[
             None,
             Annotated[StrictFloat, Field(gt=0)],
@@ -64109,7 +67353,7 @@ class DefaultApi:
     ) -> TwinTelemetryMetadataSchema:
         """Update Recording Metadata
 
-        Update recording metadata (e.g., session name).
+        Update recording metadata (e.g., session name).  The id resolves in both tables (D-122): a recording held in both is renamed in both. An id naming two different recordings is a ``409`` unless ``origin`` (``recording`` | ``telemetry``) picks one.
 
         :param uuid: (required)
         :type uuid: str
@@ -64117,6 +67361,8 @@ class DefaultApi:
         :type recording_uuid: str
         :param update_recording_metadata_schema: (required)
         :type update_recording_metadata_schema: UpdateRecordingMetadataSchema
+        :param origin:
+        :type origin: str
         :param _request_timeout: timeout setting for this request. If one
                                  number provided, it will be total request
                                  timeout. It can also be a pair (tuple) of
@@ -64143,6 +67389,7 @@ class DefaultApi:
             uuid=uuid,
             recording_uuid=recording_uuid,
             update_recording_metadata_schema=update_recording_metadata_schema,
+            origin=origin,
             _request_auth=_request_auth,
             _content_type=_content_type,
             _headers=_headers,
@@ -64169,6 +67416,7 @@ class DefaultApi:
         uuid: StrictStr,
         recording_uuid: StrictStr,
         update_recording_metadata_schema: UpdateRecordingMetadataSchema,
+        origin: Optional[StrictStr] = None,
         _request_timeout: Union[
             None,
             Annotated[StrictFloat, Field(gt=0)],
@@ -64184,7 +67432,7 @@ class DefaultApi:
     ) -> ApiResponse[TwinTelemetryMetadataSchema]:
         """Update Recording Metadata
 
-        Update recording metadata (e.g., session name).
+        Update recording metadata (e.g., session name).  The id resolves in both tables (D-122): a recording held in both is renamed in both. An id naming two different recordings is a ``409`` unless ``origin`` (``recording`` | ``telemetry``) picks one.
 
         :param uuid: (required)
         :type uuid: str
@@ -64192,6 +67440,8 @@ class DefaultApi:
         :type recording_uuid: str
         :param update_recording_metadata_schema: (required)
         :type update_recording_metadata_schema: UpdateRecordingMetadataSchema
+        :param origin:
+        :type origin: str
         :param _request_timeout: timeout setting for this request. If one
                                  number provided, it will be total request
                                  timeout. It can also be a pair (tuple) of
@@ -64218,6 +67468,7 @@ class DefaultApi:
             uuid=uuid,
             recording_uuid=recording_uuid,
             update_recording_metadata_schema=update_recording_metadata_schema,
+            origin=origin,
             _request_auth=_request_auth,
             _content_type=_content_type,
             _headers=_headers,
@@ -64244,6 +67495,7 @@ class DefaultApi:
         uuid: StrictStr,
         recording_uuid: StrictStr,
         update_recording_metadata_schema: UpdateRecordingMetadataSchema,
+        origin: Optional[StrictStr] = None,
         _request_timeout: Union[
             None,
             Annotated[StrictFloat, Field(gt=0)],
@@ -64259,7 +67511,7 @@ class DefaultApi:
     ) -> RESTResponseType:
         """Update Recording Metadata
 
-        Update recording metadata (e.g., session name).
+        Update recording metadata (e.g., session name).  The id resolves in both tables (D-122): a recording held in both is renamed in both. An id naming two different recordings is a ``409`` unless ``origin`` (``recording`` | ``telemetry``) picks one.
 
         :param uuid: (required)
         :type uuid: str
@@ -64267,6 +67519,8 @@ class DefaultApi:
         :type recording_uuid: str
         :param update_recording_metadata_schema: (required)
         :type update_recording_metadata_schema: UpdateRecordingMetadataSchema
+        :param origin:
+        :type origin: str
         :param _request_timeout: timeout setting for this request. If one
                                  number provided, it will be total request
                                  timeout. It can also be a pair (tuple) of
@@ -64293,6 +67547,7 @@ class DefaultApi:
             uuid=uuid,
             recording_uuid=recording_uuid,
             update_recording_metadata_schema=update_recording_metadata_schema,
+            origin=origin,
             _request_auth=_request_auth,
             _content_type=_content_type,
             _headers=_headers,
@@ -64314,6 +67569,7 @@ class DefaultApi:
         uuid,
         recording_uuid,
         update_recording_metadata_schema,
+        origin,
         _request_auth,
         _content_type,
         _headers,
@@ -64340,6 +67596,10 @@ class DefaultApi:
         if recording_uuid is not None:
             _path_params['recording_uuid'] = recording_uuid
         # process the query parameters
+        if origin is not None:
+            
+            _query_params.append(('origin', origin))
+            
         # process the header parameters
         # process the form parameters
         # process the body parameter
@@ -64393,9 +67653,11 @@ class DefaultApi:
 
 
     @validate_call
-    def src_app_api_environments_replay_feeds_get_current_replay_feed(
+    def src_app_api_environments_replay_periods_get_environment_replay_periods(
         self,
         uuid: StrictStr,
+        start: StrictStr,
+        end: StrictStr,
         _request_timeout: Union[
             None,
             Annotated[StrictFloat, Field(gt=0)],
@@ -64408,13 +67670,17 @@ class DefaultApi:
         _content_type: Optional[StrictStr] = None,
         _headers: Optional[Dict[StrictStr, Any]] = None,
         _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
-    ) -> ReplayFeedSchema:
-        """Get Current Replay Feed
+    ) -> Dict[str, object]:
+        """Get Environment Replay Periods
 
-        The non-terminal feed, else the most recent one, else 404.
+        When the environment's twins reported values (``reported``, per mode, from the twins' samples, merged into spans, clipped to the window, ``end`` inclusive), when its simulations ran (``simulations``, recorded or not) and when sensors were off (``switches``) within ``[start, end]``.  Body: ``{\"start\", \"end\", \"reported\", \"simulations\", \"switches\", \"truncated\"}``. ``simulations`` and ``switches`` list at most :data:`MAX_ITEMS` each, oldest first; ``truncated`` is true when either was cut there, as in the sensor-status window (``truncated``: something in the window was not read): what started after the last one listed may be missing, so ask again from its start or with a shorter window.  422 when ``start``/``end`` are missing or not ISO-8601 (without an offset, UTC), outside the times a value can have (2001 to ten years from now, ``parse_time_param``: a year near the ends of ``datetime`` cannot even be converted to UTC), ``end <= start`` or the window is longer than 31 days (and the hour a clock change adds, :data:`MAX_WINDOW`). Reported spans closer than a 2000th of the window merge (:func:`~src.lib.metrics_hours.reported_periods`).
 
         :param uuid: (required)
         :type uuid: str
+        :param start: (required)
+        :type start: str
+        :param end: (required)
+        :type end: str
         :param _request_timeout: timeout setting for this request. If one
                                  number provided, it will be total request
                                  timeout. It can also be a pair (tuple) of
@@ -64437,8 +67703,10 @@ class DefaultApi:
         :return: Returns the result object.
         """ # noqa: E501
 
-        _param = self._src_app_api_environments_replay_feeds_get_current_replay_feed_serialize(
+        _param = self._src_app_api_environments_replay_periods_get_environment_replay_periods_serialize(
             uuid=uuid,
+            start=start,
+            end=end,
             _request_auth=_request_auth,
             _content_type=_content_type,
             _headers=_headers,
@@ -64446,7 +67714,7 @@ class DefaultApi:
         )
 
         _response_types_map: Dict[str, Optional[str]] = {
-            '200': "ReplayFeedSchema",
+            '200': "Dict[str, object]",
         }
         response_data = self.api_client.call_api(
             *_param,
@@ -64460,9 +67728,11 @@ class DefaultApi:
 
 
     @validate_call
-    def src_app_api_environments_replay_feeds_get_current_replay_feed_with_http_info(
+    def src_app_api_environments_replay_periods_get_environment_replay_periods_with_http_info(
         self,
         uuid: StrictStr,
+        start: StrictStr,
+        end: StrictStr,
         _request_timeout: Union[
             None,
             Annotated[StrictFloat, Field(gt=0)],
@@ -64475,13 +67745,17 @@ class DefaultApi:
         _content_type: Optional[StrictStr] = None,
         _headers: Optional[Dict[StrictStr, Any]] = None,
         _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
-    ) -> ApiResponse[ReplayFeedSchema]:
-        """Get Current Replay Feed
+    ) -> ApiResponse[Dict[str, object]]:
+        """Get Environment Replay Periods
 
-        The non-terminal feed, else the most recent one, else 404.
+        When the environment's twins reported values (``reported``, per mode, from the twins' samples, merged into spans, clipped to the window, ``end`` inclusive), when its simulations ran (``simulations``, recorded or not) and when sensors were off (``switches``) within ``[start, end]``.  Body: ``{\"start\", \"end\", \"reported\", \"simulations\", \"switches\", \"truncated\"}``. ``simulations`` and ``switches`` list at most :data:`MAX_ITEMS` each, oldest first; ``truncated`` is true when either was cut there, as in the sensor-status window (``truncated``: something in the window was not read): what started after the last one listed may be missing, so ask again from its start or with a shorter window.  422 when ``start``/``end`` are missing or not ISO-8601 (without an offset, UTC), outside the times a value can have (2001 to ten years from now, ``parse_time_param``: a year near the ends of ``datetime`` cannot even be converted to UTC), ``end <= start`` or the window is longer than 31 days (and the hour a clock change adds, :data:`MAX_WINDOW`). Reported spans closer than a 2000th of the window merge (:func:`~src.lib.metrics_hours.reported_periods`).
 
         :param uuid: (required)
         :type uuid: str
+        :param start: (required)
+        :type start: str
+        :param end: (required)
+        :type end: str
         :param _request_timeout: timeout setting for this request. If one
                                  number provided, it will be total request
                                  timeout. It can also be a pair (tuple) of
@@ -64504,8 +67778,10 @@ class DefaultApi:
         :return: Returns the result object.
         """ # noqa: E501
 
-        _param = self._src_app_api_environments_replay_feeds_get_current_replay_feed_serialize(
+        _param = self._src_app_api_environments_replay_periods_get_environment_replay_periods_serialize(
             uuid=uuid,
+            start=start,
+            end=end,
             _request_auth=_request_auth,
             _content_type=_content_type,
             _headers=_headers,
@@ -64513,7 +67789,7 @@ class DefaultApi:
         )
 
         _response_types_map: Dict[str, Optional[str]] = {
-            '200': "ReplayFeedSchema",
+            '200': "Dict[str, object]",
         }
         response_data = self.api_client.call_api(
             *_param,
@@ -64527,9 +67803,11 @@ class DefaultApi:
 
 
     @validate_call
-    def src_app_api_environments_replay_feeds_get_current_replay_feed_without_preload_content(
+    def src_app_api_environments_replay_periods_get_environment_replay_periods_without_preload_content(
         self,
         uuid: StrictStr,
+        start: StrictStr,
+        end: StrictStr,
         _request_timeout: Union[
             None,
             Annotated[StrictFloat, Field(gt=0)],
@@ -64543,12 +67821,16 @@ class DefaultApi:
         _headers: Optional[Dict[StrictStr, Any]] = None,
         _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
     ) -> RESTResponseType:
-        """Get Current Replay Feed
+        """Get Environment Replay Periods
 
-        The non-terminal feed, else the most recent one, else 404.
+        When the environment's twins reported values (``reported``, per mode, from the twins' samples, merged into spans, clipped to the window, ``end`` inclusive), when its simulations ran (``simulations``, recorded or not) and when sensors were off (``switches``) within ``[start, end]``.  Body: ``{\"start\", \"end\", \"reported\", \"simulations\", \"switches\", \"truncated\"}``. ``simulations`` and ``switches`` list at most :data:`MAX_ITEMS` each, oldest first; ``truncated`` is true when either was cut there, as in the sensor-status window (``truncated``: something in the window was not read): what started after the last one listed may be missing, so ask again from its start or with a shorter window.  422 when ``start``/``end`` are missing or not ISO-8601 (without an offset, UTC), outside the times a value can have (2001 to ten years from now, ``parse_time_param``: a year near the ends of ``datetime`` cannot even be converted to UTC), ``end <= start`` or the window is longer than 31 days (and the hour a clock change adds, :data:`MAX_WINDOW`). Reported spans closer than a 2000th of the window merge (:func:`~src.lib.metrics_hours.reported_periods`).
 
         :param uuid: (required)
         :type uuid: str
+        :param start: (required)
+        :type start: str
+        :param end: (required)
+        :type end: str
         :param _request_timeout: timeout setting for this request. If one
                                  number provided, it will be total request
                                  timeout. It can also be a pair (tuple) of
@@ -64571,8 +67853,10 @@ class DefaultApi:
         :return: Returns the result object.
         """ # noqa: E501
 
-        _param = self._src_app_api_environments_replay_feeds_get_current_replay_feed_serialize(
+        _param = self._src_app_api_environments_replay_periods_get_environment_replay_periods_serialize(
             uuid=uuid,
+            start=start,
+            end=end,
             _request_auth=_request_auth,
             _content_type=_content_type,
             _headers=_headers,
@@ -64580,7 +67864,7 @@ class DefaultApi:
         )
 
         _response_types_map: Dict[str, Optional[str]] = {
-            '200': "ReplayFeedSchema",
+            '200': "Dict[str, object]",
         }
         response_data = self.api_client.call_api(
             *_param,
@@ -64589,9 +67873,11 @@ class DefaultApi:
         return response_data.response
 
 
-    def _src_app_api_environments_replay_feeds_get_current_replay_feed_serialize(
+    def _src_app_api_environments_replay_periods_get_environment_replay_periods_serialize(
         self,
         uuid,
+        start,
+        end,
         _request_auth,
         _content_type,
         _headers,
@@ -64616,6 +67902,14 @@ class DefaultApi:
         if uuid is not None:
             _path_params['uuid'] = uuid
         # process the query parameters
+        if start is not None:
+            
+            _query_params.append(('start', start))
+            
+        if end is not None:
+            
+            _query_params.append(('end', end))
+            
         # process the header parameters
         # process the form parameters
         # process the body parameter
@@ -64637,1701 +67931,7 @@ class DefaultApi:
 
         return self.api_client.param_serialize(
             method='GET',
-            resource_path='/api/v1/environments/{uuid}/replay-feeds/current',
-            path_params=_path_params,
-            query_params=_query_params,
-            header_params=_header_params,
-            body=_body_params,
-            post_params=_form_params,
-            files=_files,
-            auth_settings=_auth_settings,
-            collection_formats=_collection_formats,
-            _host=_host,
-            _request_auth=_request_auth
-        )
-
-
-
-
-    @validate_call
-    def src_app_api_environments_replay_feeds_get_replay_feed(
-        self,
-        uuid: StrictStr,
-        feed_uuid: UUID,
-        _request_timeout: Union[
-            None,
-            Annotated[StrictFloat, Field(gt=0)],
-            Tuple[
-                Annotated[StrictFloat, Field(gt=0)],
-                Annotated[StrictFloat, Field(gt=0)]
-            ]
-        ] = None,
-        _request_auth: Optional[Dict[StrictStr, Any]] = None,
-        _content_type: Optional[StrictStr] = None,
-        _headers: Optional[Dict[StrictStr, Any]] = None,
-        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
-    ) -> ReplayFeedSchema:
-        """Get Replay Feed
-
-
-        :param uuid: (required)
-        :type uuid: str
-        :param feed_uuid: (required)
-        :type feed_uuid: UUID
-        :param _request_timeout: timeout setting for this request. If one
-                                 number provided, it will be total request
-                                 timeout. It can also be a pair (tuple) of
-                                 (connection, read) timeouts.
-        :type _request_timeout: int, tuple(int, int), optional
-        :param _request_auth: set to override the auth_settings for an a single
-                              request; this effectively ignores the
-                              authentication in the spec for a single request.
-        :type _request_auth: dict, optional
-        :param _content_type: force content-type for the request.
-        :type _content_type: str, Optional
-        :param _headers: set to override the headers for a single
-                         request; this effectively ignores the headers
-                         in the spec for a single request.
-        :type _headers: dict, optional
-        :param _host_index: set to override the host_index for a single
-                            request; this effectively ignores the host_index
-                            in the spec for a single request.
-        :type _host_index: int, optional
-        :return: Returns the result object.
-        """ # noqa: E501
-
-        _param = self._src_app_api_environments_replay_feeds_get_replay_feed_serialize(
-            uuid=uuid,
-            feed_uuid=feed_uuid,
-            _request_auth=_request_auth,
-            _content_type=_content_type,
-            _headers=_headers,
-            _host_index=_host_index
-        )
-
-        _response_types_map: Dict[str, Optional[str]] = {
-            '200': "ReplayFeedSchema",
-        }
-        response_data = self.api_client.call_api(
-            *_param,
-            _request_timeout=_request_timeout
-        )
-        response_data.read()
-        return self.api_client.response_deserialize(
-            response_data=response_data,
-            response_types_map=_response_types_map,
-        ).data
-
-
-    @validate_call
-    def src_app_api_environments_replay_feeds_get_replay_feed_with_http_info(
-        self,
-        uuid: StrictStr,
-        feed_uuid: UUID,
-        _request_timeout: Union[
-            None,
-            Annotated[StrictFloat, Field(gt=0)],
-            Tuple[
-                Annotated[StrictFloat, Field(gt=0)],
-                Annotated[StrictFloat, Field(gt=0)]
-            ]
-        ] = None,
-        _request_auth: Optional[Dict[StrictStr, Any]] = None,
-        _content_type: Optional[StrictStr] = None,
-        _headers: Optional[Dict[StrictStr, Any]] = None,
-        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
-    ) -> ApiResponse[ReplayFeedSchema]:
-        """Get Replay Feed
-
-
-        :param uuid: (required)
-        :type uuid: str
-        :param feed_uuid: (required)
-        :type feed_uuid: UUID
-        :param _request_timeout: timeout setting for this request. If one
-                                 number provided, it will be total request
-                                 timeout. It can also be a pair (tuple) of
-                                 (connection, read) timeouts.
-        :type _request_timeout: int, tuple(int, int), optional
-        :param _request_auth: set to override the auth_settings for an a single
-                              request; this effectively ignores the
-                              authentication in the spec for a single request.
-        :type _request_auth: dict, optional
-        :param _content_type: force content-type for the request.
-        :type _content_type: str, Optional
-        :param _headers: set to override the headers for a single
-                         request; this effectively ignores the headers
-                         in the spec for a single request.
-        :type _headers: dict, optional
-        :param _host_index: set to override the host_index for a single
-                            request; this effectively ignores the host_index
-                            in the spec for a single request.
-        :type _host_index: int, optional
-        :return: Returns the result object.
-        """ # noqa: E501
-
-        _param = self._src_app_api_environments_replay_feeds_get_replay_feed_serialize(
-            uuid=uuid,
-            feed_uuid=feed_uuid,
-            _request_auth=_request_auth,
-            _content_type=_content_type,
-            _headers=_headers,
-            _host_index=_host_index
-        )
-
-        _response_types_map: Dict[str, Optional[str]] = {
-            '200': "ReplayFeedSchema",
-        }
-        response_data = self.api_client.call_api(
-            *_param,
-            _request_timeout=_request_timeout
-        )
-        response_data.read()
-        return self.api_client.response_deserialize(
-            response_data=response_data,
-            response_types_map=_response_types_map,
-        )
-
-
-    @validate_call
-    def src_app_api_environments_replay_feeds_get_replay_feed_without_preload_content(
-        self,
-        uuid: StrictStr,
-        feed_uuid: UUID,
-        _request_timeout: Union[
-            None,
-            Annotated[StrictFloat, Field(gt=0)],
-            Tuple[
-                Annotated[StrictFloat, Field(gt=0)],
-                Annotated[StrictFloat, Field(gt=0)]
-            ]
-        ] = None,
-        _request_auth: Optional[Dict[StrictStr, Any]] = None,
-        _content_type: Optional[StrictStr] = None,
-        _headers: Optional[Dict[StrictStr, Any]] = None,
-        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
-    ) -> RESTResponseType:
-        """Get Replay Feed
-
-
-        :param uuid: (required)
-        :type uuid: str
-        :param feed_uuid: (required)
-        :type feed_uuid: UUID
-        :param _request_timeout: timeout setting for this request. If one
-                                 number provided, it will be total request
-                                 timeout. It can also be a pair (tuple) of
-                                 (connection, read) timeouts.
-        :type _request_timeout: int, tuple(int, int), optional
-        :param _request_auth: set to override the auth_settings for an a single
-                              request; this effectively ignores the
-                              authentication in the spec for a single request.
-        :type _request_auth: dict, optional
-        :param _content_type: force content-type for the request.
-        :type _content_type: str, Optional
-        :param _headers: set to override the headers for a single
-                         request; this effectively ignores the headers
-                         in the spec for a single request.
-        :type _headers: dict, optional
-        :param _host_index: set to override the host_index for a single
-                            request; this effectively ignores the host_index
-                            in the spec for a single request.
-        :type _host_index: int, optional
-        :return: Returns the result object.
-        """ # noqa: E501
-
-        _param = self._src_app_api_environments_replay_feeds_get_replay_feed_serialize(
-            uuid=uuid,
-            feed_uuid=feed_uuid,
-            _request_auth=_request_auth,
-            _content_type=_content_type,
-            _headers=_headers,
-            _host_index=_host_index
-        )
-
-        _response_types_map: Dict[str, Optional[str]] = {
-            '200': "ReplayFeedSchema",
-        }
-        response_data = self.api_client.call_api(
-            *_param,
-            _request_timeout=_request_timeout
-        )
-        return response_data.response
-
-
-    def _src_app_api_environments_replay_feeds_get_replay_feed_serialize(
-        self,
-        uuid,
-        feed_uuid,
-        _request_auth,
-        _content_type,
-        _headers,
-        _host_index,
-    ) -> RequestSerialized:
-
-        _host = None
-
-        _collection_formats: Dict[str, str] = {
-        }
-
-        _path_params: Dict[str, str] = {}
-        _query_params: List[Tuple[str, str]] = []
-        _header_params: Dict[str, Optional[str]] = _headers or {}
-        _form_params: List[Tuple[str, str]] = []
-        _files: Dict[
-            str, Union[str, bytes, List[str], List[bytes], List[Tuple[str, bytes]]]
-        ] = {}
-        _body_params: Optional[bytes] = None
-
-        # process the path parameters
-        if uuid is not None:
-            _path_params['uuid'] = uuid
-        if feed_uuid is not None:
-            _path_params['feed_uuid'] = feed_uuid
-        # process the query parameters
-        # process the header parameters
-        # process the form parameters
-        # process the body parameter
-
-
-        # set the HTTP header `Accept`
-        if 'Accept' not in _header_params:
-            _header_params['Accept'] = self.api_client.select_header_accept(
-                [
-                    'application/json'
-                ]
-            )
-
-
-        # authentication setting
-        _auth_settings: List[str] = [
-            'CustomTokenAuthentication'
-        ]
-
-        return self.api_client.param_serialize(
-            method='GET',
-            resource_path='/api/v1/environments/{uuid}/replay-feeds/{feed_uuid}',
-            path_params=_path_params,
-            query_params=_query_params,
-            header_params=_header_params,
-            body=_body_params,
-            post_params=_form_params,
-            files=_files,
-            auth_settings=_auth_settings,
-            collection_formats=_collection_formats,
-            _host=_host,
-            _request_auth=_request_auth
-        )
-
-
-
-
-    @validate_call
-    def src_app_api_environments_replay_feeds_pause_replay_feed(
-        self,
-        uuid: StrictStr,
-        feed_uuid: UUID,
-        _request_timeout: Union[
-            None,
-            Annotated[StrictFloat, Field(gt=0)],
-            Tuple[
-                Annotated[StrictFloat, Field(gt=0)],
-                Annotated[StrictFloat, Field(gt=0)]
-            ]
-        ] = None,
-        _request_auth: Optional[Dict[StrictStr, Any]] = None,
-        _content_type: Optional[StrictStr] = None,
-        _headers: Optional[Dict[StrictStr, Any]] = None,
-        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
-    ) -> ReplayFeedSchema:
-        """Pause Replay Feed
-
-        Request a pause; the task flips the status. 409 when not playing.
-
-        :param uuid: (required)
-        :type uuid: str
-        :param feed_uuid: (required)
-        :type feed_uuid: UUID
-        :param _request_timeout: timeout setting for this request. If one
-                                 number provided, it will be total request
-                                 timeout. It can also be a pair (tuple) of
-                                 (connection, read) timeouts.
-        :type _request_timeout: int, tuple(int, int), optional
-        :param _request_auth: set to override the auth_settings for an a single
-                              request; this effectively ignores the
-                              authentication in the spec for a single request.
-        :type _request_auth: dict, optional
-        :param _content_type: force content-type for the request.
-        :type _content_type: str, Optional
-        :param _headers: set to override the headers for a single
-                         request; this effectively ignores the headers
-                         in the spec for a single request.
-        :type _headers: dict, optional
-        :param _host_index: set to override the host_index for a single
-                            request; this effectively ignores the host_index
-                            in the spec for a single request.
-        :type _host_index: int, optional
-        :return: Returns the result object.
-        """ # noqa: E501
-
-        _param = self._src_app_api_environments_replay_feeds_pause_replay_feed_serialize(
-            uuid=uuid,
-            feed_uuid=feed_uuid,
-            _request_auth=_request_auth,
-            _content_type=_content_type,
-            _headers=_headers,
-            _host_index=_host_index
-        )
-
-        _response_types_map: Dict[str, Optional[str]] = {
-            '200': "ReplayFeedSchema",
-        }
-        response_data = self.api_client.call_api(
-            *_param,
-            _request_timeout=_request_timeout
-        )
-        response_data.read()
-        return self.api_client.response_deserialize(
-            response_data=response_data,
-            response_types_map=_response_types_map,
-        ).data
-
-
-    @validate_call
-    def src_app_api_environments_replay_feeds_pause_replay_feed_with_http_info(
-        self,
-        uuid: StrictStr,
-        feed_uuid: UUID,
-        _request_timeout: Union[
-            None,
-            Annotated[StrictFloat, Field(gt=0)],
-            Tuple[
-                Annotated[StrictFloat, Field(gt=0)],
-                Annotated[StrictFloat, Field(gt=0)]
-            ]
-        ] = None,
-        _request_auth: Optional[Dict[StrictStr, Any]] = None,
-        _content_type: Optional[StrictStr] = None,
-        _headers: Optional[Dict[StrictStr, Any]] = None,
-        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
-    ) -> ApiResponse[ReplayFeedSchema]:
-        """Pause Replay Feed
-
-        Request a pause; the task flips the status. 409 when not playing.
-
-        :param uuid: (required)
-        :type uuid: str
-        :param feed_uuid: (required)
-        :type feed_uuid: UUID
-        :param _request_timeout: timeout setting for this request. If one
-                                 number provided, it will be total request
-                                 timeout. It can also be a pair (tuple) of
-                                 (connection, read) timeouts.
-        :type _request_timeout: int, tuple(int, int), optional
-        :param _request_auth: set to override the auth_settings for an a single
-                              request; this effectively ignores the
-                              authentication in the spec for a single request.
-        :type _request_auth: dict, optional
-        :param _content_type: force content-type for the request.
-        :type _content_type: str, Optional
-        :param _headers: set to override the headers for a single
-                         request; this effectively ignores the headers
-                         in the spec for a single request.
-        :type _headers: dict, optional
-        :param _host_index: set to override the host_index for a single
-                            request; this effectively ignores the host_index
-                            in the spec for a single request.
-        :type _host_index: int, optional
-        :return: Returns the result object.
-        """ # noqa: E501
-
-        _param = self._src_app_api_environments_replay_feeds_pause_replay_feed_serialize(
-            uuid=uuid,
-            feed_uuid=feed_uuid,
-            _request_auth=_request_auth,
-            _content_type=_content_type,
-            _headers=_headers,
-            _host_index=_host_index
-        )
-
-        _response_types_map: Dict[str, Optional[str]] = {
-            '200': "ReplayFeedSchema",
-        }
-        response_data = self.api_client.call_api(
-            *_param,
-            _request_timeout=_request_timeout
-        )
-        response_data.read()
-        return self.api_client.response_deserialize(
-            response_data=response_data,
-            response_types_map=_response_types_map,
-        )
-
-
-    @validate_call
-    def src_app_api_environments_replay_feeds_pause_replay_feed_without_preload_content(
-        self,
-        uuid: StrictStr,
-        feed_uuid: UUID,
-        _request_timeout: Union[
-            None,
-            Annotated[StrictFloat, Field(gt=0)],
-            Tuple[
-                Annotated[StrictFloat, Field(gt=0)],
-                Annotated[StrictFloat, Field(gt=0)]
-            ]
-        ] = None,
-        _request_auth: Optional[Dict[StrictStr, Any]] = None,
-        _content_type: Optional[StrictStr] = None,
-        _headers: Optional[Dict[StrictStr, Any]] = None,
-        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
-    ) -> RESTResponseType:
-        """Pause Replay Feed
-
-        Request a pause; the task flips the status. 409 when not playing.
-
-        :param uuid: (required)
-        :type uuid: str
-        :param feed_uuid: (required)
-        :type feed_uuid: UUID
-        :param _request_timeout: timeout setting for this request. If one
-                                 number provided, it will be total request
-                                 timeout. It can also be a pair (tuple) of
-                                 (connection, read) timeouts.
-        :type _request_timeout: int, tuple(int, int), optional
-        :param _request_auth: set to override the auth_settings for an a single
-                              request; this effectively ignores the
-                              authentication in the spec for a single request.
-        :type _request_auth: dict, optional
-        :param _content_type: force content-type for the request.
-        :type _content_type: str, Optional
-        :param _headers: set to override the headers for a single
-                         request; this effectively ignores the headers
-                         in the spec for a single request.
-        :type _headers: dict, optional
-        :param _host_index: set to override the host_index for a single
-                            request; this effectively ignores the host_index
-                            in the spec for a single request.
-        :type _host_index: int, optional
-        :return: Returns the result object.
-        """ # noqa: E501
-
-        _param = self._src_app_api_environments_replay_feeds_pause_replay_feed_serialize(
-            uuid=uuid,
-            feed_uuid=feed_uuid,
-            _request_auth=_request_auth,
-            _content_type=_content_type,
-            _headers=_headers,
-            _host_index=_host_index
-        )
-
-        _response_types_map: Dict[str, Optional[str]] = {
-            '200': "ReplayFeedSchema",
-        }
-        response_data = self.api_client.call_api(
-            *_param,
-            _request_timeout=_request_timeout
-        )
-        return response_data.response
-
-
-    def _src_app_api_environments_replay_feeds_pause_replay_feed_serialize(
-        self,
-        uuid,
-        feed_uuid,
-        _request_auth,
-        _content_type,
-        _headers,
-        _host_index,
-    ) -> RequestSerialized:
-
-        _host = None
-
-        _collection_formats: Dict[str, str] = {
-        }
-
-        _path_params: Dict[str, str] = {}
-        _query_params: List[Tuple[str, str]] = []
-        _header_params: Dict[str, Optional[str]] = _headers or {}
-        _form_params: List[Tuple[str, str]] = []
-        _files: Dict[
-            str, Union[str, bytes, List[str], List[bytes], List[Tuple[str, bytes]]]
-        ] = {}
-        _body_params: Optional[bytes] = None
-
-        # process the path parameters
-        if uuid is not None:
-            _path_params['uuid'] = uuid
-        if feed_uuid is not None:
-            _path_params['feed_uuid'] = feed_uuid
-        # process the query parameters
-        # process the header parameters
-        # process the form parameters
-        # process the body parameter
-
-
-        # set the HTTP header `Accept`
-        if 'Accept' not in _header_params:
-            _header_params['Accept'] = self.api_client.select_header_accept(
-                [
-                    'application/json'
-                ]
-            )
-
-
-        # authentication setting
-        _auth_settings: List[str] = [
-            'CustomTokenAuthentication'
-        ]
-
-        return self.api_client.param_serialize(
-            method='POST',
-            resource_path='/api/v1/environments/{uuid}/replay-feeds/{feed_uuid}/pause',
-            path_params=_path_params,
-            query_params=_query_params,
-            header_params=_header_params,
-            body=_body_params,
-            post_params=_form_params,
-            files=_files,
-            auth_settings=_auth_settings,
-            collection_formats=_collection_formats,
-            _host=_host,
-            _request_auth=_request_auth
-        )
-
-
-
-
-    @validate_call
-    def src_app_api_environments_replay_feeds_resume_replay_feed(
-        self,
-        uuid: StrictStr,
-        feed_uuid: UUID,
-        _request_timeout: Union[
-            None,
-            Annotated[StrictFloat, Field(gt=0)],
-            Tuple[
-                Annotated[StrictFloat, Field(gt=0)],
-                Annotated[StrictFloat, Field(gt=0)]
-            ]
-        ] = None,
-        _request_auth: Optional[Dict[StrictStr, Any]] = None,
-        _content_type: Optional[StrictStr] = None,
-        _headers: Optional[Dict[StrictStr, Any]] = None,
-        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
-    ) -> ReplayFeedSchema:
-        """Resume Replay Feed
-
-        Resume a paused feed. 409 when not paused.
-
-        :param uuid: (required)
-        :type uuid: str
-        :param feed_uuid: (required)
-        :type feed_uuid: UUID
-        :param _request_timeout: timeout setting for this request. If one
-                                 number provided, it will be total request
-                                 timeout. It can also be a pair (tuple) of
-                                 (connection, read) timeouts.
-        :type _request_timeout: int, tuple(int, int), optional
-        :param _request_auth: set to override the auth_settings for an a single
-                              request; this effectively ignores the
-                              authentication in the spec for a single request.
-        :type _request_auth: dict, optional
-        :param _content_type: force content-type for the request.
-        :type _content_type: str, Optional
-        :param _headers: set to override the headers for a single
-                         request; this effectively ignores the headers
-                         in the spec for a single request.
-        :type _headers: dict, optional
-        :param _host_index: set to override the host_index for a single
-                            request; this effectively ignores the host_index
-                            in the spec for a single request.
-        :type _host_index: int, optional
-        :return: Returns the result object.
-        """ # noqa: E501
-
-        _param = self._src_app_api_environments_replay_feeds_resume_replay_feed_serialize(
-            uuid=uuid,
-            feed_uuid=feed_uuid,
-            _request_auth=_request_auth,
-            _content_type=_content_type,
-            _headers=_headers,
-            _host_index=_host_index
-        )
-
-        _response_types_map: Dict[str, Optional[str]] = {
-            '200': "ReplayFeedSchema",
-        }
-        response_data = self.api_client.call_api(
-            *_param,
-            _request_timeout=_request_timeout
-        )
-        response_data.read()
-        return self.api_client.response_deserialize(
-            response_data=response_data,
-            response_types_map=_response_types_map,
-        ).data
-
-
-    @validate_call
-    def src_app_api_environments_replay_feeds_resume_replay_feed_with_http_info(
-        self,
-        uuid: StrictStr,
-        feed_uuid: UUID,
-        _request_timeout: Union[
-            None,
-            Annotated[StrictFloat, Field(gt=0)],
-            Tuple[
-                Annotated[StrictFloat, Field(gt=0)],
-                Annotated[StrictFloat, Field(gt=0)]
-            ]
-        ] = None,
-        _request_auth: Optional[Dict[StrictStr, Any]] = None,
-        _content_type: Optional[StrictStr] = None,
-        _headers: Optional[Dict[StrictStr, Any]] = None,
-        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
-    ) -> ApiResponse[ReplayFeedSchema]:
-        """Resume Replay Feed
-
-        Resume a paused feed. 409 when not paused.
-
-        :param uuid: (required)
-        :type uuid: str
-        :param feed_uuid: (required)
-        :type feed_uuid: UUID
-        :param _request_timeout: timeout setting for this request. If one
-                                 number provided, it will be total request
-                                 timeout. It can also be a pair (tuple) of
-                                 (connection, read) timeouts.
-        :type _request_timeout: int, tuple(int, int), optional
-        :param _request_auth: set to override the auth_settings for an a single
-                              request; this effectively ignores the
-                              authentication in the spec for a single request.
-        :type _request_auth: dict, optional
-        :param _content_type: force content-type for the request.
-        :type _content_type: str, Optional
-        :param _headers: set to override the headers for a single
-                         request; this effectively ignores the headers
-                         in the spec for a single request.
-        :type _headers: dict, optional
-        :param _host_index: set to override the host_index for a single
-                            request; this effectively ignores the host_index
-                            in the spec for a single request.
-        :type _host_index: int, optional
-        :return: Returns the result object.
-        """ # noqa: E501
-
-        _param = self._src_app_api_environments_replay_feeds_resume_replay_feed_serialize(
-            uuid=uuid,
-            feed_uuid=feed_uuid,
-            _request_auth=_request_auth,
-            _content_type=_content_type,
-            _headers=_headers,
-            _host_index=_host_index
-        )
-
-        _response_types_map: Dict[str, Optional[str]] = {
-            '200': "ReplayFeedSchema",
-        }
-        response_data = self.api_client.call_api(
-            *_param,
-            _request_timeout=_request_timeout
-        )
-        response_data.read()
-        return self.api_client.response_deserialize(
-            response_data=response_data,
-            response_types_map=_response_types_map,
-        )
-
-
-    @validate_call
-    def src_app_api_environments_replay_feeds_resume_replay_feed_without_preload_content(
-        self,
-        uuid: StrictStr,
-        feed_uuid: UUID,
-        _request_timeout: Union[
-            None,
-            Annotated[StrictFloat, Field(gt=0)],
-            Tuple[
-                Annotated[StrictFloat, Field(gt=0)],
-                Annotated[StrictFloat, Field(gt=0)]
-            ]
-        ] = None,
-        _request_auth: Optional[Dict[StrictStr, Any]] = None,
-        _content_type: Optional[StrictStr] = None,
-        _headers: Optional[Dict[StrictStr, Any]] = None,
-        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
-    ) -> RESTResponseType:
-        """Resume Replay Feed
-
-        Resume a paused feed. 409 when not paused.
-
-        :param uuid: (required)
-        :type uuid: str
-        :param feed_uuid: (required)
-        :type feed_uuid: UUID
-        :param _request_timeout: timeout setting for this request. If one
-                                 number provided, it will be total request
-                                 timeout. It can also be a pair (tuple) of
-                                 (connection, read) timeouts.
-        :type _request_timeout: int, tuple(int, int), optional
-        :param _request_auth: set to override the auth_settings for an a single
-                              request; this effectively ignores the
-                              authentication in the spec for a single request.
-        :type _request_auth: dict, optional
-        :param _content_type: force content-type for the request.
-        :type _content_type: str, Optional
-        :param _headers: set to override the headers for a single
-                         request; this effectively ignores the headers
-                         in the spec for a single request.
-        :type _headers: dict, optional
-        :param _host_index: set to override the host_index for a single
-                            request; this effectively ignores the host_index
-                            in the spec for a single request.
-        :type _host_index: int, optional
-        :return: Returns the result object.
-        """ # noqa: E501
-
-        _param = self._src_app_api_environments_replay_feeds_resume_replay_feed_serialize(
-            uuid=uuid,
-            feed_uuid=feed_uuid,
-            _request_auth=_request_auth,
-            _content_type=_content_type,
-            _headers=_headers,
-            _host_index=_host_index
-        )
-
-        _response_types_map: Dict[str, Optional[str]] = {
-            '200': "ReplayFeedSchema",
-        }
-        response_data = self.api_client.call_api(
-            *_param,
-            _request_timeout=_request_timeout
-        )
-        return response_data.response
-
-
-    def _src_app_api_environments_replay_feeds_resume_replay_feed_serialize(
-        self,
-        uuid,
-        feed_uuid,
-        _request_auth,
-        _content_type,
-        _headers,
-        _host_index,
-    ) -> RequestSerialized:
-
-        _host = None
-
-        _collection_formats: Dict[str, str] = {
-        }
-
-        _path_params: Dict[str, str] = {}
-        _query_params: List[Tuple[str, str]] = []
-        _header_params: Dict[str, Optional[str]] = _headers or {}
-        _form_params: List[Tuple[str, str]] = []
-        _files: Dict[
-            str, Union[str, bytes, List[str], List[bytes], List[Tuple[str, bytes]]]
-        ] = {}
-        _body_params: Optional[bytes] = None
-
-        # process the path parameters
-        if uuid is not None:
-            _path_params['uuid'] = uuid
-        if feed_uuid is not None:
-            _path_params['feed_uuid'] = feed_uuid
-        # process the query parameters
-        # process the header parameters
-        # process the form parameters
-        # process the body parameter
-
-
-        # set the HTTP header `Accept`
-        if 'Accept' not in _header_params:
-            _header_params['Accept'] = self.api_client.select_header_accept(
-                [
-                    'application/json'
-                ]
-            )
-
-
-        # authentication setting
-        _auth_settings: List[str] = [
-            'CustomTokenAuthentication'
-        ]
-
-        return self.api_client.param_serialize(
-            method='POST',
-            resource_path='/api/v1/environments/{uuid}/replay-feeds/{feed_uuid}/resume',
-            path_params=_path_params,
-            query_params=_query_params,
-            header_params=_header_params,
-            body=_body_params,
-            post_params=_form_params,
-            files=_files,
-            auth_settings=_auth_settings,
-            collection_formats=_collection_formats,
-            _host=_host,
-            _request_auth=_request_auth
-        )
-
-
-
-
-    @validate_call
-    def src_app_api_environments_replay_feeds_start_replay_feed(
-        self,
-        uuid: StrictStr,
-        replay_feed_start_schema: ReplayFeedStartSchema,
-        _request_timeout: Union[
-            None,
-            Annotated[StrictFloat, Field(gt=0)],
-            Tuple[
-                Annotated[StrictFloat, Field(gt=0)],
-                Annotated[StrictFloat, Field(gt=0)]
-            ]
-        ] = None,
-        _request_auth: Optional[Dict[StrictStr, Any]] = None,
-        _content_type: Optional[StrictStr] = None,
-        _headers: Optional[Dict[StrictStr, Any]] = None,
-        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
-    ) -> ReplayFeedSchema:
-        """Start Replay Feed
-
-        Start a feed, replacing the environment's active one.  422 when ``end <= start``, ``speed <= 0``, ``tick_seconds < 1``, ``max_duration_s <= 0``, no slot uses recorded data, or a slot that does has no dataset (deleted, or without time-series data): the detail names those slots as ``<twin>.<slot>``, and the active feed is left alone.
-
-        :param uuid: (required)
-        :type uuid: str
-        :param replay_feed_start_schema: (required)
-        :type replay_feed_start_schema: ReplayFeedStartSchema
-        :param _request_timeout: timeout setting for this request. If one
-                                 number provided, it will be total request
-                                 timeout. It can also be a pair (tuple) of
-                                 (connection, read) timeouts.
-        :type _request_timeout: int, tuple(int, int), optional
-        :param _request_auth: set to override the auth_settings for an a single
-                              request; this effectively ignores the
-                              authentication in the spec for a single request.
-        :type _request_auth: dict, optional
-        :param _content_type: force content-type for the request.
-        :type _content_type: str, Optional
-        :param _headers: set to override the headers for a single
-                         request; this effectively ignores the headers
-                         in the spec for a single request.
-        :type _headers: dict, optional
-        :param _host_index: set to override the host_index for a single
-                            request; this effectively ignores the host_index
-                            in the spec for a single request.
-        :type _host_index: int, optional
-        :return: Returns the result object.
-        """ # noqa: E501
-
-        _param = self._src_app_api_environments_replay_feeds_start_replay_feed_serialize(
-            uuid=uuid,
-            replay_feed_start_schema=replay_feed_start_schema,
-            _request_auth=_request_auth,
-            _content_type=_content_type,
-            _headers=_headers,
-            _host_index=_host_index
-        )
-
-        _response_types_map: Dict[str, Optional[str]] = {
-            '201': "ReplayFeedSchema",
-        }
-        response_data = self.api_client.call_api(
-            *_param,
-            _request_timeout=_request_timeout
-        )
-        response_data.read()
-        return self.api_client.response_deserialize(
-            response_data=response_data,
-            response_types_map=_response_types_map,
-        ).data
-
-
-    @validate_call
-    def src_app_api_environments_replay_feeds_start_replay_feed_with_http_info(
-        self,
-        uuid: StrictStr,
-        replay_feed_start_schema: ReplayFeedStartSchema,
-        _request_timeout: Union[
-            None,
-            Annotated[StrictFloat, Field(gt=0)],
-            Tuple[
-                Annotated[StrictFloat, Field(gt=0)],
-                Annotated[StrictFloat, Field(gt=0)]
-            ]
-        ] = None,
-        _request_auth: Optional[Dict[StrictStr, Any]] = None,
-        _content_type: Optional[StrictStr] = None,
-        _headers: Optional[Dict[StrictStr, Any]] = None,
-        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
-    ) -> ApiResponse[ReplayFeedSchema]:
-        """Start Replay Feed
-
-        Start a feed, replacing the environment's active one.  422 when ``end <= start``, ``speed <= 0``, ``tick_seconds < 1``, ``max_duration_s <= 0``, no slot uses recorded data, or a slot that does has no dataset (deleted, or without time-series data): the detail names those slots as ``<twin>.<slot>``, and the active feed is left alone.
-
-        :param uuid: (required)
-        :type uuid: str
-        :param replay_feed_start_schema: (required)
-        :type replay_feed_start_schema: ReplayFeedStartSchema
-        :param _request_timeout: timeout setting for this request. If one
-                                 number provided, it will be total request
-                                 timeout. It can also be a pair (tuple) of
-                                 (connection, read) timeouts.
-        :type _request_timeout: int, tuple(int, int), optional
-        :param _request_auth: set to override the auth_settings for an a single
-                              request; this effectively ignores the
-                              authentication in the spec for a single request.
-        :type _request_auth: dict, optional
-        :param _content_type: force content-type for the request.
-        :type _content_type: str, Optional
-        :param _headers: set to override the headers for a single
-                         request; this effectively ignores the headers
-                         in the spec for a single request.
-        :type _headers: dict, optional
-        :param _host_index: set to override the host_index for a single
-                            request; this effectively ignores the host_index
-                            in the spec for a single request.
-        :type _host_index: int, optional
-        :return: Returns the result object.
-        """ # noqa: E501
-
-        _param = self._src_app_api_environments_replay_feeds_start_replay_feed_serialize(
-            uuid=uuid,
-            replay_feed_start_schema=replay_feed_start_schema,
-            _request_auth=_request_auth,
-            _content_type=_content_type,
-            _headers=_headers,
-            _host_index=_host_index
-        )
-
-        _response_types_map: Dict[str, Optional[str]] = {
-            '201': "ReplayFeedSchema",
-        }
-        response_data = self.api_client.call_api(
-            *_param,
-            _request_timeout=_request_timeout
-        )
-        response_data.read()
-        return self.api_client.response_deserialize(
-            response_data=response_data,
-            response_types_map=_response_types_map,
-        )
-
-
-    @validate_call
-    def src_app_api_environments_replay_feeds_start_replay_feed_without_preload_content(
-        self,
-        uuid: StrictStr,
-        replay_feed_start_schema: ReplayFeedStartSchema,
-        _request_timeout: Union[
-            None,
-            Annotated[StrictFloat, Field(gt=0)],
-            Tuple[
-                Annotated[StrictFloat, Field(gt=0)],
-                Annotated[StrictFloat, Field(gt=0)]
-            ]
-        ] = None,
-        _request_auth: Optional[Dict[StrictStr, Any]] = None,
-        _content_type: Optional[StrictStr] = None,
-        _headers: Optional[Dict[StrictStr, Any]] = None,
-        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
-    ) -> RESTResponseType:
-        """Start Replay Feed
-
-        Start a feed, replacing the environment's active one.  422 when ``end <= start``, ``speed <= 0``, ``tick_seconds < 1``, ``max_duration_s <= 0``, no slot uses recorded data, or a slot that does has no dataset (deleted, or without time-series data): the detail names those slots as ``<twin>.<slot>``, and the active feed is left alone.
-
-        :param uuid: (required)
-        :type uuid: str
-        :param replay_feed_start_schema: (required)
-        :type replay_feed_start_schema: ReplayFeedStartSchema
-        :param _request_timeout: timeout setting for this request. If one
-                                 number provided, it will be total request
-                                 timeout. It can also be a pair (tuple) of
-                                 (connection, read) timeouts.
-        :type _request_timeout: int, tuple(int, int), optional
-        :param _request_auth: set to override the auth_settings for an a single
-                              request; this effectively ignores the
-                              authentication in the spec for a single request.
-        :type _request_auth: dict, optional
-        :param _content_type: force content-type for the request.
-        :type _content_type: str, Optional
-        :param _headers: set to override the headers for a single
-                         request; this effectively ignores the headers
-                         in the spec for a single request.
-        :type _headers: dict, optional
-        :param _host_index: set to override the host_index for a single
-                            request; this effectively ignores the host_index
-                            in the spec for a single request.
-        :type _host_index: int, optional
-        :return: Returns the result object.
-        """ # noqa: E501
-
-        _param = self._src_app_api_environments_replay_feeds_start_replay_feed_serialize(
-            uuid=uuid,
-            replay_feed_start_schema=replay_feed_start_schema,
-            _request_auth=_request_auth,
-            _content_type=_content_type,
-            _headers=_headers,
-            _host_index=_host_index
-        )
-
-        _response_types_map: Dict[str, Optional[str]] = {
-            '201': "ReplayFeedSchema",
-        }
-        response_data = self.api_client.call_api(
-            *_param,
-            _request_timeout=_request_timeout
-        )
-        return response_data.response
-
-
-    def _src_app_api_environments_replay_feeds_start_replay_feed_serialize(
-        self,
-        uuid,
-        replay_feed_start_schema,
-        _request_auth,
-        _content_type,
-        _headers,
-        _host_index,
-    ) -> RequestSerialized:
-
-        _host = None
-
-        _collection_formats: Dict[str, str] = {
-        }
-
-        _path_params: Dict[str, str] = {}
-        _query_params: List[Tuple[str, str]] = []
-        _header_params: Dict[str, Optional[str]] = _headers or {}
-        _form_params: List[Tuple[str, str]] = []
-        _files: Dict[
-            str, Union[str, bytes, List[str], List[bytes], List[Tuple[str, bytes]]]
-        ] = {}
-        _body_params: Optional[bytes] = None
-
-        # process the path parameters
-        if uuid is not None:
-            _path_params['uuid'] = uuid
-        # process the query parameters
-        # process the header parameters
-        # process the form parameters
-        # process the body parameter
-        if replay_feed_start_schema is not None:
-            _body_params = replay_feed_start_schema
-
-
-        # set the HTTP header `Accept`
-        if 'Accept' not in _header_params:
-            _header_params['Accept'] = self.api_client.select_header_accept(
-                [
-                    'application/json'
-                ]
-            )
-
-        # set the HTTP header `Content-Type`
-        if _content_type:
-            _header_params['Content-Type'] = _content_type
-        else:
-            _default_content_type = (
-                self.api_client.select_header_content_type(
-                    [
-                        'application/json'
-                    ]
-                )
-            )
-            if _default_content_type is not None:
-                _header_params['Content-Type'] = _default_content_type
-
-        # authentication setting
-        _auth_settings: List[str] = [
-            'CustomTokenAuthentication'
-        ]
-
-        return self.api_client.param_serialize(
-            method='POST',
-            resource_path='/api/v1/environments/{uuid}/replay-feeds',
-            path_params=_path_params,
-            query_params=_query_params,
-            header_params=_header_params,
-            body=_body_params,
-            post_params=_form_params,
-            files=_files,
-            auth_settings=_auth_settings,
-            collection_formats=_collection_formats,
-            _host=_host,
-            _request_auth=_request_auth
-        )
-
-
-
-
-    @validate_call
-    def src_app_api_environments_replay_feeds_stop_replay_feed(
-        self,
-        uuid: StrictStr,
-        feed_uuid: UUID,
-        _request_timeout: Union[
-            None,
-            Annotated[StrictFloat, Field(gt=0)],
-            Tuple[
-                Annotated[StrictFloat, Field(gt=0)],
-                Annotated[StrictFloat, Field(gt=0)]
-            ]
-        ] = None,
-        _request_auth: Optional[Dict[StrictStr, Any]] = None,
-        _content_type: Optional[StrictStr] = None,
-        _headers: Optional[Dict[StrictStr, Any]] = None,
-        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
-    ) -> ReplayFeedSchema:
-        """Stop Replay Feed
-
-        Stop a feed; finalized inline when no task is alive. 409 when already ended.
-
-        :param uuid: (required)
-        :type uuid: str
-        :param feed_uuid: (required)
-        :type feed_uuid: UUID
-        :param _request_timeout: timeout setting for this request. If one
-                                 number provided, it will be total request
-                                 timeout. It can also be a pair (tuple) of
-                                 (connection, read) timeouts.
-        :type _request_timeout: int, tuple(int, int), optional
-        :param _request_auth: set to override the auth_settings for an a single
-                              request; this effectively ignores the
-                              authentication in the spec for a single request.
-        :type _request_auth: dict, optional
-        :param _content_type: force content-type for the request.
-        :type _content_type: str, Optional
-        :param _headers: set to override the headers for a single
-                         request; this effectively ignores the headers
-                         in the spec for a single request.
-        :type _headers: dict, optional
-        :param _host_index: set to override the host_index for a single
-                            request; this effectively ignores the host_index
-                            in the spec for a single request.
-        :type _host_index: int, optional
-        :return: Returns the result object.
-        """ # noqa: E501
-
-        _param = self._src_app_api_environments_replay_feeds_stop_replay_feed_serialize(
-            uuid=uuid,
-            feed_uuid=feed_uuid,
-            _request_auth=_request_auth,
-            _content_type=_content_type,
-            _headers=_headers,
-            _host_index=_host_index
-        )
-
-        _response_types_map: Dict[str, Optional[str]] = {
-            '200': "ReplayFeedSchema",
-        }
-        response_data = self.api_client.call_api(
-            *_param,
-            _request_timeout=_request_timeout
-        )
-        response_data.read()
-        return self.api_client.response_deserialize(
-            response_data=response_data,
-            response_types_map=_response_types_map,
-        ).data
-
-
-    @validate_call
-    def src_app_api_environments_replay_feeds_stop_replay_feed_with_http_info(
-        self,
-        uuid: StrictStr,
-        feed_uuid: UUID,
-        _request_timeout: Union[
-            None,
-            Annotated[StrictFloat, Field(gt=0)],
-            Tuple[
-                Annotated[StrictFloat, Field(gt=0)],
-                Annotated[StrictFloat, Field(gt=0)]
-            ]
-        ] = None,
-        _request_auth: Optional[Dict[StrictStr, Any]] = None,
-        _content_type: Optional[StrictStr] = None,
-        _headers: Optional[Dict[StrictStr, Any]] = None,
-        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
-    ) -> ApiResponse[ReplayFeedSchema]:
-        """Stop Replay Feed
-
-        Stop a feed; finalized inline when no task is alive. 409 when already ended.
-
-        :param uuid: (required)
-        :type uuid: str
-        :param feed_uuid: (required)
-        :type feed_uuid: UUID
-        :param _request_timeout: timeout setting for this request. If one
-                                 number provided, it will be total request
-                                 timeout. It can also be a pair (tuple) of
-                                 (connection, read) timeouts.
-        :type _request_timeout: int, tuple(int, int), optional
-        :param _request_auth: set to override the auth_settings for an a single
-                              request; this effectively ignores the
-                              authentication in the spec for a single request.
-        :type _request_auth: dict, optional
-        :param _content_type: force content-type for the request.
-        :type _content_type: str, Optional
-        :param _headers: set to override the headers for a single
-                         request; this effectively ignores the headers
-                         in the spec for a single request.
-        :type _headers: dict, optional
-        :param _host_index: set to override the host_index for a single
-                            request; this effectively ignores the host_index
-                            in the spec for a single request.
-        :type _host_index: int, optional
-        :return: Returns the result object.
-        """ # noqa: E501
-
-        _param = self._src_app_api_environments_replay_feeds_stop_replay_feed_serialize(
-            uuid=uuid,
-            feed_uuid=feed_uuid,
-            _request_auth=_request_auth,
-            _content_type=_content_type,
-            _headers=_headers,
-            _host_index=_host_index
-        )
-
-        _response_types_map: Dict[str, Optional[str]] = {
-            '200': "ReplayFeedSchema",
-        }
-        response_data = self.api_client.call_api(
-            *_param,
-            _request_timeout=_request_timeout
-        )
-        response_data.read()
-        return self.api_client.response_deserialize(
-            response_data=response_data,
-            response_types_map=_response_types_map,
-        )
-
-
-    @validate_call
-    def src_app_api_environments_replay_feeds_stop_replay_feed_without_preload_content(
-        self,
-        uuid: StrictStr,
-        feed_uuid: UUID,
-        _request_timeout: Union[
-            None,
-            Annotated[StrictFloat, Field(gt=0)],
-            Tuple[
-                Annotated[StrictFloat, Field(gt=0)],
-                Annotated[StrictFloat, Field(gt=0)]
-            ]
-        ] = None,
-        _request_auth: Optional[Dict[StrictStr, Any]] = None,
-        _content_type: Optional[StrictStr] = None,
-        _headers: Optional[Dict[StrictStr, Any]] = None,
-        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
-    ) -> RESTResponseType:
-        """Stop Replay Feed
-
-        Stop a feed; finalized inline when no task is alive. 409 when already ended.
-
-        :param uuid: (required)
-        :type uuid: str
-        :param feed_uuid: (required)
-        :type feed_uuid: UUID
-        :param _request_timeout: timeout setting for this request. If one
-                                 number provided, it will be total request
-                                 timeout. It can also be a pair (tuple) of
-                                 (connection, read) timeouts.
-        :type _request_timeout: int, tuple(int, int), optional
-        :param _request_auth: set to override the auth_settings for an a single
-                              request; this effectively ignores the
-                              authentication in the spec for a single request.
-        :type _request_auth: dict, optional
-        :param _content_type: force content-type for the request.
-        :type _content_type: str, Optional
-        :param _headers: set to override the headers for a single
-                         request; this effectively ignores the headers
-                         in the spec for a single request.
-        :type _headers: dict, optional
-        :param _host_index: set to override the host_index for a single
-                            request; this effectively ignores the host_index
-                            in the spec for a single request.
-        :type _host_index: int, optional
-        :return: Returns the result object.
-        """ # noqa: E501
-
-        _param = self._src_app_api_environments_replay_feeds_stop_replay_feed_serialize(
-            uuid=uuid,
-            feed_uuid=feed_uuid,
-            _request_auth=_request_auth,
-            _content_type=_content_type,
-            _headers=_headers,
-            _host_index=_host_index
-        )
-
-        _response_types_map: Dict[str, Optional[str]] = {
-            '200': "ReplayFeedSchema",
-        }
-        response_data = self.api_client.call_api(
-            *_param,
-            _request_timeout=_request_timeout
-        )
-        return response_data.response
-
-
-    def _src_app_api_environments_replay_feeds_stop_replay_feed_serialize(
-        self,
-        uuid,
-        feed_uuid,
-        _request_auth,
-        _content_type,
-        _headers,
-        _host_index,
-    ) -> RequestSerialized:
-
-        _host = None
-
-        _collection_formats: Dict[str, str] = {
-        }
-
-        _path_params: Dict[str, str] = {}
-        _query_params: List[Tuple[str, str]] = []
-        _header_params: Dict[str, Optional[str]] = _headers or {}
-        _form_params: List[Tuple[str, str]] = []
-        _files: Dict[
-            str, Union[str, bytes, List[str], List[bytes], List[Tuple[str, bytes]]]
-        ] = {}
-        _body_params: Optional[bytes] = None
-
-        # process the path parameters
-        if uuid is not None:
-            _path_params['uuid'] = uuid
-        if feed_uuid is not None:
-            _path_params['feed_uuid'] = feed_uuid
-        # process the query parameters
-        # process the header parameters
-        # process the form parameters
-        # process the body parameter
-
-
-        # set the HTTP header `Accept`
-        if 'Accept' not in _header_params:
-            _header_params['Accept'] = self.api_client.select_header_accept(
-                [
-                    'application/json'
-                ]
-            )
-
-
-        # authentication setting
-        _auth_settings: List[str] = [
-            'CustomTokenAuthentication'
-        ]
-
-        return self.api_client.param_serialize(
-            method='POST',
-            resource_path='/api/v1/environments/{uuid}/replay-feeds/{feed_uuid}/stop',
-            path_params=_path_params,
-            query_params=_query_params,
-            header_params=_header_params,
-            body=_body_params,
-            post_params=_form_params,
-            files=_files,
-            auth_settings=_auth_settings,
-            collection_formats=_collection_formats,
-            _host=_host,
-            _request_auth=_request_auth
-        )
-
-
-
-
-    @validate_call
-    def src_app_api_environments_replay_feeds_update_replay_feed(
-        self,
-        uuid: StrictStr,
-        feed_uuid: UUID,
-        replay_feed_update_schema: ReplayFeedUpdateSchema,
-        _request_timeout: Union[
-            None,
-            Annotated[StrictFloat, Field(gt=0)],
-            Tuple[
-                Annotated[StrictFloat, Field(gt=0)],
-                Annotated[StrictFloat, Field(gt=0)]
-            ]
-        ] = None,
-        _request_auth: Optional[Dict[StrictStr, Any]] = None,
-        _content_type: Optional[StrictStr] = None,
-        _headers: Optional[Dict[StrictStr, Any]] = None,
-        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
-    ) -> ReplayFeedSchema:
-        """Update Replay Feed
-
-        Change speed and/or loop of a paused feed; they apply on resume.  409 when the feed is not paused, 422 for a speed that is not > 0.
-
-        :param uuid: (required)
-        :type uuid: str
-        :param feed_uuid: (required)
-        :type feed_uuid: UUID
-        :param replay_feed_update_schema: (required)
-        :type replay_feed_update_schema: ReplayFeedUpdateSchema
-        :param _request_timeout: timeout setting for this request. If one
-                                 number provided, it will be total request
-                                 timeout. It can also be a pair (tuple) of
-                                 (connection, read) timeouts.
-        :type _request_timeout: int, tuple(int, int), optional
-        :param _request_auth: set to override the auth_settings for an a single
-                              request; this effectively ignores the
-                              authentication in the spec for a single request.
-        :type _request_auth: dict, optional
-        :param _content_type: force content-type for the request.
-        :type _content_type: str, Optional
-        :param _headers: set to override the headers for a single
-                         request; this effectively ignores the headers
-                         in the spec for a single request.
-        :type _headers: dict, optional
-        :param _host_index: set to override the host_index for a single
-                            request; this effectively ignores the host_index
-                            in the spec for a single request.
-        :type _host_index: int, optional
-        :return: Returns the result object.
-        """ # noqa: E501
-
-        _param = self._src_app_api_environments_replay_feeds_update_replay_feed_serialize(
-            uuid=uuid,
-            feed_uuid=feed_uuid,
-            replay_feed_update_schema=replay_feed_update_schema,
-            _request_auth=_request_auth,
-            _content_type=_content_type,
-            _headers=_headers,
-            _host_index=_host_index
-        )
-
-        _response_types_map: Dict[str, Optional[str]] = {
-            '200': "ReplayFeedSchema",
-        }
-        response_data = self.api_client.call_api(
-            *_param,
-            _request_timeout=_request_timeout
-        )
-        response_data.read()
-        return self.api_client.response_deserialize(
-            response_data=response_data,
-            response_types_map=_response_types_map,
-        ).data
-
-
-    @validate_call
-    def src_app_api_environments_replay_feeds_update_replay_feed_with_http_info(
-        self,
-        uuid: StrictStr,
-        feed_uuid: UUID,
-        replay_feed_update_schema: ReplayFeedUpdateSchema,
-        _request_timeout: Union[
-            None,
-            Annotated[StrictFloat, Field(gt=0)],
-            Tuple[
-                Annotated[StrictFloat, Field(gt=0)],
-                Annotated[StrictFloat, Field(gt=0)]
-            ]
-        ] = None,
-        _request_auth: Optional[Dict[StrictStr, Any]] = None,
-        _content_type: Optional[StrictStr] = None,
-        _headers: Optional[Dict[StrictStr, Any]] = None,
-        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
-    ) -> ApiResponse[ReplayFeedSchema]:
-        """Update Replay Feed
-
-        Change speed and/or loop of a paused feed; they apply on resume.  409 when the feed is not paused, 422 for a speed that is not > 0.
-
-        :param uuid: (required)
-        :type uuid: str
-        :param feed_uuid: (required)
-        :type feed_uuid: UUID
-        :param replay_feed_update_schema: (required)
-        :type replay_feed_update_schema: ReplayFeedUpdateSchema
-        :param _request_timeout: timeout setting for this request. If one
-                                 number provided, it will be total request
-                                 timeout. It can also be a pair (tuple) of
-                                 (connection, read) timeouts.
-        :type _request_timeout: int, tuple(int, int), optional
-        :param _request_auth: set to override the auth_settings for an a single
-                              request; this effectively ignores the
-                              authentication in the spec for a single request.
-        :type _request_auth: dict, optional
-        :param _content_type: force content-type for the request.
-        :type _content_type: str, Optional
-        :param _headers: set to override the headers for a single
-                         request; this effectively ignores the headers
-                         in the spec for a single request.
-        :type _headers: dict, optional
-        :param _host_index: set to override the host_index for a single
-                            request; this effectively ignores the host_index
-                            in the spec for a single request.
-        :type _host_index: int, optional
-        :return: Returns the result object.
-        """ # noqa: E501
-
-        _param = self._src_app_api_environments_replay_feeds_update_replay_feed_serialize(
-            uuid=uuid,
-            feed_uuid=feed_uuid,
-            replay_feed_update_schema=replay_feed_update_schema,
-            _request_auth=_request_auth,
-            _content_type=_content_type,
-            _headers=_headers,
-            _host_index=_host_index
-        )
-
-        _response_types_map: Dict[str, Optional[str]] = {
-            '200': "ReplayFeedSchema",
-        }
-        response_data = self.api_client.call_api(
-            *_param,
-            _request_timeout=_request_timeout
-        )
-        response_data.read()
-        return self.api_client.response_deserialize(
-            response_data=response_data,
-            response_types_map=_response_types_map,
-        )
-
-
-    @validate_call
-    def src_app_api_environments_replay_feeds_update_replay_feed_without_preload_content(
-        self,
-        uuid: StrictStr,
-        feed_uuid: UUID,
-        replay_feed_update_schema: ReplayFeedUpdateSchema,
-        _request_timeout: Union[
-            None,
-            Annotated[StrictFloat, Field(gt=0)],
-            Tuple[
-                Annotated[StrictFloat, Field(gt=0)],
-                Annotated[StrictFloat, Field(gt=0)]
-            ]
-        ] = None,
-        _request_auth: Optional[Dict[StrictStr, Any]] = None,
-        _content_type: Optional[StrictStr] = None,
-        _headers: Optional[Dict[StrictStr, Any]] = None,
-        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
-    ) -> RESTResponseType:
-        """Update Replay Feed
-
-        Change speed and/or loop of a paused feed; they apply on resume.  409 when the feed is not paused, 422 for a speed that is not > 0.
-
-        :param uuid: (required)
-        :type uuid: str
-        :param feed_uuid: (required)
-        :type feed_uuid: UUID
-        :param replay_feed_update_schema: (required)
-        :type replay_feed_update_schema: ReplayFeedUpdateSchema
-        :param _request_timeout: timeout setting for this request. If one
-                                 number provided, it will be total request
-                                 timeout. It can also be a pair (tuple) of
-                                 (connection, read) timeouts.
-        :type _request_timeout: int, tuple(int, int), optional
-        :param _request_auth: set to override the auth_settings for an a single
-                              request; this effectively ignores the
-                              authentication in the spec for a single request.
-        :type _request_auth: dict, optional
-        :param _content_type: force content-type for the request.
-        :type _content_type: str, Optional
-        :param _headers: set to override the headers for a single
-                         request; this effectively ignores the headers
-                         in the spec for a single request.
-        :type _headers: dict, optional
-        :param _host_index: set to override the host_index for a single
-                            request; this effectively ignores the host_index
-                            in the spec for a single request.
-        :type _host_index: int, optional
-        :return: Returns the result object.
-        """ # noqa: E501
-
-        _param = self._src_app_api_environments_replay_feeds_update_replay_feed_serialize(
-            uuid=uuid,
-            feed_uuid=feed_uuid,
-            replay_feed_update_schema=replay_feed_update_schema,
-            _request_auth=_request_auth,
-            _content_type=_content_type,
-            _headers=_headers,
-            _host_index=_host_index
-        )
-
-        _response_types_map: Dict[str, Optional[str]] = {
-            '200': "ReplayFeedSchema",
-        }
-        response_data = self.api_client.call_api(
-            *_param,
-            _request_timeout=_request_timeout
-        )
-        return response_data.response
-
-
-    def _src_app_api_environments_replay_feeds_update_replay_feed_serialize(
-        self,
-        uuid,
-        feed_uuid,
-        replay_feed_update_schema,
-        _request_auth,
-        _content_type,
-        _headers,
-        _host_index,
-    ) -> RequestSerialized:
-
-        _host = None
-
-        _collection_formats: Dict[str, str] = {
-        }
-
-        _path_params: Dict[str, str] = {}
-        _query_params: List[Tuple[str, str]] = []
-        _header_params: Dict[str, Optional[str]] = _headers or {}
-        _form_params: List[Tuple[str, str]] = []
-        _files: Dict[
-            str, Union[str, bytes, List[str], List[bytes], List[Tuple[str, bytes]]]
-        ] = {}
-        _body_params: Optional[bytes] = None
-
-        # process the path parameters
-        if uuid is not None:
-            _path_params['uuid'] = uuid
-        if feed_uuid is not None:
-            _path_params['feed_uuid'] = feed_uuid
-        # process the query parameters
-        # process the header parameters
-        # process the form parameters
-        # process the body parameter
-        if replay_feed_update_schema is not None:
-            _body_params = replay_feed_update_schema
-
-
-        # set the HTTP header `Accept`
-        if 'Accept' not in _header_params:
-            _header_params['Accept'] = self.api_client.select_header_accept(
-                [
-                    'application/json'
-                ]
-            )
-
-        # set the HTTP header `Content-Type`
-        if _content_type:
-            _header_params['Content-Type'] = _content_type
-        else:
-            _default_content_type = (
-                self.api_client.select_header_content_type(
-                    [
-                        'application/json'
-                    ]
-                )
-            )
-            if _default_content_type is not None:
-                _header_params['Content-Type'] = _default_content_type
-
-        # authentication setting
-        _auth_settings: List[str] = [
-            'CustomTokenAuthentication'
-        ]
-
-        return self.api_client.param_serialize(
-            method='PATCH',
-            resource_path='/api/v1/environments/{uuid}/replay-feeds/{feed_uuid}',
+            resource_path='/api/v1/environments/{uuid}/replay/periods',
             path_params=_path_params,
             query_params=_query_params,
             header_params=_header_params,
@@ -68328,6 +69928,295 @@ class DefaultApi:
         return self.api_client.param_serialize(
             method='POST',
             resource_path='/api/v1/environments/{uuid}/sensor-bindings/auto',
+            path_params=_path_params,
+            query_params=_query_params,
+            header_params=_header_params,
+            body=_body_params,
+            post_params=_form_params,
+            files=_files,
+            auth_settings=_auth_settings,
+            collection_formats=_collection_formats,
+            _host=_host,
+            _request_auth=_request_auth
+        )
+
+
+
+
+    @validate_call
+    def src_app_api_environments_sensors_off_set_sensors_off(
+        self,
+        uuid: StrictStr,
+        sensors_off_request_schema: SensorsOffRequestSchema,
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> SensorsOffResponseSchema:
+        """Set Sensors Off
+
+        Switch sensors off (``off: true``) or on again in ``modes``.  ``slots`` names the slot ids; without it, every slot of each twin is switched off, or every slot that is off is switched on again. ``twin_uuids`` names the twins (``include_docked_children`` adds the ones docked to them); without it, every twin that has one of ``slots``. A slot switched off takes no reading in that mode from any source; switching it on restores its source. Each twin's out-of-range status is judged again at once.  Each twin is switched in a transaction of its own. When a twin's switch cannot be recorded (its ``cyberwave.sensors_off`` row), it and the twins after it are left as they were and the answer is a 503 that names the twins switched before it; their verdicts still go out.
+
+        :param uuid: (required)
+        :type uuid: str
+        :param sensors_off_request_schema: (required)
+        :type sensors_off_request_schema: SensorsOffRequestSchema
+        :param _request_timeout: timeout setting for this request. If one
+                                 number provided, it will be total request
+                                 timeout. It can also be a pair (tuple) of
+                                 (connection, read) timeouts.
+        :type _request_timeout: int, tuple(int, int), optional
+        :param _request_auth: set to override the auth_settings for an a single
+                              request; this effectively ignores the
+                              authentication in the spec for a single request.
+        :type _request_auth: dict, optional
+        :param _content_type: force content-type for the request.
+        :type _content_type: str, Optional
+        :param _headers: set to override the headers for a single
+                         request; this effectively ignores the headers
+                         in the spec for a single request.
+        :type _headers: dict, optional
+        :param _host_index: set to override the host_index for a single
+                            request; this effectively ignores the host_index
+                            in the spec for a single request.
+        :type _host_index: int, optional
+        :return: Returns the result object.
+        """ # noqa: E501
+
+        _param = self._src_app_api_environments_sensors_off_set_sensors_off_serialize(
+            uuid=uuid,
+            sensors_off_request_schema=sensors_off_request_schema,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': "SensorsOffResponseSchema",
+        }
+        response_data = self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout
+        )
+        response_data.read()
+        return self.api_client.response_deserialize(
+            response_data=response_data,
+            response_types_map=_response_types_map,
+        ).data
+
+
+    @validate_call
+    def src_app_api_environments_sensors_off_set_sensors_off_with_http_info(
+        self,
+        uuid: StrictStr,
+        sensors_off_request_schema: SensorsOffRequestSchema,
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> ApiResponse[SensorsOffResponseSchema]:
+        """Set Sensors Off
+
+        Switch sensors off (``off: true``) or on again in ``modes``.  ``slots`` names the slot ids; without it, every slot of each twin is switched off, or every slot that is off is switched on again. ``twin_uuids`` names the twins (``include_docked_children`` adds the ones docked to them); without it, every twin that has one of ``slots``. A slot switched off takes no reading in that mode from any source; switching it on restores its source. Each twin's out-of-range status is judged again at once.  Each twin is switched in a transaction of its own. When a twin's switch cannot be recorded (its ``cyberwave.sensors_off`` row), it and the twins after it are left as they were and the answer is a 503 that names the twins switched before it; their verdicts still go out.
+
+        :param uuid: (required)
+        :type uuid: str
+        :param sensors_off_request_schema: (required)
+        :type sensors_off_request_schema: SensorsOffRequestSchema
+        :param _request_timeout: timeout setting for this request. If one
+                                 number provided, it will be total request
+                                 timeout. It can also be a pair (tuple) of
+                                 (connection, read) timeouts.
+        :type _request_timeout: int, tuple(int, int), optional
+        :param _request_auth: set to override the auth_settings for an a single
+                              request; this effectively ignores the
+                              authentication in the spec for a single request.
+        :type _request_auth: dict, optional
+        :param _content_type: force content-type for the request.
+        :type _content_type: str, Optional
+        :param _headers: set to override the headers for a single
+                         request; this effectively ignores the headers
+                         in the spec for a single request.
+        :type _headers: dict, optional
+        :param _host_index: set to override the host_index for a single
+                            request; this effectively ignores the host_index
+                            in the spec for a single request.
+        :type _host_index: int, optional
+        :return: Returns the result object.
+        """ # noqa: E501
+
+        _param = self._src_app_api_environments_sensors_off_set_sensors_off_serialize(
+            uuid=uuid,
+            sensors_off_request_schema=sensors_off_request_schema,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': "SensorsOffResponseSchema",
+        }
+        response_data = self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout
+        )
+        response_data.read()
+        return self.api_client.response_deserialize(
+            response_data=response_data,
+            response_types_map=_response_types_map,
+        )
+
+
+    @validate_call
+    def src_app_api_environments_sensors_off_set_sensors_off_without_preload_content(
+        self,
+        uuid: StrictStr,
+        sensors_off_request_schema: SensorsOffRequestSchema,
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> RESTResponseType:
+        """Set Sensors Off
+
+        Switch sensors off (``off: true``) or on again in ``modes``.  ``slots`` names the slot ids; without it, every slot of each twin is switched off, or every slot that is off is switched on again. ``twin_uuids`` names the twins (``include_docked_children`` adds the ones docked to them); without it, every twin that has one of ``slots``. A slot switched off takes no reading in that mode from any source; switching it on restores its source. Each twin's out-of-range status is judged again at once.  Each twin is switched in a transaction of its own. When a twin's switch cannot be recorded (its ``cyberwave.sensors_off`` row), it and the twins after it are left as they were and the answer is a 503 that names the twins switched before it; their verdicts still go out.
+
+        :param uuid: (required)
+        :type uuid: str
+        :param sensors_off_request_schema: (required)
+        :type sensors_off_request_schema: SensorsOffRequestSchema
+        :param _request_timeout: timeout setting for this request. If one
+                                 number provided, it will be total request
+                                 timeout. It can also be a pair (tuple) of
+                                 (connection, read) timeouts.
+        :type _request_timeout: int, tuple(int, int), optional
+        :param _request_auth: set to override the auth_settings for an a single
+                              request; this effectively ignores the
+                              authentication in the spec for a single request.
+        :type _request_auth: dict, optional
+        :param _content_type: force content-type for the request.
+        :type _content_type: str, Optional
+        :param _headers: set to override the headers for a single
+                         request; this effectively ignores the headers
+                         in the spec for a single request.
+        :type _headers: dict, optional
+        :param _host_index: set to override the host_index for a single
+                            request; this effectively ignores the host_index
+                            in the spec for a single request.
+        :type _host_index: int, optional
+        :return: Returns the result object.
+        """ # noqa: E501
+
+        _param = self._src_app_api_environments_sensors_off_set_sensors_off_serialize(
+            uuid=uuid,
+            sensors_off_request_schema=sensors_off_request_schema,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': "SensorsOffResponseSchema",
+        }
+        response_data = self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout
+        )
+        return response_data.response
+
+
+    def _src_app_api_environments_sensors_off_set_sensors_off_serialize(
+        self,
+        uuid,
+        sensors_off_request_schema,
+        _request_auth,
+        _content_type,
+        _headers,
+        _host_index,
+    ) -> RequestSerialized:
+
+        _host = None
+
+        _collection_formats: Dict[str, str] = {
+        }
+
+        _path_params: Dict[str, str] = {}
+        _query_params: List[Tuple[str, str]] = []
+        _header_params: Dict[str, Optional[str]] = _headers or {}
+        _form_params: List[Tuple[str, str]] = []
+        _files: Dict[
+            str, Union[str, bytes, List[str], List[bytes], List[Tuple[str, bytes]]]
+        ] = {}
+        _body_params: Optional[bytes] = None
+
+        # process the path parameters
+        if uuid is not None:
+            _path_params['uuid'] = uuid
+        # process the query parameters
+        # process the header parameters
+        # process the form parameters
+        # process the body parameter
+        if sensors_off_request_schema is not None:
+            _body_params = sensors_off_request_schema
+
+
+        # set the HTTP header `Accept`
+        if 'Accept' not in _header_params:
+            _header_params['Accept'] = self.api_client.select_header_accept(
+                [
+                    'application/json'
+                ]
+            )
+
+        # set the HTTP header `Content-Type`
+        if _content_type:
+            _header_params['Content-Type'] = _content_type
+        else:
+            _default_content_type = (
+                self.api_client.select_header_content_type(
+                    [
+                        'application/json'
+                    ]
+                )
+            )
+            if _default_content_type is not None:
+                _header_params['Content-Type'] = _default_content_type
+
+        # authentication setting
+        _auth_settings: List[str] = [
+            'CustomTokenAuthentication'
+        ]
+
+        return self.api_client.param_serialize(
+            method='POST',
+            resource_path='/api/v1/environments/{uuid}/sensors-off',
             path_params=_path_params,
             query_params=_query_params,
             header_params=_header_params,
@@ -76084,7 +77973,7 @@ class DefaultApi:
     ) -> Dict[str, Optional[str]]:
         """Get Environment Snapshot Hash
 
-        Get the current snapshot hash key for an environment
+        Get the current snapshot hash key for an environment.  Hashing reads the whole scene, and every viewer asks after each change, so the value is cached under the scene's fingerprint. Restore computes it afresh.
 
         :param uuid: (required)
         :type uuid: str
@@ -76151,7 +78040,7 @@ class DefaultApi:
     ) -> ApiResponse[Dict[str, Optional[str]]]:
         """Get Environment Snapshot Hash
 
-        Get the current snapshot hash key for an environment
+        Get the current snapshot hash key for an environment.  Hashing reads the whole scene, and every viewer asks after each change, so the value is cached under the scene's fingerprint. Restore computes it afresh.
 
         :param uuid: (required)
         :type uuid: str
@@ -76218,7 +78107,7 @@ class DefaultApi:
     ) -> RESTResponseType:
         """Get Environment Snapshot Hash
 
-        Get the current snapshot hash key for an environment
+        Get the current snapshot hash key for an environment.  Hashing reads the whole scene, and every viewer asks after each change, so the value is cached under the scene's fingerprint. Restore computes it afresh.
 
         :param uuid: (required)
         :type uuid: str
@@ -77385,6 +79274,267 @@ class DefaultApi:
         return self.api_client.param_serialize(
             method='POST',
             resource_path='/api/v1/environments/{uuid}/stop-everything',
+            path_params=_path_params,
+            query_params=_query_params,
+            header_params=_header_params,
+            body=_body_params,
+            post_params=_form_params,
+            files=_files,
+            auth_settings=_auth_settings,
+            collection_formats=_collection_formats,
+            _host=_host,
+            _request_auth=_request_auth
+        )
+
+
+
+
+    @validate_call
+    def src_app_api_environments_terrain_get_environment_far_terrain(
+        self,
+        uuid: StrictStr,
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> Dict[str, object]:
+        """Get Environment Far Terrain
+
+        Env-frame heights out to ``radius_m`` around the anchor, for the photo locator.  ``axis_m`` holds the grid lines, the same for x and y. ``heights_m`` is base64 of little-endian int16 metres in the environment frame, Earth's curvature taken off: row 0 at the largest y, column 0 at the smallest x.
+
+        :param uuid: (required)
+        :type uuid: str
+        :param _request_timeout: timeout setting for this request. If one
+                                 number provided, it will be total request
+                                 timeout. It can also be a pair (tuple) of
+                                 (connection, read) timeouts.
+        :type _request_timeout: int, tuple(int, int), optional
+        :param _request_auth: set to override the auth_settings for an a single
+                              request; this effectively ignores the
+                              authentication in the spec for a single request.
+        :type _request_auth: dict, optional
+        :param _content_type: force content-type for the request.
+        :type _content_type: str, Optional
+        :param _headers: set to override the headers for a single
+                         request; this effectively ignores the headers
+                         in the spec for a single request.
+        :type _headers: dict, optional
+        :param _host_index: set to override the host_index for a single
+                            request; this effectively ignores the host_index
+                            in the spec for a single request.
+        :type _host_index: int, optional
+        :return: Returns the result object.
+        """ # noqa: E501
+
+        _param = self._src_app_api_environments_terrain_get_environment_far_terrain_serialize(
+            uuid=uuid,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': "Dict[str, object]",
+        }
+        response_data = self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout
+        )
+        response_data.read()
+        return self.api_client.response_deserialize(
+            response_data=response_data,
+            response_types_map=_response_types_map,
+        ).data
+
+
+    @validate_call
+    def src_app_api_environments_terrain_get_environment_far_terrain_with_http_info(
+        self,
+        uuid: StrictStr,
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> ApiResponse[Dict[str, object]]:
+        """Get Environment Far Terrain
+
+        Env-frame heights out to ``radius_m`` around the anchor, for the photo locator.  ``axis_m`` holds the grid lines, the same for x and y. ``heights_m`` is base64 of little-endian int16 metres in the environment frame, Earth's curvature taken off: row 0 at the largest y, column 0 at the smallest x.
+
+        :param uuid: (required)
+        :type uuid: str
+        :param _request_timeout: timeout setting for this request. If one
+                                 number provided, it will be total request
+                                 timeout. It can also be a pair (tuple) of
+                                 (connection, read) timeouts.
+        :type _request_timeout: int, tuple(int, int), optional
+        :param _request_auth: set to override the auth_settings for an a single
+                              request; this effectively ignores the
+                              authentication in the spec for a single request.
+        :type _request_auth: dict, optional
+        :param _content_type: force content-type for the request.
+        :type _content_type: str, Optional
+        :param _headers: set to override the headers for a single
+                         request; this effectively ignores the headers
+                         in the spec for a single request.
+        :type _headers: dict, optional
+        :param _host_index: set to override the host_index for a single
+                            request; this effectively ignores the host_index
+                            in the spec for a single request.
+        :type _host_index: int, optional
+        :return: Returns the result object.
+        """ # noqa: E501
+
+        _param = self._src_app_api_environments_terrain_get_environment_far_terrain_serialize(
+            uuid=uuid,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': "Dict[str, object]",
+        }
+        response_data = self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout
+        )
+        response_data.read()
+        return self.api_client.response_deserialize(
+            response_data=response_data,
+            response_types_map=_response_types_map,
+        )
+
+
+    @validate_call
+    def src_app_api_environments_terrain_get_environment_far_terrain_without_preload_content(
+        self,
+        uuid: StrictStr,
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> RESTResponseType:
+        """Get Environment Far Terrain
+
+        Env-frame heights out to ``radius_m`` around the anchor, for the photo locator.  ``axis_m`` holds the grid lines, the same for x and y. ``heights_m`` is base64 of little-endian int16 metres in the environment frame, Earth's curvature taken off: row 0 at the largest y, column 0 at the smallest x.
+
+        :param uuid: (required)
+        :type uuid: str
+        :param _request_timeout: timeout setting for this request. If one
+                                 number provided, it will be total request
+                                 timeout. It can also be a pair (tuple) of
+                                 (connection, read) timeouts.
+        :type _request_timeout: int, tuple(int, int), optional
+        :param _request_auth: set to override the auth_settings for an a single
+                              request; this effectively ignores the
+                              authentication in the spec for a single request.
+        :type _request_auth: dict, optional
+        :param _content_type: force content-type for the request.
+        :type _content_type: str, Optional
+        :param _headers: set to override the headers for a single
+                         request; this effectively ignores the headers
+                         in the spec for a single request.
+        :type _headers: dict, optional
+        :param _host_index: set to override the host_index for a single
+                            request; this effectively ignores the host_index
+                            in the spec for a single request.
+        :type _host_index: int, optional
+        :return: Returns the result object.
+        """ # noqa: E501
+
+        _param = self._src_app_api_environments_terrain_get_environment_far_terrain_serialize(
+            uuid=uuid,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': "Dict[str, object]",
+        }
+        response_data = self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout
+        )
+        return response_data.response
+
+
+    def _src_app_api_environments_terrain_get_environment_far_terrain_serialize(
+        self,
+        uuid,
+        _request_auth,
+        _content_type,
+        _headers,
+        _host_index,
+    ) -> RequestSerialized:
+
+        _host = None
+
+        _collection_formats: Dict[str, str] = {
+        }
+
+        _path_params: Dict[str, str] = {}
+        _query_params: List[Tuple[str, str]] = []
+        _header_params: Dict[str, Optional[str]] = _headers or {}
+        _form_params: List[Tuple[str, str]] = []
+        _files: Dict[
+            str, Union[str, bytes, List[str], List[bytes], List[Tuple[str, bytes]]]
+        ] = {}
+        _body_params: Optional[bytes] = None
+
+        # process the path parameters
+        if uuid is not None:
+            _path_params['uuid'] = uuid
+        # process the query parameters
+        # process the header parameters
+        # process the form parameters
+        # process the body parameter
+
+
+        # set the HTTP header `Accept`
+        if 'Accept' not in _header_params:
+            _header_params['Accept'] = self.api_client.select_header_accept(
+                [
+                    'application/json'
+                ]
+            )
+
+
+        # authentication setting
+        _auth_settings: List[str] = [
+            'CustomTokenAuthentication'
+        ]
+
+        return self.api_client.param_serialize(
+            method='GET',
+            resource_path='/api/v1/environments/{uuid}/terrain/far',
             path_params=_path_params,
             query_params=_query_params,
             header_params=_header_params,
@@ -80061,6 +82211,295 @@ class DefaultApi:
 
 
     @validate_call
+    def src_app_api_environments_update_environment_procedural_primitives_bulk(
+        self,
+        uuid: StrictStr,
+        environment_procedural_primitive_bulk_update_schema: EnvironmentProceduralPrimitiveBulkUpdateSchema,
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> EnvironmentProceduralPrimitiveBulkCreateResultSchema:
+        """Update Environment Procedural Primitives Bulk
+
+        Update up to 500 primitives in one request: all of them or none.  Each item is a single update's patch plus its ``id``, and may carry its own ``expected_revision``. A failure names the item's index and changes nothing.
+
+        :param uuid: (required)
+        :type uuid: str
+        :param environment_procedural_primitive_bulk_update_schema: (required)
+        :type environment_procedural_primitive_bulk_update_schema: EnvironmentProceduralPrimitiveBulkUpdateSchema
+        :param _request_timeout: timeout setting for this request. If one
+                                 number provided, it will be total request
+                                 timeout. It can also be a pair (tuple) of
+                                 (connection, read) timeouts.
+        :type _request_timeout: int, tuple(int, int), optional
+        :param _request_auth: set to override the auth_settings for an a single
+                              request; this effectively ignores the
+                              authentication in the spec for a single request.
+        :type _request_auth: dict, optional
+        :param _content_type: force content-type for the request.
+        :type _content_type: str, Optional
+        :param _headers: set to override the headers for a single
+                         request; this effectively ignores the headers
+                         in the spec for a single request.
+        :type _headers: dict, optional
+        :param _host_index: set to override the host_index for a single
+                            request; this effectively ignores the host_index
+                            in the spec for a single request.
+        :type _host_index: int, optional
+        :return: Returns the result object.
+        """ # noqa: E501
+
+        _param = self._src_app_api_environments_update_environment_procedural_primitives_bulk_serialize(
+            uuid=uuid,
+            environment_procedural_primitive_bulk_update_schema=environment_procedural_primitive_bulk_update_schema,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': "EnvironmentProceduralPrimitiveBulkCreateResultSchema",
+        }
+        response_data = self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout
+        )
+        response_data.read()
+        return self.api_client.response_deserialize(
+            response_data=response_data,
+            response_types_map=_response_types_map,
+        ).data
+
+
+    @validate_call
+    def src_app_api_environments_update_environment_procedural_primitives_bulk_with_http_info(
+        self,
+        uuid: StrictStr,
+        environment_procedural_primitive_bulk_update_schema: EnvironmentProceduralPrimitiveBulkUpdateSchema,
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> ApiResponse[EnvironmentProceduralPrimitiveBulkCreateResultSchema]:
+        """Update Environment Procedural Primitives Bulk
+
+        Update up to 500 primitives in one request: all of them or none.  Each item is a single update's patch plus its ``id``, and may carry its own ``expected_revision``. A failure names the item's index and changes nothing.
+
+        :param uuid: (required)
+        :type uuid: str
+        :param environment_procedural_primitive_bulk_update_schema: (required)
+        :type environment_procedural_primitive_bulk_update_schema: EnvironmentProceduralPrimitiveBulkUpdateSchema
+        :param _request_timeout: timeout setting for this request. If one
+                                 number provided, it will be total request
+                                 timeout. It can also be a pair (tuple) of
+                                 (connection, read) timeouts.
+        :type _request_timeout: int, tuple(int, int), optional
+        :param _request_auth: set to override the auth_settings for an a single
+                              request; this effectively ignores the
+                              authentication in the spec for a single request.
+        :type _request_auth: dict, optional
+        :param _content_type: force content-type for the request.
+        :type _content_type: str, Optional
+        :param _headers: set to override the headers for a single
+                         request; this effectively ignores the headers
+                         in the spec for a single request.
+        :type _headers: dict, optional
+        :param _host_index: set to override the host_index for a single
+                            request; this effectively ignores the host_index
+                            in the spec for a single request.
+        :type _host_index: int, optional
+        :return: Returns the result object.
+        """ # noqa: E501
+
+        _param = self._src_app_api_environments_update_environment_procedural_primitives_bulk_serialize(
+            uuid=uuid,
+            environment_procedural_primitive_bulk_update_schema=environment_procedural_primitive_bulk_update_schema,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': "EnvironmentProceduralPrimitiveBulkCreateResultSchema",
+        }
+        response_data = self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout
+        )
+        response_data.read()
+        return self.api_client.response_deserialize(
+            response_data=response_data,
+            response_types_map=_response_types_map,
+        )
+
+
+    @validate_call
+    def src_app_api_environments_update_environment_procedural_primitives_bulk_without_preload_content(
+        self,
+        uuid: StrictStr,
+        environment_procedural_primitive_bulk_update_schema: EnvironmentProceduralPrimitiveBulkUpdateSchema,
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> RESTResponseType:
+        """Update Environment Procedural Primitives Bulk
+
+        Update up to 500 primitives in one request: all of them or none.  Each item is a single update's patch plus its ``id``, and may carry its own ``expected_revision``. A failure names the item's index and changes nothing.
+
+        :param uuid: (required)
+        :type uuid: str
+        :param environment_procedural_primitive_bulk_update_schema: (required)
+        :type environment_procedural_primitive_bulk_update_schema: EnvironmentProceduralPrimitiveBulkUpdateSchema
+        :param _request_timeout: timeout setting for this request. If one
+                                 number provided, it will be total request
+                                 timeout. It can also be a pair (tuple) of
+                                 (connection, read) timeouts.
+        :type _request_timeout: int, tuple(int, int), optional
+        :param _request_auth: set to override the auth_settings for an a single
+                              request; this effectively ignores the
+                              authentication in the spec for a single request.
+        :type _request_auth: dict, optional
+        :param _content_type: force content-type for the request.
+        :type _content_type: str, Optional
+        :param _headers: set to override the headers for a single
+                         request; this effectively ignores the headers
+                         in the spec for a single request.
+        :type _headers: dict, optional
+        :param _host_index: set to override the host_index for a single
+                            request; this effectively ignores the host_index
+                            in the spec for a single request.
+        :type _host_index: int, optional
+        :return: Returns the result object.
+        """ # noqa: E501
+
+        _param = self._src_app_api_environments_update_environment_procedural_primitives_bulk_serialize(
+            uuid=uuid,
+            environment_procedural_primitive_bulk_update_schema=environment_procedural_primitive_bulk_update_schema,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': "EnvironmentProceduralPrimitiveBulkCreateResultSchema",
+        }
+        response_data = self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout
+        )
+        return response_data.response
+
+
+    def _src_app_api_environments_update_environment_procedural_primitives_bulk_serialize(
+        self,
+        uuid,
+        environment_procedural_primitive_bulk_update_schema,
+        _request_auth,
+        _content_type,
+        _headers,
+        _host_index,
+    ) -> RequestSerialized:
+
+        _host = None
+
+        _collection_formats: Dict[str, str] = {
+        }
+
+        _path_params: Dict[str, str] = {}
+        _query_params: List[Tuple[str, str]] = []
+        _header_params: Dict[str, Optional[str]] = _headers or {}
+        _form_params: List[Tuple[str, str]] = []
+        _files: Dict[
+            str, Union[str, bytes, List[str], List[bytes], List[Tuple[str, bytes]]]
+        ] = {}
+        _body_params: Optional[bytes] = None
+
+        # process the path parameters
+        if uuid is not None:
+            _path_params['uuid'] = uuid
+        # process the query parameters
+        # process the header parameters
+        # process the form parameters
+        # process the body parameter
+        if environment_procedural_primitive_bulk_update_schema is not None:
+            _body_params = environment_procedural_primitive_bulk_update_schema
+
+
+        # set the HTTP header `Accept`
+        if 'Accept' not in _header_params:
+            _header_params['Accept'] = self.api_client.select_header_accept(
+                [
+                    'application/json'
+                ]
+            )
+
+        # set the HTTP header `Content-Type`
+        if _content_type:
+            _header_params['Content-Type'] = _content_type
+        else:
+            _default_content_type = (
+                self.api_client.select_header_content_type(
+                    [
+                        'application/json'
+                    ]
+                )
+            )
+            if _default_content_type is not None:
+                _header_params['Content-Type'] = _default_content_type
+
+        # authentication setting
+        _auth_settings: List[str] = [
+            'CustomTokenAuthentication'
+        ]
+
+        return self.api_client.param_serialize(
+            method='PATCH',
+            resource_path='/api/v1/environments/{uuid}/procedural-primitives/bulk',
+            path_params=_path_params,
+            query_params=_query_params,
+            header_params=_header_params,
+            body=_body_params,
+            post_params=_form_params,
+            files=_files,
+            auth_settings=_auth_settings,
+            collection_formats=_collection_formats,
+            _host=_host,
+            _request_auth=_request_auth
+        )
+
+
+
+
+    @validate_call
     def src_app_api_environments_update_environment_waypoint_position(
         self,
         uuid: StrictStr,
@@ -80349,6 +82788,312 @@ class DefaultApi:
         return self.api_client.param_serialize(
             method='PATCH',
             resource_path='/api/v1/environments/{uuid}/waypoints/{waypoint_id}',
+            path_params=_path_params,
+            query_params=_query_params,
+            header_params=_header_params,
+            body=_body_params,
+            post_params=_form_params,
+            files=_files,
+            auth_settings=_auth_settings,
+            collection_formats=_collection_formats,
+            _host=_host,
+            _request_auth=_request_auth
+        )
+
+
+
+
+    @validate_call
+    def src_app_api_environments_upload_environment_photo(
+        self,
+        uuid: StrictStr,
+        image: Union[StrictBytes, StrictStr, Tuple[StrictStr, StrictBytes]],
+        locate: Optional[StrictBool] = None,
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> EnvironmentPhotoUploadSchema:
+        """Upload Environment Photo
+
+        Store a photo for a waypoint of this environment and return what its EXIF says.  The client puts ``attachment_id`` in a waypoint's ``metadata.photo.attachment_id``, and uses ``exif`` (GPS position) and ``true_heading_deg`` to place the waypoint. With ``locate``, a photo without a position also gets a ``class_map`` to locate it by; the model costs a second or two of CPU, so only a client that can locate asks for it. Takes a JPEG, PNG, WebP or HEIC; it is re-encoded as an upright JPEG without metadata, and the original bytes are not kept.
+
+        :param uuid: (required)
+        :type uuid: str
+        :param image: (required)
+        :type image: bytes
+        :param locate:
+        :type locate: bool
+        :param _request_timeout: timeout setting for this request. If one
+                                 number provided, it will be total request
+                                 timeout. It can also be a pair (tuple) of
+                                 (connection, read) timeouts.
+        :type _request_timeout: int, tuple(int, int), optional
+        :param _request_auth: set to override the auth_settings for an a single
+                              request; this effectively ignores the
+                              authentication in the spec for a single request.
+        :type _request_auth: dict, optional
+        :param _content_type: force content-type for the request.
+        :type _content_type: str, Optional
+        :param _headers: set to override the headers for a single
+                         request; this effectively ignores the headers
+                         in the spec for a single request.
+        :type _headers: dict, optional
+        :param _host_index: set to override the host_index for a single
+                            request; this effectively ignores the host_index
+                            in the spec for a single request.
+        :type _host_index: int, optional
+        :return: Returns the result object.
+        """ # noqa: E501
+
+        _param = self._src_app_api_environments_upload_environment_photo_serialize(
+            uuid=uuid,
+            image=image,
+            locate=locate,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': "EnvironmentPhotoUploadSchema",
+        }
+        response_data = self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout
+        )
+        response_data.read()
+        return self.api_client.response_deserialize(
+            response_data=response_data,
+            response_types_map=_response_types_map,
+        ).data
+
+
+    @validate_call
+    def src_app_api_environments_upload_environment_photo_with_http_info(
+        self,
+        uuid: StrictStr,
+        image: Union[StrictBytes, StrictStr, Tuple[StrictStr, StrictBytes]],
+        locate: Optional[StrictBool] = None,
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> ApiResponse[EnvironmentPhotoUploadSchema]:
+        """Upload Environment Photo
+
+        Store a photo for a waypoint of this environment and return what its EXIF says.  The client puts ``attachment_id`` in a waypoint's ``metadata.photo.attachment_id``, and uses ``exif`` (GPS position) and ``true_heading_deg`` to place the waypoint. With ``locate``, a photo without a position also gets a ``class_map`` to locate it by; the model costs a second or two of CPU, so only a client that can locate asks for it. Takes a JPEG, PNG, WebP or HEIC; it is re-encoded as an upright JPEG without metadata, and the original bytes are not kept.
+
+        :param uuid: (required)
+        :type uuid: str
+        :param image: (required)
+        :type image: bytes
+        :param locate:
+        :type locate: bool
+        :param _request_timeout: timeout setting for this request. If one
+                                 number provided, it will be total request
+                                 timeout. It can also be a pair (tuple) of
+                                 (connection, read) timeouts.
+        :type _request_timeout: int, tuple(int, int), optional
+        :param _request_auth: set to override the auth_settings for an a single
+                              request; this effectively ignores the
+                              authentication in the spec for a single request.
+        :type _request_auth: dict, optional
+        :param _content_type: force content-type for the request.
+        :type _content_type: str, Optional
+        :param _headers: set to override the headers for a single
+                         request; this effectively ignores the headers
+                         in the spec for a single request.
+        :type _headers: dict, optional
+        :param _host_index: set to override the host_index for a single
+                            request; this effectively ignores the host_index
+                            in the spec for a single request.
+        :type _host_index: int, optional
+        :return: Returns the result object.
+        """ # noqa: E501
+
+        _param = self._src_app_api_environments_upload_environment_photo_serialize(
+            uuid=uuid,
+            image=image,
+            locate=locate,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': "EnvironmentPhotoUploadSchema",
+        }
+        response_data = self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout
+        )
+        response_data.read()
+        return self.api_client.response_deserialize(
+            response_data=response_data,
+            response_types_map=_response_types_map,
+        )
+
+
+    @validate_call
+    def src_app_api_environments_upload_environment_photo_without_preload_content(
+        self,
+        uuid: StrictStr,
+        image: Union[StrictBytes, StrictStr, Tuple[StrictStr, StrictBytes]],
+        locate: Optional[StrictBool] = None,
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> RESTResponseType:
+        """Upload Environment Photo
+
+        Store a photo for a waypoint of this environment and return what its EXIF says.  The client puts ``attachment_id`` in a waypoint's ``metadata.photo.attachment_id``, and uses ``exif`` (GPS position) and ``true_heading_deg`` to place the waypoint. With ``locate``, a photo without a position also gets a ``class_map`` to locate it by; the model costs a second or two of CPU, so only a client that can locate asks for it. Takes a JPEG, PNG, WebP or HEIC; it is re-encoded as an upright JPEG without metadata, and the original bytes are not kept.
+
+        :param uuid: (required)
+        :type uuid: str
+        :param image: (required)
+        :type image: bytes
+        :param locate:
+        :type locate: bool
+        :param _request_timeout: timeout setting for this request. If one
+                                 number provided, it will be total request
+                                 timeout. It can also be a pair (tuple) of
+                                 (connection, read) timeouts.
+        :type _request_timeout: int, tuple(int, int), optional
+        :param _request_auth: set to override the auth_settings for an a single
+                              request; this effectively ignores the
+                              authentication in the spec for a single request.
+        :type _request_auth: dict, optional
+        :param _content_type: force content-type for the request.
+        :type _content_type: str, Optional
+        :param _headers: set to override the headers for a single
+                         request; this effectively ignores the headers
+                         in the spec for a single request.
+        :type _headers: dict, optional
+        :param _host_index: set to override the host_index for a single
+                            request; this effectively ignores the host_index
+                            in the spec for a single request.
+        :type _host_index: int, optional
+        :return: Returns the result object.
+        """ # noqa: E501
+
+        _param = self._src_app_api_environments_upload_environment_photo_serialize(
+            uuid=uuid,
+            image=image,
+            locate=locate,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': "EnvironmentPhotoUploadSchema",
+        }
+        response_data = self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout
+        )
+        return response_data.response
+
+
+    def _src_app_api_environments_upload_environment_photo_serialize(
+        self,
+        uuid,
+        image,
+        locate,
+        _request_auth,
+        _content_type,
+        _headers,
+        _host_index,
+    ) -> RequestSerialized:
+
+        _host = None
+
+        _collection_formats: Dict[str, str] = {
+        }
+
+        _path_params: Dict[str, str] = {}
+        _query_params: List[Tuple[str, str]] = []
+        _header_params: Dict[str, Optional[str]] = _headers or {}
+        _form_params: List[Tuple[str, str]] = []
+        _files: Dict[
+            str, Union[str, bytes, List[str], List[bytes], List[Tuple[str, bytes]]]
+        ] = {}
+        _body_params: Optional[bytes] = None
+
+        # process the path parameters
+        if uuid is not None:
+            _path_params['uuid'] = uuid
+        # process the query parameters
+        if locate is not None:
+            
+            _query_params.append(('locate', locate))
+            
+        # process the header parameters
+        # process the form parameters
+        if image is not None:
+            _files['image'] = image
+        # process the body parameter
+
+
+        # set the HTTP header `Accept`
+        if 'Accept' not in _header_params:
+            _header_params['Accept'] = self.api_client.select_header_accept(
+                [
+                    'application/json'
+                ]
+            )
+
+        # set the HTTP header `Content-Type`
+        if _content_type:
+            _header_params['Content-Type'] = _content_type
+        else:
+            _default_content_type = (
+                self.api_client.select_header_content_type(
+                    [
+                        'multipart/form-data'
+                    ]
+                )
+            )
+            if _default_content_type is not None:
+                _header_params['Content-Type'] = _default_content_type
+
+        # authentication setting
+        _auth_settings: List[str] = [
+            'CustomTokenAuthentication'
+        ]
+
+        return self.api_client.param_serialize(
+            method='POST',
+            resource_path='/api/v1/environments/{uuid}/photos',
             path_params=_path_params,
             query_params=_query_params,
             header_params=_header_params,
@@ -80927,6 +83672,325 @@ class DefaultApi:
         return self.api_client.param_serialize(
             method='POST',
             resource_path='/api/v1/environments/{uuid}/primitive-textures',
+            path_params=_path_params,
+            query_params=_query_params,
+            header_params=_header_params,
+            body=_body_params,
+            post_params=_form_params,
+            files=_files,
+            auth_settings=_auth_settings,
+            collection_formats=_collection_formats,
+            _host=_host,
+            _request_auth=_request_auth
+        )
+
+
+
+
+    @validate_call
+    def src_app_api_environments_upload_terrain_heights(
+        self,
+        uuid: StrictStr,
+        heights: Union[StrictBytes, StrictStr, Tuple[StrictStr, StrictBytes]],
+        offset_m: Union[StrictFloat, StrictInt],
+        scale_m: Union[StrictFloat, StrictInt],
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> TerrainHeightsSchema:
+        """Upload Terrain Heights
+
+        Store a grid of ground heights for this environment's terrain.  ``heights`` is a 16-bit grayscale PNG of at most 513 x 513 posts and 2 MB: row 0 is the +Y edge, column 0 the -X edge, and a post's height is ``offset_m + value * scale_m`` metres above the terrain's position. Returns the ``heights`` parameter for a ``cyberwave/terrain`` primitive. The PNG is stored as sent.
+
+        :param uuid: (required)
+        :type uuid: str
+        :param heights: (required)
+        :type heights: bytes
+        :param offset_m: (required)
+        :type offset_m: float
+        :param scale_m: (required)
+        :type scale_m: float
+        :param _request_timeout: timeout setting for this request. If one
+                                 number provided, it will be total request
+                                 timeout. It can also be a pair (tuple) of
+                                 (connection, read) timeouts.
+        :type _request_timeout: int, tuple(int, int), optional
+        :param _request_auth: set to override the auth_settings for an a single
+                              request; this effectively ignores the
+                              authentication in the spec for a single request.
+        :type _request_auth: dict, optional
+        :param _content_type: force content-type for the request.
+        :type _content_type: str, Optional
+        :param _headers: set to override the headers for a single
+                         request; this effectively ignores the headers
+                         in the spec for a single request.
+        :type _headers: dict, optional
+        :param _host_index: set to override the host_index for a single
+                            request; this effectively ignores the host_index
+                            in the spec for a single request.
+        :type _host_index: int, optional
+        :return: Returns the result object.
+        """ # noqa: E501
+
+        _param = self._src_app_api_environments_upload_terrain_heights_serialize(
+            uuid=uuid,
+            heights=heights,
+            offset_m=offset_m,
+            scale_m=scale_m,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': "TerrainHeightsSchema",
+        }
+        response_data = self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout
+        )
+        response_data.read()
+        return self.api_client.response_deserialize(
+            response_data=response_data,
+            response_types_map=_response_types_map,
+        ).data
+
+
+    @validate_call
+    def src_app_api_environments_upload_terrain_heights_with_http_info(
+        self,
+        uuid: StrictStr,
+        heights: Union[StrictBytes, StrictStr, Tuple[StrictStr, StrictBytes]],
+        offset_m: Union[StrictFloat, StrictInt],
+        scale_m: Union[StrictFloat, StrictInt],
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> ApiResponse[TerrainHeightsSchema]:
+        """Upload Terrain Heights
+
+        Store a grid of ground heights for this environment's terrain.  ``heights`` is a 16-bit grayscale PNG of at most 513 x 513 posts and 2 MB: row 0 is the +Y edge, column 0 the -X edge, and a post's height is ``offset_m + value * scale_m`` metres above the terrain's position. Returns the ``heights`` parameter for a ``cyberwave/terrain`` primitive. The PNG is stored as sent.
+
+        :param uuid: (required)
+        :type uuid: str
+        :param heights: (required)
+        :type heights: bytes
+        :param offset_m: (required)
+        :type offset_m: float
+        :param scale_m: (required)
+        :type scale_m: float
+        :param _request_timeout: timeout setting for this request. If one
+                                 number provided, it will be total request
+                                 timeout. It can also be a pair (tuple) of
+                                 (connection, read) timeouts.
+        :type _request_timeout: int, tuple(int, int), optional
+        :param _request_auth: set to override the auth_settings for an a single
+                              request; this effectively ignores the
+                              authentication in the spec for a single request.
+        :type _request_auth: dict, optional
+        :param _content_type: force content-type for the request.
+        :type _content_type: str, Optional
+        :param _headers: set to override the headers for a single
+                         request; this effectively ignores the headers
+                         in the spec for a single request.
+        :type _headers: dict, optional
+        :param _host_index: set to override the host_index for a single
+                            request; this effectively ignores the host_index
+                            in the spec for a single request.
+        :type _host_index: int, optional
+        :return: Returns the result object.
+        """ # noqa: E501
+
+        _param = self._src_app_api_environments_upload_terrain_heights_serialize(
+            uuid=uuid,
+            heights=heights,
+            offset_m=offset_m,
+            scale_m=scale_m,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': "TerrainHeightsSchema",
+        }
+        response_data = self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout
+        )
+        response_data.read()
+        return self.api_client.response_deserialize(
+            response_data=response_data,
+            response_types_map=_response_types_map,
+        )
+
+
+    @validate_call
+    def src_app_api_environments_upload_terrain_heights_without_preload_content(
+        self,
+        uuid: StrictStr,
+        heights: Union[StrictBytes, StrictStr, Tuple[StrictStr, StrictBytes]],
+        offset_m: Union[StrictFloat, StrictInt],
+        scale_m: Union[StrictFloat, StrictInt],
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> RESTResponseType:
+        """Upload Terrain Heights
+
+        Store a grid of ground heights for this environment's terrain.  ``heights`` is a 16-bit grayscale PNG of at most 513 x 513 posts and 2 MB: row 0 is the +Y edge, column 0 the -X edge, and a post's height is ``offset_m + value * scale_m`` metres above the terrain's position. Returns the ``heights`` parameter for a ``cyberwave/terrain`` primitive. The PNG is stored as sent.
+
+        :param uuid: (required)
+        :type uuid: str
+        :param heights: (required)
+        :type heights: bytes
+        :param offset_m: (required)
+        :type offset_m: float
+        :param scale_m: (required)
+        :type scale_m: float
+        :param _request_timeout: timeout setting for this request. If one
+                                 number provided, it will be total request
+                                 timeout. It can also be a pair (tuple) of
+                                 (connection, read) timeouts.
+        :type _request_timeout: int, tuple(int, int), optional
+        :param _request_auth: set to override the auth_settings for an a single
+                              request; this effectively ignores the
+                              authentication in the spec for a single request.
+        :type _request_auth: dict, optional
+        :param _content_type: force content-type for the request.
+        :type _content_type: str, Optional
+        :param _headers: set to override the headers for a single
+                         request; this effectively ignores the headers
+                         in the spec for a single request.
+        :type _headers: dict, optional
+        :param _host_index: set to override the host_index for a single
+                            request; this effectively ignores the host_index
+                            in the spec for a single request.
+        :type _host_index: int, optional
+        :return: Returns the result object.
+        """ # noqa: E501
+
+        _param = self._src_app_api_environments_upload_terrain_heights_serialize(
+            uuid=uuid,
+            heights=heights,
+            offset_m=offset_m,
+            scale_m=scale_m,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': "TerrainHeightsSchema",
+        }
+        response_data = self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout
+        )
+        return response_data.response
+
+
+    def _src_app_api_environments_upload_terrain_heights_serialize(
+        self,
+        uuid,
+        heights,
+        offset_m,
+        scale_m,
+        _request_auth,
+        _content_type,
+        _headers,
+        _host_index,
+    ) -> RequestSerialized:
+
+        _host = None
+
+        _collection_formats: Dict[str, str] = {
+        }
+
+        _path_params: Dict[str, str] = {}
+        _query_params: List[Tuple[str, str]] = []
+        _header_params: Dict[str, Optional[str]] = _headers or {}
+        _form_params: List[Tuple[str, str]] = []
+        _files: Dict[
+            str, Union[str, bytes, List[str], List[bytes], List[Tuple[str, bytes]]]
+        ] = {}
+        _body_params: Optional[bytes] = None
+
+        # process the path parameters
+        if uuid is not None:
+            _path_params['uuid'] = uuid
+        # process the query parameters
+        # process the header parameters
+        # process the form parameters
+        if heights is not None:
+            _files['heights'] = heights
+        if offset_m is not None:
+            _form_params.append(('offset_m', offset_m))
+        if scale_m is not None:
+            _form_params.append(('scale_m', scale_m))
+        # process the body parameter
+
+
+        # set the HTTP header `Accept`
+        if 'Accept' not in _header_params:
+            _header_params['Accept'] = self.api_client.select_header_accept(
+                [
+                    'application/json'
+                ]
+            )
+
+        # set the HTTP header `Content-Type`
+        if _content_type:
+            _header_params['Content-Type'] = _content_type
+        else:
+            _default_content_type = (
+                self.api_client.select_header_content_type(
+                    [
+                        'multipart/form-data'
+                    ]
+                )
+            )
+            if _default_content_type is not None:
+                _header_params['Content-Type'] = _default_content_type
+
+        # authentication setting
+        _auth_settings: List[str] = [
+            'CustomTokenAuthentication'
+        ]
+
+        return self.api_client.param_serialize(
+            method='POST',
+            resource_path='/api/v1/environments/{uuid}/terrain-heights',
             path_params=_path_params,
             query_params=_query_params,
             header_params=_header_params,
@@ -106392,6 +109456,295 @@ class DefaultApi:
 
 
     @validate_call
+    def src_app_api_orders_estimate_hardware_shipping(
+        self,
+        workspace_uuid: StrictStr,
+        shipping_estimate_request_schema: ShippingEstimateRequestSchema,
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> ShippingEstimateResponseSchema:
+        """Estimate Hardware Shipping
+
+        Shipping estimate shown at checkout. Always 200: failure is ``available=false``.
+
+        :param workspace_uuid: (required)
+        :type workspace_uuid: str
+        :param shipping_estimate_request_schema: (required)
+        :type shipping_estimate_request_schema: ShippingEstimateRequestSchema
+        :param _request_timeout: timeout setting for this request. If one
+                                 number provided, it will be total request
+                                 timeout. It can also be a pair (tuple) of
+                                 (connection, read) timeouts.
+        :type _request_timeout: int, tuple(int, int), optional
+        :param _request_auth: set to override the auth_settings for an a single
+                              request; this effectively ignores the
+                              authentication in the spec for a single request.
+        :type _request_auth: dict, optional
+        :param _content_type: force content-type for the request.
+        :type _content_type: str, Optional
+        :param _headers: set to override the headers for a single
+                         request; this effectively ignores the headers
+                         in the spec for a single request.
+        :type _headers: dict, optional
+        :param _host_index: set to override the host_index for a single
+                            request; this effectively ignores the host_index
+                            in the spec for a single request.
+        :type _host_index: int, optional
+        :return: Returns the result object.
+        """ # noqa: E501
+
+        _param = self._src_app_api_orders_estimate_hardware_shipping_serialize(
+            workspace_uuid=workspace_uuid,
+            shipping_estimate_request_schema=shipping_estimate_request_schema,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': "ShippingEstimateResponseSchema",
+        }
+        response_data = self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout
+        )
+        response_data.read()
+        return self.api_client.response_deserialize(
+            response_data=response_data,
+            response_types_map=_response_types_map,
+        ).data
+
+
+    @validate_call
+    def src_app_api_orders_estimate_hardware_shipping_with_http_info(
+        self,
+        workspace_uuid: StrictStr,
+        shipping_estimate_request_schema: ShippingEstimateRequestSchema,
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> ApiResponse[ShippingEstimateResponseSchema]:
+        """Estimate Hardware Shipping
+
+        Shipping estimate shown at checkout. Always 200: failure is ``available=false``.
+
+        :param workspace_uuid: (required)
+        :type workspace_uuid: str
+        :param shipping_estimate_request_schema: (required)
+        :type shipping_estimate_request_schema: ShippingEstimateRequestSchema
+        :param _request_timeout: timeout setting for this request. If one
+                                 number provided, it will be total request
+                                 timeout. It can also be a pair (tuple) of
+                                 (connection, read) timeouts.
+        :type _request_timeout: int, tuple(int, int), optional
+        :param _request_auth: set to override the auth_settings for an a single
+                              request; this effectively ignores the
+                              authentication in the spec for a single request.
+        :type _request_auth: dict, optional
+        :param _content_type: force content-type for the request.
+        :type _content_type: str, Optional
+        :param _headers: set to override the headers for a single
+                         request; this effectively ignores the headers
+                         in the spec for a single request.
+        :type _headers: dict, optional
+        :param _host_index: set to override the host_index for a single
+                            request; this effectively ignores the host_index
+                            in the spec for a single request.
+        :type _host_index: int, optional
+        :return: Returns the result object.
+        """ # noqa: E501
+
+        _param = self._src_app_api_orders_estimate_hardware_shipping_serialize(
+            workspace_uuid=workspace_uuid,
+            shipping_estimate_request_schema=shipping_estimate_request_schema,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': "ShippingEstimateResponseSchema",
+        }
+        response_data = self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout
+        )
+        response_data.read()
+        return self.api_client.response_deserialize(
+            response_data=response_data,
+            response_types_map=_response_types_map,
+        )
+
+
+    @validate_call
+    def src_app_api_orders_estimate_hardware_shipping_without_preload_content(
+        self,
+        workspace_uuid: StrictStr,
+        shipping_estimate_request_schema: ShippingEstimateRequestSchema,
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> RESTResponseType:
+        """Estimate Hardware Shipping
+
+        Shipping estimate shown at checkout. Always 200: failure is ``available=false``.
+
+        :param workspace_uuid: (required)
+        :type workspace_uuid: str
+        :param shipping_estimate_request_schema: (required)
+        :type shipping_estimate_request_schema: ShippingEstimateRequestSchema
+        :param _request_timeout: timeout setting for this request. If one
+                                 number provided, it will be total request
+                                 timeout. It can also be a pair (tuple) of
+                                 (connection, read) timeouts.
+        :type _request_timeout: int, tuple(int, int), optional
+        :param _request_auth: set to override the auth_settings for an a single
+                              request; this effectively ignores the
+                              authentication in the spec for a single request.
+        :type _request_auth: dict, optional
+        :param _content_type: force content-type for the request.
+        :type _content_type: str, Optional
+        :param _headers: set to override the headers for a single
+                         request; this effectively ignores the headers
+                         in the spec for a single request.
+        :type _headers: dict, optional
+        :param _host_index: set to override the host_index for a single
+                            request; this effectively ignores the host_index
+                            in the spec for a single request.
+        :type _host_index: int, optional
+        :return: Returns the result object.
+        """ # noqa: E501
+
+        _param = self._src_app_api_orders_estimate_hardware_shipping_serialize(
+            workspace_uuid=workspace_uuid,
+            shipping_estimate_request_schema=shipping_estimate_request_schema,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': "ShippingEstimateResponseSchema",
+        }
+        response_data = self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout
+        )
+        return response_data.response
+
+
+    def _src_app_api_orders_estimate_hardware_shipping_serialize(
+        self,
+        workspace_uuid,
+        shipping_estimate_request_schema,
+        _request_auth,
+        _content_type,
+        _headers,
+        _host_index,
+    ) -> RequestSerialized:
+
+        _host = None
+
+        _collection_formats: Dict[str, str] = {
+        }
+
+        _path_params: Dict[str, str] = {}
+        _query_params: List[Tuple[str, str]] = []
+        _header_params: Dict[str, Optional[str]] = _headers or {}
+        _form_params: List[Tuple[str, str]] = []
+        _files: Dict[
+            str, Union[str, bytes, List[str], List[bytes], List[Tuple[str, bytes]]]
+        ] = {}
+        _body_params: Optional[bytes] = None
+
+        # process the path parameters
+        if workspace_uuid is not None:
+            _path_params['workspace_uuid'] = workspace_uuid
+        # process the query parameters
+        # process the header parameters
+        # process the form parameters
+        # process the body parameter
+        if shipping_estimate_request_schema is not None:
+            _body_params = shipping_estimate_request_schema
+
+
+        # set the HTTP header `Accept`
+        if 'Accept' not in _header_params:
+            _header_params['Accept'] = self.api_client.select_header_accept(
+                [
+                    'application/json'
+                ]
+            )
+
+        # set the HTTP header `Content-Type`
+        if _content_type:
+            _header_params['Content-Type'] = _content_type
+        else:
+            _default_content_type = (
+                self.api_client.select_header_content_type(
+                    [
+                        'application/json'
+                    ]
+                )
+            )
+            if _default_content_type is not None:
+                _header_params['Content-Type'] = _default_content_type
+
+        # authentication setting
+        _auth_settings: List[str] = [
+            'CustomTokenAuthentication'
+        ]
+
+        return self.api_client.param_serialize(
+            method='POST',
+            resource_path='/api/v1/workspaces/{workspace_uuid}/shipping-estimate',
+            path_params=_path_params,
+            query_params=_query_params,
+            header_params=_header_params,
+            body=_body_params,
+            post_params=_form_params,
+            files=_files,
+            auth_settings=_auth_settings,
+            collection_formats=_collection_formats,
+            _host=_host,
+            _request_auth=_request_auth
+        )
+
+
+
+
+    @validate_call
     def src_app_api_orders_get_hardware_order(
         self,
         workspace_uuid: StrictStr,
@@ -106907,6 +110260,286 @@ class DefaultApi:
         return self.api_client.param_serialize(
             method='GET',
             resource_path='/api/v1/workspaces/{workspace_uuid}/orders',
+            path_params=_path_params,
+            query_params=_query_params,
+            header_params=_header_params,
+            body=_body_params,
+            post_params=_form_params,
+            files=_files,
+            auth_settings=_auth_settings,
+            collection_formats=_collection_formats,
+            _host=_host,
+            _request_auth=_request_auth
+        )
+
+
+
+
+    @validate_call
+    def src_app_api_orders_list_my_hardware_orders(
+        self,
+        open_only: Optional[StrictBool] = None,
+        status: Optional[Any] = None,
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> List[HardwareOrderSchema]:
+        """List My Hardware Orders
+
+        The newest orders across the caller's workspaces, in one call for the Inbox.
+
+        :param open_only:
+        :type open_only: bool
+        :param status:
+        :type status: HardwareOrderStatus
+        :param _request_timeout: timeout setting for this request. If one
+                                 number provided, it will be total request
+                                 timeout. It can also be a pair (tuple) of
+                                 (connection, read) timeouts.
+        :type _request_timeout: int, tuple(int, int), optional
+        :param _request_auth: set to override the auth_settings for an a single
+                              request; this effectively ignores the
+                              authentication in the spec for a single request.
+        :type _request_auth: dict, optional
+        :param _content_type: force content-type for the request.
+        :type _content_type: str, Optional
+        :param _headers: set to override the headers for a single
+                         request; this effectively ignores the headers
+                         in the spec for a single request.
+        :type _headers: dict, optional
+        :param _host_index: set to override the host_index for a single
+                            request; this effectively ignores the host_index
+                            in the spec for a single request.
+        :type _host_index: int, optional
+        :return: Returns the result object.
+        """ # noqa: E501
+
+        _param = self._src_app_api_orders_list_my_hardware_orders_serialize(
+            open_only=open_only,
+            status=status,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': "List[HardwareOrderSchema]",
+        }
+        response_data = self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout
+        )
+        response_data.read()
+        return self.api_client.response_deserialize(
+            response_data=response_data,
+            response_types_map=_response_types_map,
+        ).data
+
+
+    @validate_call
+    def src_app_api_orders_list_my_hardware_orders_with_http_info(
+        self,
+        open_only: Optional[StrictBool] = None,
+        status: Optional[Any] = None,
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> ApiResponse[List[HardwareOrderSchema]]:
+        """List My Hardware Orders
+
+        The newest orders across the caller's workspaces, in one call for the Inbox.
+
+        :param open_only:
+        :type open_only: bool
+        :param status:
+        :type status: HardwareOrderStatus
+        :param _request_timeout: timeout setting for this request. If one
+                                 number provided, it will be total request
+                                 timeout. It can also be a pair (tuple) of
+                                 (connection, read) timeouts.
+        :type _request_timeout: int, tuple(int, int), optional
+        :param _request_auth: set to override the auth_settings for an a single
+                              request; this effectively ignores the
+                              authentication in the spec for a single request.
+        :type _request_auth: dict, optional
+        :param _content_type: force content-type for the request.
+        :type _content_type: str, Optional
+        :param _headers: set to override the headers for a single
+                         request; this effectively ignores the headers
+                         in the spec for a single request.
+        :type _headers: dict, optional
+        :param _host_index: set to override the host_index for a single
+                            request; this effectively ignores the host_index
+                            in the spec for a single request.
+        :type _host_index: int, optional
+        :return: Returns the result object.
+        """ # noqa: E501
+
+        _param = self._src_app_api_orders_list_my_hardware_orders_serialize(
+            open_only=open_only,
+            status=status,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': "List[HardwareOrderSchema]",
+        }
+        response_data = self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout
+        )
+        response_data.read()
+        return self.api_client.response_deserialize(
+            response_data=response_data,
+            response_types_map=_response_types_map,
+        )
+
+
+    @validate_call
+    def src_app_api_orders_list_my_hardware_orders_without_preload_content(
+        self,
+        open_only: Optional[StrictBool] = None,
+        status: Optional[Any] = None,
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> RESTResponseType:
+        """List My Hardware Orders
+
+        The newest orders across the caller's workspaces, in one call for the Inbox.
+
+        :param open_only:
+        :type open_only: bool
+        :param status:
+        :type status: HardwareOrderStatus
+        :param _request_timeout: timeout setting for this request. If one
+                                 number provided, it will be total request
+                                 timeout. It can also be a pair (tuple) of
+                                 (connection, read) timeouts.
+        :type _request_timeout: int, tuple(int, int), optional
+        :param _request_auth: set to override the auth_settings for an a single
+                              request; this effectively ignores the
+                              authentication in the spec for a single request.
+        :type _request_auth: dict, optional
+        :param _content_type: force content-type for the request.
+        :type _content_type: str, Optional
+        :param _headers: set to override the headers for a single
+                         request; this effectively ignores the headers
+                         in the spec for a single request.
+        :type _headers: dict, optional
+        :param _host_index: set to override the host_index for a single
+                            request; this effectively ignores the host_index
+                            in the spec for a single request.
+        :type _host_index: int, optional
+        :return: Returns the result object.
+        """ # noqa: E501
+
+        _param = self._src_app_api_orders_list_my_hardware_orders_serialize(
+            open_only=open_only,
+            status=status,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': "List[HardwareOrderSchema]",
+        }
+        response_data = self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout
+        )
+        return response_data.response
+
+
+    def _src_app_api_orders_list_my_hardware_orders_serialize(
+        self,
+        open_only,
+        status,
+        _request_auth,
+        _content_type,
+        _headers,
+        _host_index,
+    ) -> RequestSerialized:
+
+        _host = None
+
+        _collection_formats: Dict[str, str] = {
+        }
+
+        _path_params: Dict[str, str] = {}
+        _query_params: List[Tuple[str, str]] = []
+        _header_params: Dict[str, Optional[str]] = _headers or {}
+        _form_params: List[Tuple[str, str]] = []
+        _files: Dict[
+            str, Union[str, bytes, List[str], List[bytes], List[Tuple[str, bytes]]]
+        ] = {}
+        _body_params: Optional[bytes] = None
+
+        # process the path parameters
+        # process the query parameters
+        if open_only is not None:
+            
+            _query_params.append(('open_only', open_only))
+            
+        if status is not None:
+            
+            _query_params.append(('status', status.value))
+            
+        # process the header parameters
+        # process the form parameters
+        # process the body parameter
+
+
+        # set the HTTP header `Accept`
+        if 'Accept' not in _header_params:
+            _header_params['Accept'] = self.api_client.select_header_accept(
+                [
+                    'application/json'
+                ]
+            )
+
+
+        # authentication setting
+        _auth_settings: List[str] = [
+            'CustomTokenAuthentication'
+        ]
+
+        return self.api_client.param_serialize(
+            method='GET',
+            resource_path='/api/v1/orders',
             path_params=_path_params,
             query_params=_query_params,
             header_params=_header_params,
@@ -141701,6 +145334,7 @@ class DefaultApi:
     def src_app_api_twins_create_twin(
         self,
         twin_create_schema: TwinCreateSchema,
+        preserve_pose: Annotated[Optional[StrictBool], Field(description="Store the pose exactly as sent, for an exact copy of a twin: skip raising a floating twin whose colliders reach below the floor to its standing height. On create it also applies to every component twin of a kit.")] = None,
         _request_timeout: Union[
             None,
             Annotated[StrictFloat, Field(gt=0)],
@@ -141719,6 +145353,8 @@ class DefaultApi:
 
         :param twin_create_schema: (required)
         :type twin_create_schema: TwinCreateSchema
+        :param preserve_pose: Store the pose exactly as sent, for an exact copy of a twin: skip raising a floating twin whose colliders reach below the floor to its standing height. On create it also applies to every component twin of a kit.
+        :type preserve_pose: bool
         :param _request_timeout: timeout setting for this request. If one
                                  number provided, it will be total request
                                  timeout. It can also be a pair (tuple) of
@@ -141743,6 +145379,7 @@ class DefaultApi:
 
         _param = self._src_app_api_twins_create_twin_serialize(
             twin_create_schema=twin_create_schema,
+            preserve_pose=preserve_pose,
             _request_auth=_request_auth,
             _content_type=_content_type,
             _headers=_headers,
@@ -141767,6 +145404,7 @@ class DefaultApi:
     def src_app_api_twins_create_twin_with_http_info(
         self,
         twin_create_schema: TwinCreateSchema,
+        preserve_pose: Annotated[Optional[StrictBool], Field(description="Store the pose exactly as sent, for an exact copy of a twin: skip raising a floating twin whose colliders reach below the floor to its standing height. On create it also applies to every component twin of a kit.")] = None,
         _request_timeout: Union[
             None,
             Annotated[StrictFloat, Field(gt=0)],
@@ -141785,6 +145423,8 @@ class DefaultApi:
 
         :param twin_create_schema: (required)
         :type twin_create_schema: TwinCreateSchema
+        :param preserve_pose: Store the pose exactly as sent, for an exact copy of a twin: skip raising a floating twin whose colliders reach below the floor to its standing height. On create it also applies to every component twin of a kit.
+        :type preserve_pose: bool
         :param _request_timeout: timeout setting for this request. If one
                                  number provided, it will be total request
                                  timeout. It can also be a pair (tuple) of
@@ -141809,6 +145449,7 @@ class DefaultApi:
 
         _param = self._src_app_api_twins_create_twin_serialize(
             twin_create_schema=twin_create_schema,
+            preserve_pose=preserve_pose,
             _request_auth=_request_auth,
             _content_type=_content_type,
             _headers=_headers,
@@ -141833,6 +145474,7 @@ class DefaultApi:
     def src_app_api_twins_create_twin_without_preload_content(
         self,
         twin_create_schema: TwinCreateSchema,
+        preserve_pose: Annotated[Optional[StrictBool], Field(description="Store the pose exactly as sent, for an exact copy of a twin: skip raising a floating twin whose colliders reach below the floor to its standing height. On create it also applies to every component twin of a kit.")] = None,
         _request_timeout: Union[
             None,
             Annotated[StrictFloat, Field(gt=0)],
@@ -141851,6 +145493,8 @@ class DefaultApi:
 
         :param twin_create_schema: (required)
         :type twin_create_schema: TwinCreateSchema
+        :param preserve_pose: Store the pose exactly as sent, for an exact copy of a twin: skip raising a floating twin whose colliders reach below the floor to its standing height. On create it also applies to every component twin of a kit.
+        :type preserve_pose: bool
         :param _request_timeout: timeout setting for this request. If one
                                  number provided, it will be total request
                                  timeout. It can also be a pair (tuple) of
@@ -141875,6 +145519,7 @@ class DefaultApi:
 
         _param = self._src_app_api_twins_create_twin_serialize(
             twin_create_schema=twin_create_schema,
+            preserve_pose=preserve_pose,
             _request_auth=_request_auth,
             _content_type=_content_type,
             _headers=_headers,
@@ -141894,6 +145539,7 @@ class DefaultApi:
     def _src_app_api_twins_create_twin_serialize(
         self,
         twin_create_schema,
+        preserve_pose,
         _request_auth,
         _content_type,
         _headers,
@@ -141916,6 +145562,10 @@ class DefaultApi:
 
         # process the path parameters
         # process the query parameters
+        if preserve_pose is not None:
+            
+            _query_params.append(('preserve_pose', preserve_pose))
+            
         # process the header parameters
         # process the form parameters
         # process the body parameter
@@ -144522,6 +148172,7 @@ class DefaultApi:
     def src_app_api_twins_get_recording(
         self,
         recording_uuid: StrictStr,
+        origin: Optional[StrictStr] = None,
         _request_timeout: Union[
             None,
             Annotated[StrictFloat, Field(gt=0)],
@@ -144537,10 +148188,12 @@ class DefaultApi:
     ) -> RecordingDetailSchema:
         """Get Recording
 
-        Get a specific recording by UUID. Returns TWIN_RECORDING_INFO event with lean metadata (heavy internal fields omitted). Includes signed_url for mp4_path if available.
+        Get a specific recording by UUID. Returns TWIN_RECORDING_INFO event with lean metadata (heavy internal fields omitted). Includes signed_url for mp4_path if available. A depth map or pointcloud RGB item of the twin list is returned with its bounds and signed chunks.  The id resolves in both tables (D-122), and ``origin`` in the body says which served it: the ``Recording`` row, unless it is still recording or failed and the telemetry side holds the finished recording. An id naming two different recordings is a ``409`` unless the ``origin`` query picks one.
 
         :param recording_uuid: (required)
         :type recording_uuid: str
+        :param origin:
+        :type origin: str
         :param _request_timeout: timeout setting for this request. If one
                                  number provided, it will be total request
                                  timeout. It can also be a pair (tuple) of
@@ -144565,6 +148218,7 @@ class DefaultApi:
 
         _param = self._src_app_api_twins_get_recording_serialize(
             recording_uuid=recording_uuid,
+            origin=origin,
             _request_auth=_request_auth,
             _content_type=_content_type,
             _headers=_headers,
@@ -144589,6 +148243,7 @@ class DefaultApi:
     def src_app_api_twins_get_recording_with_http_info(
         self,
         recording_uuid: StrictStr,
+        origin: Optional[StrictStr] = None,
         _request_timeout: Union[
             None,
             Annotated[StrictFloat, Field(gt=0)],
@@ -144604,10 +148259,12 @@ class DefaultApi:
     ) -> ApiResponse[RecordingDetailSchema]:
         """Get Recording
 
-        Get a specific recording by UUID. Returns TWIN_RECORDING_INFO event with lean metadata (heavy internal fields omitted). Includes signed_url for mp4_path if available.
+        Get a specific recording by UUID. Returns TWIN_RECORDING_INFO event with lean metadata (heavy internal fields omitted). Includes signed_url for mp4_path if available. A depth map or pointcloud RGB item of the twin list is returned with its bounds and signed chunks.  The id resolves in both tables (D-122), and ``origin`` in the body says which served it: the ``Recording`` row, unless it is still recording or failed and the telemetry side holds the finished recording. An id naming two different recordings is a ``409`` unless the ``origin`` query picks one.
 
         :param recording_uuid: (required)
         :type recording_uuid: str
+        :param origin:
+        :type origin: str
         :param _request_timeout: timeout setting for this request. If one
                                  number provided, it will be total request
                                  timeout. It can also be a pair (tuple) of
@@ -144632,6 +148289,7 @@ class DefaultApi:
 
         _param = self._src_app_api_twins_get_recording_serialize(
             recording_uuid=recording_uuid,
+            origin=origin,
             _request_auth=_request_auth,
             _content_type=_content_type,
             _headers=_headers,
@@ -144656,6 +148314,7 @@ class DefaultApi:
     def src_app_api_twins_get_recording_without_preload_content(
         self,
         recording_uuid: StrictStr,
+        origin: Optional[StrictStr] = None,
         _request_timeout: Union[
             None,
             Annotated[StrictFloat, Field(gt=0)],
@@ -144671,10 +148330,12 @@ class DefaultApi:
     ) -> RESTResponseType:
         """Get Recording
 
-        Get a specific recording by UUID. Returns TWIN_RECORDING_INFO event with lean metadata (heavy internal fields omitted). Includes signed_url for mp4_path if available.
+        Get a specific recording by UUID. Returns TWIN_RECORDING_INFO event with lean metadata (heavy internal fields omitted). Includes signed_url for mp4_path if available. A depth map or pointcloud RGB item of the twin list is returned with its bounds and signed chunks.  The id resolves in both tables (D-122), and ``origin`` in the body says which served it: the ``Recording`` row, unless it is still recording or failed and the telemetry side holds the finished recording. An id naming two different recordings is a ``409`` unless the ``origin`` query picks one.
 
         :param recording_uuid: (required)
         :type recording_uuid: str
+        :param origin:
+        :type origin: str
         :param _request_timeout: timeout setting for this request. If one
                                  number provided, it will be total request
                                  timeout. It can also be a pair (tuple) of
@@ -144699,6 +148360,7 @@ class DefaultApi:
 
         _param = self._src_app_api_twins_get_recording_serialize(
             recording_uuid=recording_uuid,
+            origin=origin,
             _request_auth=_request_auth,
             _content_type=_content_type,
             _headers=_headers,
@@ -144718,6 +148380,7 @@ class DefaultApi:
     def _src_app_api_twins_get_recording_serialize(
         self,
         recording_uuid,
+        origin,
         _request_auth,
         _content_type,
         _headers,
@@ -144742,6 +148405,10 @@ class DefaultApi:
         if recording_uuid is not None:
             _path_params['recording_uuid'] = recording_uuid
         # process the query parameters
+        if origin is not None:
+            
+            _query_params.append(('origin', origin))
+            
         # process the header parameters
         # process the form parameters
         # process the body parameter
@@ -148157,6 +151824,8 @@ class DefaultApi:
     def src_app_api_twins_get_twin_latest_metrics(
         self,
         uuid: StrictStr,
+        mode: Optional[StrictStr] = None,
+        at: Optional[StrictStr] = None,
         _request_timeout: Union[
             None,
             Annotated[StrictFloat, Field(gt=0)],
@@ -148172,10 +151841,14 @@ class DefaultApi:
     ) -> None:
         """Get Twin Latest Metrics
 
-        Get the latest metrics snapshot for a twin.  Returns the most recent metrics from Twin.metadata (current state) plus the timestamp of the last update.  This is more efficient than querying historical data when you only need the current state.  ``metrics`` holds the platform keys below, from ``Twin.metadata``, which only the ``metrics`` bag (and ``battery/status``) writes, deep-merged across messages. ``channels`` holds the newest sample of each metric a driver published in the last five minutes, scalar leaf of a bag or ``metrics/{channel...}`` topic, keyed by its dotted path as the driver spelled it, with the value as published (see :func:`src.lib.twin_metrics_latest.latest_twin_metrics`). A nested bag key such as ``power`` appears in ``metrics`` as the merged object and in ``channels`` as its scalar leaves (``power.percent``). ``last_update`` is the newest of the metrics history and the newest metric sample, whatever its age.
+        The latest value of each sensor and channel of a twin (CYB-5282).  ``values`` maps each name to its newest sample as ``{value, unit, quality, at, out_of_range, kind}``, in ``mode`` (``live``, default, or ``simulation``): sensors first, then channels; slots switched off in the mode, values received while they were off and, in Simulation, values from outside a simulation run are left out (``src/lib/twin_values.py``).  Kept for earlier clients: ``metrics`` holds the platform keys stored on the twin (``TWIN_METRICS_LATEST_KEYS``), ``channels`` the value of each name whose own time (``at``) is within the last five minutes, as sent (a replay sent with its original times is older: only under ``values``). ``last_update`` is the newest value's time, whatever its age. It leaves the platform's own channels out (``cyberwave.``, the sensor switches), as ``channels`` does: the platform writes them, so a switch is not the twin reporting; ``values`` holds them, for Replay.  ``at`` (ISO-8601; without an offset, UTC) reads the twin as it was then (CYB-5376), in the same shape: each value is the newest stored sample of its name at or before ``at``, by the same rules as of ``at`` (``GET /environments/{uuid}/metrics/latest?at=``); ``channels`` holds the values of the five minutes up to ``at``, ``last_update`` the newest value at or before it, and ``metrics`` is empty: the twin keeps only its current platform keys (their stored samples are in ``values``). 422 for an unknown mode, or a time that is not ISO-8601 or is outside the times a value can have, 2001 to ten years from now; 503 when the read at ``at`` takes longer than the database allows it (``twin_values.PROBE_TIMEOUT_SECONDS``).
 
         :param uuid: (required)
         :type uuid: str
+        :param mode:
+        :type mode: str
+        :param at:
+        :type at: str
         :param _request_timeout: timeout setting for this request. If one
                                  number provided, it will be total request
                                  timeout. It can also be a pair (tuple) of
@@ -148200,6 +151873,8 @@ class DefaultApi:
 
         _param = self._src_app_api_twins_get_twin_latest_metrics_serialize(
             uuid=uuid,
+            mode=mode,
+            at=at,
             _request_auth=_request_auth,
             _content_type=_content_type,
             _headers=_headers,
@@ -148224,6 +151899,8 @@ class DefaultApi:
     def src_app_api_twins_get_twin_latest_metrics_with_http_info(
         self,
         uuid: StrictStr,
+        mode: Optional[StrictStr] = None,
+        at: Optional[StrictStr] = None,
         _request_timeout: Union[
             None,
             Annotated[StrictFloat, Field(gt=0)],
@@ -148239,10 +151916,14 @@ class DefaultApi:
     ) -> ApiResponse[None]:
         """Get Twin Latest Metrics
 
-        Get the latest metrics snapshot for a twin.  Returns the most recent metrics from Twin.metadata (current state) plus the timestamp of the last update.  This is more efficient than querying historical data when you only need the current state.  ``metrics`` holds the platform keys below, from ``Twin.metadata``, which only the ``metrics`` bag (and ``battery/status``) writes, deep-merged across messages. ``channels`` holds the newest sample of each metric a driver published in the last five minutes, scalar leaf of a bag or ``metrics/{channel...}`` topic, keyed by its dotted path as the driver spelled it, with the value as published (see :func:`src.lib.twin_metrics_latest.latest_twin_metrics`). A nested bag key such as ``power`` appears in ``metrics`` as the merged object and in ``channels`` as its scalar leaves (``power.percent``). ``last_update`` is the newest of the metrics history and the newest metric sample, whatever its age.
+        The latest value of each sensor and channel of a twin (CYB-5282).  ``values`` maps each name to its newest sample as ``{value, unit, quality, at, out_of_range, kind}``, in ``mode`` (``live``, default, or ``simulation``): sensors first, then channels; slots switched off in the mode, values received while they were off and, in Simulation, values from outside a simulation run are left out (``src/lib/twin_values.py``).  Kept for earlier clients: ``metrics`` holds the platform keys stored on the twin (``TWIN_METRICS_LATEST_KEYS``), ``channels`` the value of each name whose own time (``at``) is within the last five minutes, as sent (a replay sent with its original times is older: only under ``values``). ``last_update`` is the newest value's time, whatever its age. It leaves the platform's own channels out (``cyberwave.``, the sensor switches), as ``channels`` does: the platform writes them, so a switch is not the twin reporting; ``values`` holds them, for Replay.  ``at`` (ISO-8601; without an offset, UTC) reads the twin as it was then (CYB-5376), in the same shape: each value is the newest stored sample of its name at or before ``at``, by the same rules as of ``at`` (``GET /environments/{uuid}/metrics/latest?at=``); ``channels`` holds the values of the five minutes up to ``at``, ``last_update`` the newest value at or before it, and ``metrics`` is empty: the twin keeps only its current platform keys (their stored samples are in ``values``). 422 for an unknown mode, or a time that is not ISO-8601 or is outside the times a value can have, 2001 to ten years from now; 503 when the read at ``at`` takes longer than the database allows it (``twin_values.PROBE_TIMEOUT_SECONDS``).
 
         :param uuid: (required)
         :type uuid: str
+        :param mode:
+        :type mode: str
+        :param at:
+        :type at: str
         :param _request_timeout: timeout setting for this request. If one
                                  number provided, it will be total request
                                  timeout. It can also be a pair (tuple) of
@@ -148267,6 +151948,8 @@ class DefaultApi:
 
         _param = self._src_app_api_twins_get_twin_latest_metrics_serialize(
             uuid=uuid,
+            mode=mode,
+            at=at,
             _request_auth=_request_auth,
             _content_type=_content_type,
             _headers=_headers,
@@ -148291,6 +151974,8 @@ class DefaultApi:
     def src_app_api_twins_get_twin_latest_metrics_without_preload_content(
         self,
         uuid: StrictStr,
+        mode: Optional[StrictStr] = None,
+        at: Optional[StrictStr] = None,
         _request_timeout: Union[
             None,
             Annotated[StrictFloat, Field(gt=0)],
@@ -148306,10 +151991,14 @@ class DefaultApi:
     ) -> RESTResponseType:
         """Get Twin Latest Metrics
 
-        Get the latest metrics snapshot for a twin.  Returns the most recent metrics from Twin.metadata (current state) plus the timestamp of the last update.  This is more efficient than querying historical data when you only need the current state.  ``metrics`` holds the platform keys below, from ``Twin.metadata``, which only the ``metrics`` bag (and ``battery/status``) writes, deep-merged across messages. ``channels`` holds the newest sample of each metric a driver published in the last five minutes, scalar leaf of a bag or ``metrics/{channel...}`` topic, keyed by its dotted path as the driver spelled it, with the value as published (see :func:`src.lib.twin_metrics_latest.latest_twin_metrics`). A nested bag key such as ``power`` appears in ``metrics`` as the merged object and in ``channels`` as its scalar leaves (``power.percent``). ``last_update`` is the newest of the metrics history and the newest metric sample, whatever its age.
+        The latest value of each sensor and channel of a twin (CYB-5282).  ``values`` maps each name to its newest sample as ``{value, unit, quality, at, out_of_range, kind}``, in ``mode`` (``live``, default, or ``simulation``): sensors first, then channels; slots switched off in the mode, values received while they were off and, in Simulation, values from outside a simulation run are left out (``src/lib/twin_values.py``).  Kept for earlier clients: ``metrics`` holds the platform keys stored on the twin (``TWIN_METRICS_LATEST_KEYS``), ``channels`` the value of each name whose own time (``at``) is within the last five minutes, as sent (a replay sent with its original times is older: only under ``values``). ``last_update`` is the newest value's time, whatever its age. It leaves the platform's own channels out (``cyberwave.``, the sensor switches), as ``channels`` does: the platform writes them, so a switch is not the twin reporting; ``values`` holds them, for Replay.  ``at`` (ISO-8601; without an offset, UTC) reads the twin as it was then (CYB-5376), in the same shape: each value is the newest stored sample of its name at or before ``at``, by the same rules as of ``at`` (``GET /environments/{uuid}/metrics/latest?at=``); ``channels`` holds the values of the five minutes up to ``at``, ``last_update`` the newest value at or before it, and ``metrics`` is empty: the twin keeps only its current platform keys (their stored samples are in ``values``). 422 for an unknown mode, or a time that is not ISO-8601 or is outside the times a value can have, 2001 to ten years from now; 503 when the read at ``at`` takes longer than the database allows it (``twin_values.PROBE_TIMEOUT_SECONDS``).
 
         :param uuid: (required)
         :type uuid: str
+        :param mode:
+        :type mode: str
+        :param at:
+        :type at: str
         :param _request_timeout: timeout setting for this request. If one
                                  number provided, it will be total request
                                  timeout. It can also be a pair (tuple) of
@@ -148334,6 +152023,8 @@ class DefaultApi:
 
         _param = self._src_app_api_twins_get_twin_latest_metrics_serialize(
             uuid=uuid,
+            mode=mode,
+            at=at,
             _request_auth=_request_auth,
             _content_type=_content_type,
             _headers=_headers,
@@ -148353,6 +152044,8 @@ class DefaultApi:
     def _src_app_api_twins_get_twin_latest_metrics_serialize(
         self,
         uuid,
+        mode,
+        at,
         _request_auth,
         _content_type,
         _headers,
@@ -148377,6 +152070,14 @@ class DefaultApi:
         if uuid is not None:
             _path_params['uuid'] = uuid
         # process the query parameters
+        if mode is not None:
+            
+            _query_params.append(('mode', mode))
+            
+        if at is not None:
+            
+            _query_params.append(('at', at))
+            
         # process the header parameters
         # process the form parameters
         # process the body parameter
@@ -149225,12 +152926,267 @@ class DefaultApi:
 
 
     @validate_call
+    def src_app_api_twins_get_twin_metric_names(
+        self,
+        uuid: StrictStr,
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> None:
+        """Get Twin Metric Names
+
+        The metrics a Metrics window can read for this twin.  Its sensor slots bound to a dataset, then the metrics it reported lately (readings-bag slots and scalar channels), at most 32. Each item says whether the slot is bound and to which dataset and channel.
+
+        :param uuid: (required)
+        :type uuid: str
+        :param _request_timeout: timeout setting for this request. If one
+                                 number provided, it will be total request
+                                 timeout. It can also be a pair (tuple) of
+                                 (connection, read) timeouts.
+        :type _request_timeout: int, tuple(int, int), optional
+        :param _request_auth: set to override the auth_settings for an a single
+                              request; this effectively ignores the
+                              authentication in the spec for a single request.
+        :type _request_auth: dict, optional
+        :param _content_type: force content-type for the request.
+        :type _content_type: str, Optional
+        :param _headers: set to override the headers for a single
+                         request; this effectively ignores the headers
+                         in the spec for a single request.
+        :type _headers: dict, optional
+        :param _host_index: set to override the host_index for a single
+                            request; this effectively ignores the host_index
+                            in the spec for a single request.
+        :type _host_index: int, optional
+        :return: Returns the result object.
+        """ # noqa: E501
+
+        _param = self._src_app_api_twins_get_twin_metric_names_serialize(
+            uuid=uuid,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': None,
+        }
+        response_data = self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout
+        )
+        response_data.read()
+        return self.api_client.response_deserialize(
+            response_data=response_data,
+            response_types_map=_response_types_map,
+        ).data
+
+
+    @validate_call
+    def src_app_api_twins_get_twin_metric_names_with_http_info(
+        self,
+        uuid: StrictStr,
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> ApiResponse[None]:
+        """Get Twin Metric Names
+
+        The metrics a Metrics window can read for this twin.  Its sensor slots bound to a dataset, then the metrics it reported lately (readings-bag slots and scalar channels), at most 32. Each item says whether the slot is bound and to which dataset and channel.
+
+        :param uuid: (required)
+        :type uuid: str
+        :param _request_timeout: timeout setting for this request. If one
+                                 number provided, it will be total request
+                                 timeout. It can also be a pair (tuple) of
+                                 (connection, read) timeouts.
+        :type _request_timeout: int, tuple(int, int), optional
+        :param _request_auth: set to override the auth_settings for an a single
+                              request; this effectively ignores the
+                              authentication in the spec for a single request.
+        :type _request_auth: dict, optional
+        :param _content_type: force content-type for the request.
+        :type _content_type: str, Optional
+        :param _headers: set to override the headers for a single
+                         request; this effectively ignores the headers
+                         in the spec for a single request.
+        :type _headers: dict, optional
+        :param _host_index: set to override the host_index for a single
+                            request; this effectively ignores the host_index
+                            in the spec for a single request.
+        :type _host_index: int, optional
+        :return: Returns the result object.
+        """ # noqa: E501
+
+        _param = self._src_app_api_twins_get_twin_metric_names_serialize(
+            uuid=uuid,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': None,
+        }
+        response_data = self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout
+        )
+        response_data.read()
+        return self.api_client.response_deserialize(
+            response_data=response_data,
+            response_types_map=_response_types_map,
+        )
+
+
+    @validate_call
+    def src_app_api_twins_get_twin_metric_names_without_preload_content(
+        self,
+        uuid: StrictStr,
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> RESTResponseType:
+        """Get Twin Metric Names
+
+        The metrics a Metrics window can read for this twin.  Its sensor slots bound to a dataset, then the metrics it reported lately (readings-bag slots and scalar channels), at most 32. Each item says whether the slot is bound and to which dataset and channel.
+
+        :param uuid: (required)
+        :type uuid: str
+        :param _request_timeout: timeout setting for this request. If one
+                                 number provided, it will be total request
+                                 timeout. It can also be a pair (tuple) of
+                                 (connection, read) timeouts.
+        :type _request_timeout: int, tuple(int, int), optional
+        :param _request_auth: set to override the auth_settings for an a single
+                              request; this effectively ignores the
+                              authentication in the spec for a single request.
+        :type _request_auth: dict, optional
+        :param _content_type: force content-type for the request.
+        :type _content_type: str, Optional
+        :param _headers: set to override the headers for a single
+                         request; this effectively ignores the headers
+                         in the spec for a single request.
+        :type _headers: dict, optional
+        :param _host_index: set to override the host_index for a single
+                            request; this effectively ignores the host_index
+                            in the spec for a single request.
+        :type _host_index: int, optional
+        :return: Returns the result object.
+        """ # noqa: E501
+
+        _param = self._src_app_api_twins_get_twin_metric_names_serialize(
+            uuid=uuid,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': None,
+        }
+        response_data = self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout
+        )
+        return response_data.response
+
+
+    def _src_app_api_twins_get_twin_metric_names_serialize(
+        self,
+        uuid,
+        _request_auth,
+        _content_type,
+        _headers,
+        _host_index,
+    ) -> RequestSerialized:
+
+        _host = None
+
+        _collection_formats: Dict[str, str] = {
+        }
+
+        _path_params: Dict[str, str] = {}
+        _query_params: List[Tuple[str, str]] = []
+        _header_params: Dict[str, Optional[str]] = _headers or {}
+        _form_params: List[Tuple[str, str]] = []
+        _files: Dict[
+            str, Union[str, bytes, List[str], List[bytes], List[Tuple[str, bytes]]]
+        ] = {}
+        _body_params: Optional[bytes] = None
+
+        # process the path parameters
+        if uuid is not None:
+            _path_params['uuid'] = uuid
+        # process the query parameters
+        # process the header parameters
+        # process the form parameters
+        # process the body parameter
+
+
+
+
+        # authentication setting
+        _auth_settings: List[str] = [
+            'CustomTokenAuthentication'
+        ]
+
+        return self.api_client.param_serialize(
+            method='GET',
+            resource_path='/api/v1/twins/{uuid}/metrics/names',
+            path_params=_path_params,
+            query_params=_query_params,
+            header_params=_header_params,
+            body=_body_params,
+            post_params=_form_params,
+            files=_files,
+            auth_settings=_auth_settings,
+            collection_formats=_collection_formats,
+            _host=_host,
+            _request_auth=_request_auth
+        )
+
+
+
+
+    @validate_call
     def src_app_api_twins_get_twin_metrics(
         self,
         uuid: StrictStr,
         start: Optional[StrictStr] = None,
         end: Optional[StrictStr] = None,
         limit: Optional[Annotated[int, Field(le=1000, strict=True, ge=1)]] = None,
+        mode: Optional[StrictStr] = None,
         _request_timeout: Union[
             None,
             Annotated[StrictFloat, Field(gt=0)],
@@ -149246,7 +153202,7 @@ class DefaultApi:
     ) -> List[TwinMetricsQuerySchema]:
         """Get Twin Metrics
 
-        Get historical metrics for a twin.  Returns time-series metrics data (battery level, navigation status, etc.) logged via MQTT from edge devices.  Args:     uuid: Twin UUID     start: Start datetime (ISO format, e.g., \"2026-01-01T00:00:00Z\")     end: End datetime (ISO format)     limit: Max results (default 100, max 1000)  Returns:     List of metrics snapshots ordered by timestamp (newest first)  Examples:     GET /twins/{uuid}/metrics     GET /twins/{uuid}/metrics?start=2026-01-20T00:00:00Z&limit=500     GET /twins/{uuid}/metrics?start=2026-01-01&end=2026-01-21
+        Get historical metrics for a twin.  Returns time-series metrics data (battery level, navigation status, etc.) logged via MQTT from edge devices.  Args:     uuid: Twin UUID     start: Start datetime (ISO format, e.g., \"2026-01-01T00:00:00Z\")     end: End datetime (ISO format)     limit: Max results (default 100, max 1000)     mode: Only one mode's messages, split as the latest values are:         ``simulation`` a simulation's (``source_type`` ``sim``), ``live``         every other one. Default: both.  Returns:     List of metrics snapshots ordered by timestamp (newest first). Each     message comes as the history reads it (store raw, filter on read:     replay_feed README §19): without the slots switched off when it was     received, in its mode; a simulation's message received outside the     simulation runs of the twin's environment is left out.  Examples:     GET /twins/{uuid}/metrics     GET /twins/{uuid}/metrics?start=2026-01-20T00:00:00Z&limit=500     GET /twins/{uuid}/metrics?start=2026-01-01&end=2026-01-21     GET /twins/{uuid}/metrics?mode=simulation&limit=500
 
         :param uuid: (required)
         :type uuid: str
@@ -149256,6 +153212,8 @@ class DefaultApi:
         :type end: str
         :param limit:
         :type limit: int
+        :param mode:
+        :type mode: str
         :param _request_timeout: timeout setting for this request. If one
                                  number provided, it will be total request
                                  timeout. It can also be a pair (tuple) of
@@ -149283,6 +153241,7 @@ class DefaultApi:
             start=start,
             end=end,
             limit=limit,
+            mode=mode,
             _request_auth=_request_auth,
             _content_type=_content_type,
             _headers=_headers,
@@ -149310,6 +153269,7 @@ class DefaultApi:
         start: Optional[StrictStr] = None,
         end: Optional[StrictStr] = None,
         limit: Optional[Annotated[int, Field(le=1000, strict=True, ge=1)]] = None,
+        mode: Optional[StrictStr] = None,
         _request_timeout: Union[
             None,
             Annotated[StrictFloat, Field(gt=0)],
@@ -149325,7 +153285,7 @@ class DefaultApi:
     ) -> ApiResponse[List[TwinMetricsQuerySchema]]:
         """Get Twin Metrics
 
-        Get historical metrics for a twin.  Returns time-series metrics data (battery level, navigation status, etc.) logged via MQTT from edge devices.  Args:     uuid: Twin UUID     start: Start datetime (ISO format, e.g., \"2026-01-01T00:00:00Z\")     end: End datetime (ISO format)     limit: Max results (default 100, max 1000)  Returns:     List of metrics snapshots ordered by timestamp (newest first)  Examples:     GET /twins/{uuid}/metrics     GET /twins/{uuid}/metrics?start=2026-01-20T00:00:00Z&limit=500     GET /twins/{uuid}/metrics?start=2026-01-01&end=2026-01-21
+        Get historical metrics for a twin.  Returns time-series metrics data (battery level, navigation status, etc.) logged via MQTT from edge devices.  Args:     uuid: Twin UUID     start: Start datetime (ISO format, e.g., \"2026-01-01T00:00:00Z\")     end: End datetime (ISO format)     limit: Max results (default 100, max 1000)     mode: Only one mode's messages, split as the latest values are:         ``simulation`` a simulation's (``source_type`` ``sim``), ``live``         every other one. Default: both.  Returns:     List of metrics snapshots ordered by timestamp (newest first). Each     message comes as the history reads it (store raw, filter on read:     replay_feed README §19): without the slots switched off when it was     received, in its mode; a simulation's message received outside the     simulation runs of the twin's environment is left out.  Examples:     GET /twins/{uuid}/metrics     GET /twins/{uuid}/metrics?start=2026-01-20T00:00:00Z&limit=500     GET /twins/{uuid}/metrics?start=2026-01-01&end=2026-01-21     GET /twins/{uuid}/metrics?mode=simulation&limit=500
 
         :param uuid: (required)
         :type uuid: str
@@ -149335,6 +153295,8 @@ class DefaultApi:
         :type end: str
         :param limit:
         :type limit: int
+        :param mode:
+        :type mode: str
         :param _request_timeout: timeout setting for this request. If one
                                  number provided, it will be total request
                                  timeout. It can also be a pair (tuple) of
@@ -149362,6 +153324,7 @@ class DefaultApi:
             start=start,
             end=end,
             limit=limit,
+            mode=mode,
             _request_auth=_request_auth,
             _content_type=_content_type,
             _headers=_headers,
@@ -149389,6 +153352,7 @@ class DefaultApi:
         start: Optional[StrictStr] = None,
         end: Optional[StrictStr] = None,
         limit: Optional[Annotated[int, Field(le=1000, strict=True, ge=1)]] = None,
+        mode: Optional[StrictStr] = None,
         _request_timeout: Union[
             None,
             Annotated[StrictFloat, Field(gt=0)],
@@ -149404,7 +153368,7 @@ class DefaultApi:
     ) -> RESTResponseType:
         """Get Twin Metrics
 
-        Get historical metrics for a twin.  Returns time-series metrics data (battery level, navigation status, etc.) logged via MQTT from edge devices.  Args:     uuid: Twin UUID     start: Start datetime (ISO format, e.g., \"2026-01-01T00:00:00Z\")     end: End datetime (ISO format)     limit: Max results (default 100, max 1000)  Returns:     List of metrics snapshots ordered by timestamp (newest first)  Examples:     GET /twins/{uuid}/metrics     GET /twins/{uuid}/metrics?start=2026-01-20T00:00:00Z&limit=500     GET /twins/{uuid}/metrics?start=2026-01-01&end=2026-01-21
+        Get historical metrics for a twin.  Returns time-series metrics data (battery level, navigation status, etc.) logged via MQTT from edge devices.  Args:     uuid: Twin UUID     start: Start datetime (ISO format, e.g., \"2026-01-01T00:00:00Z\")     end: End datetime (ISO format)     limit: Max results (default 100, max 1000)     mode: Only one mode's messages, split as the latest values are:         ``simulation`` a simulation's (``source_type`` ``sim``), ``live``         every other one. Default: both.  Returns:     List of metrics snapshots ordered by timestamp (newest first). Each     message comes as the history reads it (store raw, filter on read:     replay_feed README §19): without the slots switched off when it was     received, in its mode; a simulation's message received outside the     simulation runs of the twin's environment is left out.  Examples:     GET /twins/{uuid}/metrics     GET /twins/{uuid}/metrics?start=2026-01-20T00:00:00Z&limit=500     GET /twins/{uuid}/metrics?start=2026-01-01&end=2026-01-21     GET /twins/{uuid}/metrics?mode=simulation&limit=500
 
         :param uuid: (required)
         :type uuid: str
@@ -149414,6 +153378,8 @@ class DefaultApi:
         :type end: str
         :param limit:
         :type limit: int
+        :param mode:
+        :type mode: str
         :param _request_timeout: timeout setting for this request. If one
                                  number provided, it will be total request
                                  timeout. It can also be a pair (tuple) of
@@ -149441,6 +153407,7 @@ class DefaultApi:
             start=start,
             end=end,
             limit=limit,
+            mode=mode,
             _request_auth=_request_auth,
             _content_type=_content_type,
             _headers=_headers,
@@ -149463,6 +153430,7 @@ class DefaultApi:
         start,
         end,
         limit,
+        mode,
         _request_auth,
         _content_type,
         _headers,
@@ -149499,6 +153467,10 @@ class DefaultApi:
             
             _query_params.append(('limit', limit))
             
+        if mode is not None:
+            
+            _query_params.append(('mode', mode))
+            
         # process the header parameters
         # process the form parameters
         # process the body parameter
@@ -149521,6 +153493,465 @@ class DefaultApi:
         return self.api_client.param_serialize(
             method='GET',
             resource_path='/api/v1/twins/{uuid}/metrics',
+            path_params=_path_params,
+            query_params=_query_params,
+            header_params=_header_params,
+            body=_body_params,
+            post_params=_form_params,
+            files=_files,
+            auth_settings=_auth_settings,
+            collection_formats=_collection_formats,
+            _host=_host,
+            _request_auth=_request_auth
+        )
+
+
+
+
+    @validate_call
+    def src_app_api_twins_get_twin_metrics_window(
+        self,
+        uuid: StrictStr,
+        metrics: Optional[List[StrictStr]] = None,
+        metric_select: Optional[StrictStr] = None,
+        metric_type: Optional[StrictStr] = None,
+        window_readings: Optional[StrictInt] = None,
+        window_duration: Optional[StrictInt] = None,
+        max_age_seconds: Optional[StrictInt] = None,
+        mode: Optional[StrictStr] = None,
+        read: Optional[StrictStr] = None,
+        min_new_readings: Optional[StrictInt] = None,
+        node_uuid: Optional[StrictStr] = None,
+        execution_uuid: Optional[StrictStr] = None,
+        activation_index: Optional[StrictInt] = None,
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> None:
+        """Get Twin Metrics Window
+
+        The twin's last readings per metric: the Data Source Metrics window.  What an edge workflow's Metrics window calls; the cloud runner reads the same function (``src.lib.data_windows.metrics_window``). ``mode`` is the run's, ``live`` (default) or ``simulation``: every metric is read from ``app_twinmetric``, the Live rows or the simulation's (CYB-5280: a binding only lends a slot its unit; recorded data is looked at in Replay). The ``source`` and ``include_sim`` parameters of earlier clients are ignored. Sizes are whole numbers in fixed ranges: ``window_readings`` 1-100, ``window_duration`` 10 s to 24 h, ``max_age_seconds`` 10 s to 30 days. Values outside them or more than 32 metrics are a 422 naming the problem.  ``metric_select`` ``pick`` (default) reads ``metrics``; ``all`` reads every metric of the twin and ``type`` its sensor slots of ``metric_type``, both resolved when the window is read.  ``read=since_last_run`` and ``min_new_readings`` continue the stream of the workflow node ``node_uuid`` (which the caller must be able to read), keyed by ``(execution_uuid, node_uuid)`` so a retried edge read, and every Loop iteration of the run, gets the run's window back (``activation_index`` is accepted and not used). Advancing that stream needs write access to the workflow or to this twin; any other reader gets a peek, the window with nothing moved, ``ready`` false and ``cursor.peek`` set.
+
+        :param uuid: (required)
+        :type uuid: str
+        :param metrics:
+        :type metrics: List[str]
+        :param metric_select:
+        :type metric_select: str
+        :param metric_type:
+        :type metric_type: str
+        :param window_readings:
+        :type window_readings: int
+        :param window_duration:
+        :type window_duration: int
+        :param max_age_seconds:
+        :type max_age_seconds: int
+        :param mode:
+        :type mode: str
+        :param read:
+        :type read: str
+        :param min_new_readings:
+        :type min_new_readings: int
+        :param node_uuid:
+        :type node_uuid: str
+        :param execution_uuid:
+        :type execution_uuid: str
+        :param activation_index:
+        :type activation_index: int
+        :param _request_timeout: timeout setting for this request. If one
+                                 number provided, it will be total request
+                                 timeout. It can also be a pair (tuple) of
+                                 (connection, read) timeouts.
+        :type _request_timeout: int, tuple(int, int), optional
+        :param _request_auth: set to override the auth_settings for an a single
+                              request; this effectively ignores the
+                              authentication in the spec for a single request.
+        :type _request_auth: dict, optional
+        :param _content_type: force content-type for the request.
+        :type _content_type: str, Optional
+        :param _headers: set to override the headers for a single
+                         request; this effectively ignores the headers
+                         in the spec for a single request.
+        :type _headers: dict, optional
+        :param _host_index: set to override the host_index for a single
+                            request; this effectively ignores the host_index
+                            in the spec for a single request.
+        :type _host_index: int, optional
+        :return: Returns the result object.
+        """ # noqa: E501
+
+        _param = self._src_app_api_twins_get_twin_metrics_window_serialize(
+            uuid=uuid,
+            metrics=metrics,
+            metric_select=metric_select,
+            metric_type=metric_type,
+            window_readings=window_readings,
+            window_duration=window_duration,
+            max_age_seconds=max_age_seconds,
+            mode=mode,
+            read=read,
+            min_new_readings=min_new_readings,
+            node_uuid=node_uuid,
+            execution_uuid=execution_uuid,
+            activation_index=activation_index,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': None,
+        }
+        response_data = self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout
+        )
+        response_data.read()
+        return self.api_client.response_deserialize(
+            response_data=response_data,
+            response_types_map=_response_types_map,
+        ).data
+
+
+    @validate_call
+    def src_app_api_twins_get_twin_metrics_window_with_http_info(
+        self,
+        uuid: StrictStr,
+        metrics: Optional[List[StrictStr]] = None,
+        metric_select: Optional[StrictStr] = None,
+        metric_type: Optional[StrictStr] = None,
+        window_readings: Optional[StrictInt] = None,
+        window_duration: Optional[StrictInt] = None,
+        max_age_seconds: Optional[StrictInt] = None,
+        mode: Optional[StrictStr] = None,
+        read: Optional[StrictStr] = None,
+        min_new_readings: Optional[StrictInt] = None,
+        node_uuid: Optional[StrictStr] = None,
+        execution_uuid: Optional[StrictStr] = None,
+        activation_index: Optional[StrictInt] = None,
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> ApiResponse[None]:
+        """Get Twin Metrics Window
+
+        The twin's last readings per metric: the Data Source Metrics window.  What an edge workflow's Metrics window calls; the cloud runner reads the same function (``src.lib.data_windows.metrics_window``). ``mode`` is the run's, ``live`` (default) or ``simulation``: every metric is read from ``app_twinmetric``, the Live rows or the simulation's (CYB-5280: a binding only lends a slot its unit; recorded data is looked at in Replay). The ``source`` and ``include_sim`` parameters of earlier clients are ignored. Sizes are whole numbers in fixed ranges: ``window_readings`` 1-100, ``window_duration`` 10 s to 24 h, ``max_age_seconds`` 10 s to 30 days. Values outside them or more than 32 metrics are a 422 naming the problem.  ``metric_select`` ``pick`` (default) reads ``metrics``; ``all`` reads every metric of the twin and ``type`` its sensor slots of ``metric_type``, both resolved when the window is read.  ``read=since_last_run`` and ``min_new_readings`` continue the stream of the workflow node ``node_uuid`` (which the caller must be able to read), keyed by ``(execution_uuid, node_uuid)`` so a retried edge read, and every Loop iteration of the run, gets the run's window back (``activation_index`` is accepted and not used). Advancing that stream needs write access to the workflow or to this twin; any other reader gets a peek, the window with nothing moved, ``ready`` false and ``cursor.peek`` set.
+
+        :param uuid: (required)
+        :type uuid: str
+        :param metrics:
+        :type metrics: List[str]
+        :param metric_select:
+        :type metric_select: str
+        :param metric_type:
+        :type metric_type: str
+        :param window_readings:
+        :type window_readings: int
+        :param window_duration:
+        :type window_duration: int
+        :param max_age_seconds:
+        :type max_age_seconds: int
+        :param mode:
+        :type mode: str
+        :param read:
+        :type read: str
+        :param min_new_readings:
+        :type min_new_readings: int
+        :param node_uuid:
+        :type node_uuid: str
+        :param execution_uuid:
+        :type execution_uuid: str
+        :param activation_index:
+        :type activation_index: int
+        :param _request_timeout: timeout setting for this request. If one
+                                 number provided, it will be total request
+                                 timeout. It can also be a pair (tuple) of
+                                 (connection, read) timeouts.
+        :type _request_timeout: int, tuple(int, int), optional
+        :param _request_auth: set to override the auth_settings for an a single
+                              request; this effectively ignores the
+                              authentication in the spec for a single request.
+        :type _request_auth: dict, optional
+        :param _content_type: force content-type for the request.
+        :type _content_type: str, Optional
+        :param _headers: set to override the headers for a single
+                         request; this effectively ignores the headers
+                         in the spec for a single request.
+        :type _headers: dict, optional
+        :param _host_index: set to override the host_index for a single
+                            request; this effectively ignores the host_index
+                            in the spec for a single request.
+        :type _host_index: int, optional
+        :return: Returns the result object.
+        """ # noqa: E501
+
+        _param = self._src_app_api_twins_get_twin_metrics_window_serialize(
+            uuid=uuid,
+            metrics=metrics,
+            metric_select=metric_select,
+            metric_type=metric_type,
+            window_readings=window_readings,
+            window_duration=window_duration,
+            max_age_seconds=max_age_seconds,
+            mode=mode,
+            read=read,
+            min_new_readings=min_new_readings,
+            node_uuid=node_uuid,
+            execution_uuid=execution_uuid,
+            activation_index=activation_index,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': None,
+        }
+        response_data = self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout
+        )
+        response_data.read()
+        return self.api_client.response_deserialize(
+            response_data=response_data,
+            response_types_map=_response_types_map,
+        )
+
+
+    @validate_call
+    def src_app_api_twins_get_twin_metrics_window_without_preload_content(
+        self,
+        uuid: StrictStr,
+        metrics: Optional[List[StrictStr]] = None,
+        metric_select: Optional[StrictStr] = None,
+        metric_type: Optional[StrictStr] = None,
+        window_readings: Optional[StrictInt] = None,
+        window_duration: Optional[StrictInt] = None,
+        max_age_seconds: Optional[StrictInt] = None,
+        mode: Optional[StrictStr] = None,
+        read: Optional[StrictStr] = None,
+        min_new_readings: Optional[StrictInt] = None,
+        node_uuid: Optional[StrictStr] = None,
+        execution_uuid: Optional[StrictStr] = None,
+        activation_index: Optional[StrictInt] = None,
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> RESTResponseType:
+        """Get Twin Metrics Window
+
+        The twin's last readings per metric: the Data Source Metrics window.  What an edge workflow's Metrics window calls; the cloud runner reads the same function (``src.lib.data_windows.metrics_window``). ``mode`` is the run's, ``live`` (default) or ``simulation``: every metric is read from ``app_twinmetric``, the Live rows or the simulation's (CYB-5280: a binding only lends a slot its unit; recorded data is looked at in Replay). The ``source`` and ``include_sim`` parameters of earlier clients are ignored. Sizes are whole numbers in fixed ranges: ``window_readings`` 1-100, ``window_duration`` 10 s to 24 h, ``max_age_seconds`` 10 s to 30 days. Values outside them or more than 32 metrics are a 422 naming the problem.  ``metric_select`` ``pick`` (default) reads ``metrics``; ``all`` reads every metric of the twin and ``type`` its sensor slots of ``metric_type``, both resolved when the window is read.  ``read=since_last_run`` and ``min_new_readings`` continue the stream of the workflow node ``node_uuid`` (which the caller must be able to read), keyed by ``(execution_uuid, node_uuid)`` so a retried edge read, and every Loop iteration of the run, gets the run's window back (``activation_index`` is accepted and not used). Advancing that stream needs write access to the workflow or to this twin; any other reader gets a peek, the window with nothing moved, ``ready`` false and ``cursor.peek`` set.
+
+        :param uuid: (required)
+        :type uuid: str
+        :param metrics:
+        :type metrics: List[str]
+        :param metric_select:
+        :type metric_select: str
+        :param metric_type:
+        :type metric_type: str
+        :param window_readings:
+        :type window_readings: int
+        :param window_duration:
+        :type window_duration: int
+        :param max_age_seconds:
+        :type max_age_seconds: int
+        :param mode:
+        :type mode: str
+        :param read:
+        :type read: str
+        :param min_new_readings:
+        :type min_new_readings: int
+        :param node_uuid:
+        :type node_uuid: str
+        :param execution_uuid:
+        :type execution_uuid: str
+        :param activation_index:
+        :type activation_index: int
+        :param _request_timeout: timeout setting for this request. If one
+                                 number provided, it will be total request
+                                 timeout. It can also be a pair (tuple) of
+                                 (connection, read) timeouts.
+        :type _request_timeout: int, tuple(int, int), optional
+        :param _request_auth: set to override the auth_settings for an a single
+                              request; this effectively ignores the
+                              authentication in the spec for a single request.
+        :type _request_auth: dict, optional
+        :param _content_type: force content-type for the request.
+        :type _content_type: str, Optional
+        :param _headers: set to override the headers for a single
+                         request; this effectively ignores the headers
+                         in the spec for a single request.
+        :type _headers: dict, optional
+        :param _host_index: set to override the host_index for a single
+                            request; this effectively ignores the host_index
+                            in the spec for a single request.
+        :type _host_index: int, optional
+        :return: Returns the result object.
+        """ # noqa: E501
+
+        _param = self._src_app_api_twins_get_twin_metrics_window_serialize(
+            uuid=uuid,
+            metrics=metrics,
+            metric_select=metric_select,
+            metric_type=metric_type,
+            window_readings=window_readings,
+            window_duration=window_duration,
+            max_age_seconds=max_age_seconds,
+            mode=mode,
+            read=read,
+            min_new_readings=min_new_readings,
+            node_uuid=node_uuid,
+            execution_uuid=execution_uuid,
+            activation_index=activation_index,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': None,
+        }
+        response_data = self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout
+        )
+        return response_data.response
+
+
+    def _src_app_api_twins_get_twin_metrics_window_serialize(
+        self,
+        uuid,
+        metrics,
+        metric_select,
+        metric_type,
+        window_readings,
+        window_duration,
+        max_age_seconds,
+        mode,
+        read,
+        min_new_readings,
+        node_uuid,
+        execution_uuid,
+        activation_index,
+        _request_auth,
+        _content_type,
+        _headers,
+        _host_index,
+    ) -> RequestSerialized:
+
+        _host = None
+
+        _collection_formats: Dict[str, str] = {
+            'metrics': 'multi',
+        }
+
+        _path_params: Dict[str, str] = {}
+        _query_params: List[Tuple[str, str]] = []
+        _header_params: Dict[str, Optional[str]] = _headers or {}
+        _form_params: List[Tuple[str, str]] = []
+        _files: Dict[
+            str, Union[str, bytes, List[str], List[bytes], List[Tuple[str, bytes]]]
+        ] = {}
+        _body_params: Optional[bytes] = None
+
+        # process the path parameters
+        if uuid is not None:
+            _path_params['uuid'] = uuid
+        # process the query parameters
+        if metrics is not None:
+            
+            _query_params.append(('metrics', metrics))
+            
+        if metric_select is not None:
+            
+            _query_params.append(('metric_select', metric_select))
+            
+        if metric_type is not None:
+            
+            _query_params.append(('metric_type', metric_type))
+            
+        if window_readings is not None:
+            
+            _query_params.append(('window_readings', window_readings))
+            
+        if window_duration is not None:
+            
+            _query_params.append(('window_duration', window_duration))
+            
+        if max_age_seconds is not None:
+            
+            _query_params.append(('max_age_seconds', max_age_seconds))
+            
+        if mode is not None:
+            
+            _query_params.append(('mode', mode))
+            
+        if read is not None:
+            
+            _query_params.append(('read', read))
+            
+        if min_new_readings is not None:
+            
+            _query_params.append(('min_new_readings', min_new_readings))
+            
+        if node_uuid is not None:
+            
+            _query_params.append(('node_uuid', node_uuid))
+            
+        if execution_uuid is not None:
+            
+            _query_params.append(('execution_uuid', execution_uuid))
+            
+        if activation_index is not None:
+            
+            _query_params.append(('activation_index', activation_index))
+            
+        # process the header parameters
+        # process the form parameters
+        # process the body parameter
+
+
+
+
+        # authentication setting
+        _auth_settings: List[str] = [
+            'CustomTokenAuthentication'
+        ]
+
+        return self.api_client.param_serialize(
+            method='GET',
+            resource_path='/api/v1/twins/{uuid}/metrics/window',
             path_params=_path_params,
             query_params=_query_params,
             header_params=_header_params,
@@ -150931,7 +155362,7 @@ class DefaultApi:
     ) -> List[TwinConnectionEventSchema]:
         """Get Twin Recordings
 
-        Get all recordings for a twin. Returns TWIN_RECORDING_INFO events (parquet recordings) for camera twins. Only returns recordings that have mp4_path (camera recordings). Includes signed_url in metadata for each recording.
+        Get all recordings for a twin, newest first.  Camera recordings that have an MP4 (with ``signed_url`` in ``metadata``) and completed fMP4 parts (with their playlist routes). Depth map and pointcloud RGB recordings are listed as their own items with their bounds; their signed chunks come from ``GET /twins/recordings/{uuid}`` (or the recording's ``/data``).  Both tables whatever ``VIDEO_RECORDING_CONTAINER`` says (D-122), one item per recording, each with its ``origin``.
 
         :param uuid: (required)
         :type uuid: str
@@ -150998,7 +155429,7 @@ class DefaultApi:
     ) -> ApiResponse[List[TwinConnectionEventSchema]]:
         """Get Twin Recordings
 
-        Get all recordings for a twin. Returns TWIN_RECORDING_INFO events (parquet recordings) for camera twins. Only returns recordings that have mp4_path (camera recordings). Includes signed_url in metadata for each recording.
+        Get all recordings for a twin, newest first.  Camera recordings that have an MP4 (with ``signed_url`` in ``metadata``) and completed fMP4 parts (with their playlist routes). Depth map and pointcloud RGB recordings are listed as their own items with their bounds; their signed chunks come from ``GET /twins/recordings/{uuid}`` (or the recording's ``/data``).  Both tables whatever ``VIDEO_RECORDING_CONTAINER`` says (D-122), one item per recording, each with its ``origin``.
 
         :param uuid: (required)
         :type uuid: str
@@ -151065,7 +155496,7 @@ class DefaultApi:
     ) -> RESTResponseType:
         """Get Twin Recordings
 
-        Get all recordings for a twin. Returns TWIN_RECORDING_INFO events (parquet recordings) for camera twins. Only returns recordings that have mp4_path (camera recordings). Includes signed_url in metadata for each recording.
+        Get all recordings for a twin, newest first.  Camera recordings that have an MP4 (with ``signed_url`` in ``metadata``) and completed fMP4 parts (with their playlist routes). Depth map and pointcloud RGB recordings are listed as their own items with their bounds; their signed chunks come from ``GET /twins/recordings/{uuid}`` (or the recording's ``/data``).  Both tables whatever ``VIDEO_RECORDING_CONTAINER`` says (D-122), one item per recording, each with its ``origin``.
 
         :param uuid: (required)
         :type uuid: str
@@ -151460,7 +155891,7 @@ class DefaultApi:
     ) -> TwinTelemetryQueryResponseSchema:
         """Get Twin Telemetry
 
-        Get persisted telemetry rows for a twin.  Query params: - start: inclusive start datetime (ISO format) - end: inclusive end datetime (ISO format) - event_types: optional comma-separated TelemetryEvent values - sensor_id: exact metadata.sensor_id; unlabelled twin-wide events are excluded - limit: max rows to return (default 100, max 10000) - offset: number of rows to skip - order: \"asc\" from the start of the window, \"desc\" from its end  ``order`` decides which rows a narrow ``limit`` keeps as well as how they are sorted. A live view polling a rolling 24h window wants ``desc``: under ``asc`` the cap is spent on the oldest rows and nothing recent comes back.
+        Get persisted telemetry rows for a twin.  Query params: - start: inclusive start datetime (ISO format) - end: inclusive end datetime (ISO format) - event_types: optional comma-separated TelemetryEvent values - sensor_id: exact metadata.sensor_id; unlabelled twin-wide events are excluded - limit: max rows to return (default 100, max 10000) - offset: number of rows to skip - order: \"asc\" from the start of the window, \"desc\" from its end  ``order`` decides which rows a narrow ``limit`` keeps as well as how they are sorted. A live view polling a rolling 24h window wants ``desc``: under ``asc`` the cap is spent on the oldest rows and nothing recent comes back.  Stored metrics messages (``twin_metrics_update``, what Replay's Cyberwave-data series read) are stored as sent and read with the history's rules (store raw, filter on read: replay_feed README §19): each comes without the slots switched off when it was received, in its mode, and a simulation's message received outside the simulation runs of the twin's environment is left out (``twin_values.metrics_message_as_read``, ``simulated_metrics_in_runs``). Received is the row's ``ingestion_timestamp``, else its ``timestamp``.
 
         :param uuid: (required)
         :type uuid: str
@@ -151555,7 +155986,7 @@ class DefaultApi:
     ) -> ApiResponse[TwinTelemetryQueryResponseSchema]:
         """Get Twin Telemetry
 
-        Get persisted telemetry rows for a twin.  Query params: - start: inclusive start datetime (ISO format) - end: inclusive end datetime (ISO format) - event_types: optional comma-separated TelemetryEvent values - sensor_id: exact metadata.sensor_id; unlabelled twin-wide events are excluded - limit: max rows to return (default 100, max 10000) - offset: number of rows to skip - order: \"asc\" from the start of the window, \"desc\" from its end  ``order`` decides which rows a narrow ``limit`` keeps as well as how they are sorted. A live view polling a rolling 24h window wants ``desc``: under ``asc`` the cap is spent on the oldest rows and nothing recent comes back.
+        Get persisted telemetry rows for a twin.  Query params: - start: inclusive start datetime (ISO format) - end: inclusive end datetime (ISO format) - event_types: optional comma-separated TelemetryEvent values - sensor_id: exact metadata.sensor_id; unlabelled twin-wide events are excluded - limit: max rows to return (default 100, max 10000) - offset: number of rows to skip - order: \"asc\" from the start of the window, \"desc\" from its end  ``order`` decides which rows a narrow ``limit`` keeps as well as how they are sorted. A live view polling a rolling 24h window wants ``desc``: under ``asc`` the cap is spent on the oldest rows and nothing recent comes back.  Stored metrics messages (``twin_metrics_update``, what Replay's Cyberwave-data series read) are stored as sent and read with the history's rules (store raw, filter on read: replay_feed README §19): each comes without the slots switched off when it was received, in its mode, and a simulation's message received outside the simulation runs of the twin's environment is left out (``twin_values.metrics_message_as_read``, ``simulated_metrics_in_runs``). Received is the row's ``ingestion_timestamp``, else its ``timestamp``.
 
         :param uuid: (required)
         :type uuid: str
@@ -151650,7 +156081,7 @@ class DefaultApi:
     ) -> RESTResponseType:
         """Get Twin Telemetry
 
-        Get persisted telemetry rows for a twin.  Query params: - start: inclusive start datetime (ISO format) - end: inclusive end datetime (ISO format) - event_types: optional comma-separated TelemetryEvent values - sensor_id: exact metadata.sensor_id; unlabelled twin-wide events are excluded - limit: max rows to return (default 100, max 10000) - offset: number of rows to skip - order: \"asc\" from the start of the window, \"desc\" from its end  ``order`` decides which rows a narrow ``limit`` keeps as well as how they are sorted. A live view polling a rolling 24h window wants ``desc``: under ``asc`` the cap is spent on the oldest rows and nothing recent comes back.
+        Get persisted telemetry rows for a twin.  Query params: - start: inclusive start datetime (ISO format) - end: inclusive end datetime (ISO format) - event_types: optional comma-separated TelemetryEvent values - sensor_id: exact metadata.sensor_id; unlabelled twin-wide events are excluded - limit: max rows to return (default 100, max 10000) - offset: number of rows to skip - order: \"asc\" from the start of the window, \"desc\" from its end  ``order`` decides which rows a narrow ``limit`` keeps as well as how they are sorted. A live view polling a rolling 24h window wants ``desc``: under ``asc`` the cap is spent on the oldest rows and nothing recent comes back.  Stored metrics messages (``twin_metrics_update``, what Replay's Cyberwave-data series read) are stored as sent and read with the history's rules (store raw, filter on read: replay_feed README §19): each comes without the slots switched off when it was received, in its mode, and a simulation's message received outside the simulation runs of the twin's environment is left out (``twin_values.metrics_message_as_read``, ``simulated_metrics_in_runs``). Received is the row's ``ingestion_timestamp``, else its ``timestamp``.
 
         :param uuid: (required)
         :type uuid: str
@@ -152945,6 +157376,9 @@ class DefaultApi:
     @validate_call
     def src_app_api_twins_list_all_twins(
         self,
+        include_universal_schema: Optional[StrictBool] = None,
+        limit: Optional[Annotated[int, Field(le=500, strict=True, ge=1)]] = None,
+        offset: Optional[Annotated[int, Field(le=1000000, strict=True, ge=0)]] = None,
         _request_timeout: Union[
             None,
             Annotated[StrictFloat, Field(gt=0)],
@@ -152960,7 +157394,14 @@ class DefaultApi:
     ) -> List[TwinSchema]:
         """List All Twins
 
+        List the twins in the caller's workspaces, in creation order.  ``include_universal_schema=false`` leaves ``universal_schema`` out of each row: it is most of a robot's row and no list view renders it. ``limit`` and ``offset`` page through the list; without ``limit`` every twin is returned.
 
+        :param include_universal_schema:
+        :type include_universal_schema: bool
+        :param limit:
+        :type limit: int
+        :param offset:
+        :type offset: int
         :param _request_timeout: timeout setting for this request. If one
                                  number provided, it will be total request
                                  timeout. It can also be a pair (tuple) of
@@ -152984,6 +157425,9 @@ class DefaultApi:
         """ # noqa: E501
 
         _param = self._src_app_api_twins_list_all_twins_serialize(
+            include_universal_schema=include_universal_schema,
+            limit=limit,
+            offset=offset,
             _request_auth=_request_auth,
             _content_type=_content_type,
             _headers=_headers,
@@ -153007,6 +157451,9 @@ class DefaultApi:
     @validate_call
     def src_app_api_twins_list_all_twins_with_http_info(
         self,
+        include_universal_schema: Optional[StrictBool] = None,
+        limit: Optional[Annotated[int, Field(le=500, strict=True, ge=1)]] = None,
+        offset: Optional[Annotated[int, Field(le=1000000, strict=True, ge=0)]] = None,
         _request_timeout: Union[
             None,
             Annotated[StrictFloat, Field(gt=0)],
@@ -153022,7 +157469,14 @@ class DefaultApi:
     ) -> ApiResponse[List[TwinSchema]]:
         """List All Twins
 
+        List the twins in the caller's workspaces, in creation order.  ``include_universal_schema=false`` leaves ``universal_schema`` out of each row: it is most of a robot's row and no list view renders it. ``limit`` and ``offset`` page through the list; without ``limit`` every twin is returned.
 
+        :param include_universal_schema:
+        :type include_universal_schema: bool
+        :param limit:
+        :type limit: int
+        :param offset:
+        :type offset: int
         :param _request_timeout: timeout setting for this request. If one
                                  number provided, it will be total request
                                  timeout. It can also be a pair (tuple) of
@@ -153046,6 +157500,9 @@ class DefaultApi:
         """ # noqa: E501
 
         _param = self._src_app_api_twins_list_all_twins_serialize(
+            include_universal_schema=include_universal_schema,
+            limit=limit,
+            offset=offset,
             _request_auth=_request_auth,
             _content_type=_content_type,
             _headers=_headers,
@@ -153069,6 +157526,9 @@ class DefaultApi:
     @validate_call
     def src_app_api_twins_list_all_twins_without_preload_content(
         self,
+        include_universal_schema: Optional[StrictBool] = None,
+        limit: Optional[Annotated[int, Field(le=500, strict=True, ge=1)]] = None,
+        offset: Optional[Annotated[int, Field(le=1000000, strict=True, ge=0)]] = None,
         _request_timeout: Union[
             None,
             Annotated[StrictFloat, Field(gt=0)],
@@ -153084,7 +157544,14 @@ class DefaultApi:
     ) -> RESTResponseType:
         """List All Twins
 
+        List the twins in the caller's workspaces, in creation order.  ``include_universal_schema=false`` leaves ``universal_schema`` out of each row: it is most of a robot's row and no list view renders it. ``limit`` and ``offset`` page through the list; without ``limit`` every twin is returned.
 
+        :param include_universal_schema:
+        :type include_universal_schema: bool
+        :param limit:
+        :type limit: int
+        :param offset:
+        :type offset: int
         :param _request_timeout: timeout setting for this request. If one
                                  number provided, it will be total request
                                  timeout. It can also be a pair (tuple) of
@@ -153108,6 +157575,9 @@ class DefaultApi:
         """ # noqa: E501
 
         _param = self._src_app_api_twins_list_all_twins_serialize(
+            include_universal_schema=include_universal_schema,
+            limit=limit,
+            offset=offset,
             _request_auth=_request_auth,
             _content_type=_content_type,
             _headers=_headers,
@@ -153126,6 +157596,9 @@ class DefaultApi:
 
     def _src_app_api_twins_list_all_twins_serialize(
         self,
+        include_universal_schema,
+        limit,
+        offset,
         _request_auth,
         _content_type,
         _headers,
@@ -153148,6 +157621,18 @@ class DefaultApi:
 
         # process the path parameters
         # process the query parameters
+        if include_universal_schema is not None:
+            
+            _query_params.append(('include_universal_schema', include_universal_schema))
+            
+        if limit is not None:
+            
+            _query_params.append(('limit', limit))
+            
+        if offset is not None:
+            
+            _query_params.append(('offset', offset))
+            
         # process the header parameters
         # process the form parameters
         # process the body parameter
@@ -154231,6 +158716,387 @@ class DefaultApi:
         return self.api_client.param_serialize(
             method='GET',
             resource_path='/api/v1/twins/{uuid}/spatial-filter-zones',
+            path_params=_path_params,
+            query_params=_query_params,
+            header_params=_header_params,
+            body=_body_params,
+            post_params=_form_params,
+            files=_files,
+            auth_settings=_auth_settings,
+            collection_formats=_collection_formats,
+            _host=_host,
+            _request_auth=_request_auth
+        )
+
+
+
+
+    @validate_call
+    def src_app_api_twins_metrics_history_get_twin_metrics_history(
+        self,
+        uuid: StrictStr,
+        names: List[Optional[StrictStr]],
+        start: StrictStr,
+        end: StrictStr,
+        mode: Optional[StrictStr] = None,
+        limit: Optional[Annotated[int, Field(le=1000, strict=True, ge=1)]] = None,
+        cursor: Optional[StrictStr] = None,
+        include_previous: Optional[StrictBool] = None,
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> Dict[str, object]:
+        """Get Twin Metrics History
+
+        The twin's stored values of ``names`` between ``start`` and ``end``.  ``names``: channel or sensor names, comma-separated or repeated, at most 50. ``start`` and ``end`` (ISO-8601; without an offset, UTC) bound the values' own times, both included. ``mode``: ``live`` (default) or ``simulation``.  Returns ``twin_uuid``, ``mode``, ``items``, ``previous``, ``next_cursor`` and ``has_more``. Each item has ``name``, ``value``, ``unit``, ``quality``, ``at`` and ``kind``; they come oldest first across the names (by their time, then as stored), at most ``limit`` (default 100, at most 1,000). Pass ``next_cursor`` as ``cursor``, with the same names, window and mode, for the next page; it is null on the last one. With ``include_previous``, ``previous`` maps each name to its last value before ``start`` (a name without one is left out), so a state channel's value at ``start`` is known; else it is empty.  The rules of the latest values, value by value, by when each was received: a value received while its sensor was switched off is left out, in Simulation one counts only when received inside a simulation run of the twin's environment, and a list or an object is never a sensor's value. Whether a name is a sensor, its declared unit and ``observed`` quality come from the twin as it is now. 422 for unknown names (none given, or more than 50), mode, times (not ISO-8601, or outside 2001 to ten years from now: no value is stored outside) or cursor, or ``end`` before ``start``; 503 when the previous values take longer than the database allows them (``twin_values.PROBE_TIMEOUT_SECONDS``).
+
+        :param uuid: (required)
+        :type uuid: str
+        :param names: (required)
+        :type names: List[Optional[str]]
+        :param start: (required)
+        :type start: str
+        :param end: (required)
+        :type end: str
+        :param mode:
+        :type mode: str
+        :param limit:
+        :type limit: int
+        :param cursor:
+        :type cursor: str
+        :param include_previous:
+        :type include_previous: bool
+        :param _request_timeout: timeout setting for this request. If one
+                                 number provided, it will be total request
+                                 timeout. It can also be a pair (tuple) of
+                                 (connection, read) timeouts.
+        :type _request_timeout: int, tuple(int, int), optional
+        :param _request_auth: set to override the auth_settings for an a single
+                              request; this effectively ignores the
+                              authentication in the spec for a single request.
+        :type _request_auth: dict, optional
+        :param _content_type: force content-type for the request.
+        :type _content_type: str, Optional
+        :param _headers: set to override the headers for a single
+                         request; this effectively ignores the headers
+                         in the spec for a single request.
+        :type _headers: dict, optional
+        :param _host_index: set to override the host_index for a single
+                            request; this effectively ignores the host_index
+                            in the spec for a single request.
+        :type _host_index: int, optional
+        :return: Returns the result object.
+        """ # noqa: E501
+
+        _param = self._src_app_api_twins_metrics_history_get_twin_metrics_history_serialize(
+            uuid=uuid,
+            names=names,
+            start=start,
+            end=end,
+            mode=mode,
+            limit=limit,
+            cursor=cursor,
+            include_previous=include_previous,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': "Dict[str, object]",
+        }
+        response_data = self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout
+        )
+        response_data.read()
+        return self.api_client.response_deserialize(
+            response_data=response_data,
+            response_types_map=_response_types_map,
+        ).data
+
+
+    @validate_call
+    def src_app_api_twins_metrics_history_get_twin_metrics_history_with_http_info(
+        self,
+        uuid: StrictStr,
+        names: List[Optional[StrictStr]],
+        start: StrictStr,
+        end: StrictStr,
+        mode: Optional[StrictStr] = None,
+        limit: Optional[Annotated[int, Field(le=1000, strict=True, ge=1)]] = None,
+        cursor: Optional[StrictStr] = None,
+        include_previous: Optional[StrictBool] = None,
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> ApiResponse[Dict[str, object]]:
+        """Get Twin Metrics History
+
+        The twin's stored values of ``names`` between ``start`` and ``end``.  ``names``: channel or sensor names, comma-separated or repeated, at most 50. ``start`` and ``end`` (ISO-8601; without an offset, UTC) bound the values' own times, both included. ``mode``: ``live`` (default) or ``simulation``.  Returns ``twin_uuid``, ``mode``, ``items``, ``previous``, ``next_cursor`` and ``has_more``. Each item has ``name``, ``value``, ``unit``, ``quality``, ``at`` and ``kind``; they come oldest first across the names (by their time, then as stored), at most ``limit`` (default 100, at most 1,000). Pass ``next_cursor`` as ``cursor``, with the same names, window and mode, for the next page; it is null on the last one. With ``include_previous``, ``previous`` maps each name to its last value before ``start`` (a name without one is left out), so a state channel's value at ``start`` is known; else it is empty.  The rules of the latest values, value by value, by when each was received: a value received while its sensor was switched off is left out, in Simulation one counts only when received inside a simulation run of the twin's environment, and a list or an object is never a sensor's value. Whether a name is a sensor, its declared unit and ``observed`` quality come from the twin as it is now. 422 for unknown names (none given, or more than 50), mode, times (not ISO-8601, or outside 2001 to ten years from now: no value is stored outside) or cursor, or ``end`` before ``start``; 503 when the previous values take longer than the database allows them (``twin_values.PROBE_TIMEOUT_SECONDS``).
+
+        :param uuid: (required)
+        :type uuid: str
+        :param names: (required)
+        :type names: List[Optional[str]]
+        :param start: (required)
+        :type start: str
+        :param end: (required)
+        :type end: str
+        :param mode:
+        :type mode: str
+        :param limit:
+        :type limit: int
+        :param cursor:
+        :type cursor: str
+        :param include_previous:
+        :type include_previous: bool
+        :param _request_timeout: timeout setting for this request. If one
+                                 number provided, it will be total request
+                                 timeout. It can also be a pair (tuple) of
+                                 (connection, read) timeouts.
+        :type _request_timeout: int, tuple(int, int), optional
+        :param _request_auth: set to override the auth_settings for an a single
+                              request; this effectively ignores the
+                              authentication in the spec for a single request.
+        :type _request_auth: dict, optional
+        :param _content_type: force content-type for the request.
+        :type _content_type: str, Optional
+        :param _headers: set to override the headers for a single
+                         request; this effectively ignores the headers
+                         in the spec for a single request.
+        :type _headers: dict, optional
+        :param _host_index: set to override the host_index for a single
+                            request; this effectively ignores the host_index
+                            in the spec for a single request.
+        :type _host_index: int, optional
+        :return: Returns the result object.
+        """ # noqa: E501
+
+        _param = self._src_app_api_twins_metrics_history_get_twin_metrics_history_serialize(
+            uuid=uuid,
+            names=names,
+            start=start,
+            end=end,
+            mode=mode,
+            limit=limit,
+            cursor=cursor,
+            include_previous=include_previous,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': "Dict[str, object]",
+        }
+        response_data = self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout
+        )
+        response_data.read()
+        return self.api_client.response_deserialize(
+            response_data=response_data,
+            response_types_map=_response_types_map,
+        )
+
+
+    @validate_call
+    def src_app_api_twins_metrics_history_get_twin_metrics_history_without_preload_content(
+        self,
+        uuid: StrictStr,
+        names: List[Optional[StrictStr]],
+        start: StrictStr,
+        end: StrictStr,
+        mode: Optional[StrictStr] = None,
+        limit: Optional[Annotated[int, Field(le=1000, strict=True, ge=1)]] = None,
+        cursor: Optional[StrictStr] = None,
+        include_previous: Optional[StrictBool] = None,
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> RESTResponseType:
+        """Get Twin Metrics History
+
+        The twin's stored values of ``names`` between ``start`` and ``end``.  ``names``: channel or sensor names, comma-separated or repeated, at most 50. ``start`` and ``end`` (ISO-8601; without an offset, UTC) bound the values' own times, both included. ``mode``: ``live`` (default) or ``simulation``.  Returns ``twin_uuid``, ``mode``, ``items``, ``previous``, ``next_cursor`` and ``has_more``. Each item has ``name``, ``value``, ``unit``, ``quality``, ``at`` and ``kind``; they come oldest first across the names (by their time, then as stored), at most ``limit`` (default 100, at most 1,000). Pass ``next_cursor`` as ``cursor``, with the same names, window and mode, for the next page; it is null on the last one. With ``include_previous``, ``previous`` maps each name to its last value before ``start`` (a name without one is left out), so a state channel's value at ``start`` is known; else it is empty.  The rules of the latest values, value by value, by when each was received: a value received while its sensor was switched off is left out, in Simulation one counts only when received inside a simulation run of the twin's environment, and a list or an object is never a sensor's value. Whether a name is a sensor, its declared unit and ``observed`` quality come from the twin as it is now. 422 for unknown names (none given, or more than 50), mode, times (not ISO-8601, or outside 2001 to ten years from now: no value is stored outside) or cursor, or ``end`` before ``start``; 503 when the previous values take longer than the database allows them (``twin_values.PROBE_TIMEOUT_SECONDS``).
+
+        :param uuid: (required)
+        :type uuid: str
+        :param names: (required)
+        :type names: List[Optional[str]]
+        :param start: (required)
+        :type start: str
+        :param end: (required)
+        :type end: str
+        :param mode:
+        :type mode: str
+        :param limit:
+        :type limit: int
+        :param cursor:
+        :type cursor: str
+        :param include_previous:
+        :type include_previous: bool
+        :param _request_timeout: timeout setting for this request. If one
+                                 number provided, it will be total request
+                                 timeout. It can also be a pair (tuple) of
+                                 (connection, read) timeouts.
+        :type _request_timeout: int, tuple(int, int), optional
+        :param _request_auth: set to override the auth_settings for an a single
+                              request; this effectively ignores the
+                              authentication in the spec for a single request.
+        :type _request_auth: dict, optional
+        :param _content_type: force content-type for the request.
+        :type _content_type: str, Optional
+        :param _headers: set to override the headers for a single
+                         request; this effectively ignores the headers
+                         in the spec for a single request.
+        :type _headers: dict, optional
+        :param _host_index: set to override the host_index for a single
+                            request; this effectively ignores the host_index
+                            in the spec for a single request.
+        :type _host_index: int, optional
+        :return: Returns the result object.
+        """ # noqa: E501
+
+        _param = self._src_app_api_twins_metrics_history_get_twin_metrics_history_serialize(
+            uuid=uuid,
+            names=names,
+            start=start,
+            end=end,
+            mode=mode,
+            limit=limit,
+            cursor=cursor,
+            include_previous=include_previous,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': "Dict[str, object]",
+        }
+        response_data = self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout
+        )
+        return response_data.response
+
+
+    def _src_app_api_twins_metrics_history_get_twin_metrics_history_serialize(
+        self,
+        uuid,
+        names,
+        start,
+        end,
+        mode,
+        limit,
+        cursor,
+        include_previous,
+        _request_auth,
+        _content_type,
+        _headers,
+        _host_index,
+    ) -> RequestSerialized:
+
+        _host = None
+
+        _collection_formats: Dict[str, str] = {
+            'names': 'multi',
+        }
+
+        _path_params: Dict[str, str] = {}
+        _query_params: List[Tuple[str, str]] = []
+        _header_params: Dict[str, Optional[str]] = _headers or {}
+        _form_params: List[Tuple[str, str]] = []
+        _files: Dict[
+            str, Union[str, bytes, List[str], List[bytes], List[Tuple[str, bytes]]]
+        ] = {}
+        _body_params: Optional[bytes] = None
+
+        # process the path parameters
+        if uuid is not None:
+            _path_params['uuid'] = uuid
+        # process the query parameters
+        if names is not None:
+            
+            _query_params.append(('names', names))
+            
+        if start is not None:
+            
+            _query_params.append(('start', start))
+            
+        if end is not None:
+            
+            _query_params.append(('end', end))
+            
+        if mode is not None:
+            
+            _query_params.append(('mode', mode))
+            
+        if limit is not None:
+            
+            _query_params.append(('limit', limit))
+            
+        if cursor is not None:
+            
+            _query_params.append(('cursor', cursor))
+            
+        if include_previous is not None:
+            
+            _query_params.append(('include_previous', include_previous))
+            
+        # process the header parameters
+        # process the form parameters
+        # process the body parameter
+
+
+        # set the HTTP header `Accept`
+        if 'Accept' not in _header_params:
+            _header_params['Accept'] = self.api_client.select_header_accept(
+                [
+                    'application/json'
+                ]
+            )
+
+
+        # authentication setting
+        _auth_settings: List[str] = [
+            'CustomTokenAuthentication'
+        ]
+
+        return self.api_client.param_serialize(
+            method='GET',
+            resource_path='/api/v1/twins/{uuid}/metrics/history',
             path_params=_path_params,
             query_params=_query_params,
             header_params=_header_params,
@@ -155455,7 +160321,7 @@ class DefaultApi:
     ) -> Dict[str, object]:
         """Patch Twin Universal Schema
 
-        Update the twin's universal schema using JSON Pointer operations.  This allows editing twin-specific schema overrides, such as: - /sensors (array of sensor objects) - /extensions/cyberwave/capabilities  Note: Unlike Asset schema, Twin schema PATCH does NOT update a hash (twin schema is a snapshot, not authoritative).  Body:     {         \"op\": \"add\" | \"replace\",         \"path\": \"/sensors/0/parameters/id\",         \"value\": \"my_camera\"     }  Returns:     {\"schema\": <updated schema>, \"updated\": {\"op\": \"...\", \"path\": \"...\"}}
+        Update the twin's universal schema using JSON Pointer operations.  This allows editing twin-specific schema overrides, such as: - /sensors (array of sensor objects) - /extensions/cyberwave/capabilities  Note: Unlike Asset schema, Twin schema PATCH does NOT update a hash (twin schema is a snapshot, not authoritative).  Body:     {         \"op\": \"add\" | \"replace\" | \"remove\",         \"path\": \"/sensors/0/parameters/id\",         \"value\": \"my_camera\"   # not sent with \"remove\"     }  Returns:     {\"schema\": <updated schema>, \"updated\": {\"op\": \"...\", \"path\": \"...\"}}
 
         :param uuid: (required)
         :type uuid: str
@@ -155526,7 +160392,7 @@ class DefaultApi:
     ) -> ApiResponse[Dict[str, object]]:
         """Patch Twin Universal Schema
 
-        Update the twin's universal schema using JSON Pointer operations.  This allows editing twin-specific schema overrides, such as: - /sensors (array of sensor objects) - /extensions/cyberwave/capabilities  Note: Unlike Asset schema, Twin schema PATCH does NOT update a hash (twin schema is a snapshot, not authoritative).  Body:     {         \"op\": \"add\" | \"replace\",         \"path\": \"/sensors/0/parameters/id\",         \"value\": \"my_camera\"     }  Returns:     {\"schema\": <updated schema>, \"updated\": {\"op\": \"...\", \"path\": \"...\"}}
+        Update the twin's universal schema using JSON Pointer operations.  This allows editing twin-specific schema overrides, such as: - /sensors (array of sensor objects) - /extensions/cyberwave/capabilities  Note: Unlike Asset schema, Twin schema PATCH does NOT update a hash (twin schema is a snapshot, not authoritative).  Body:     {         \"op\": \"add\" | \"replace\" | \"remove\",         \"path\": \"/sensors/0/parameters/id\",         \"value\": \"my_camera\"   # not sent with \"remove\"     }  Returns:     {\"schema\": <updated schema>, \"updated\": {\"op\": \"...\", \"path\": \"...\"}}
 
         :param uuid: (required)
         :type uuid: str
@@ -155597,7 +160463,7 @@ class DefaultApi:
     ) -> RESTResponseType:
         """Patch Twin Universal Schema
 
-        Update the twin's universal schema using JSON Pointer operations.  This allows editing twin-specific schema overrides, such as: - /sensors (array of sensor objects) - /extensions/cyberwave/capabilities  Note: Unlike Asset schema, Twin schema PATCH does NOT update a hash (twin schema is a snapshot, not authoritative).  Body:     {         \"op\": \"add\" | \"replace\",         \"path\": \"/sensors/0/parameters/id\",         \"value\": \"my_camera\"     }  Returns:     {\"schema\": <updated schema>, \"updated\": {\"op\": \"...\", \"path\": \"...\"}}
+        Update the twin's universal schema using JSON Pointer operations.  This allows editing twin-specific schema overrides, such as: - /sensors (array of sensor objects) - /extensions/cyberwave/capabilities  Note: Unlike Asset schema, Twin schema PATCH does NOT update a hash (twin schema is a snapshot, not authoritative).  Body:     {         \"op\": \"add\" | \"replace\" | \"remove\",         \"path\": \"/sensors/0/parameters/id\",         \"value\": \"my_camera\"   # not sent with \"remove\"     }  Returns:     {\"schema\": <updated schema>, \"updated\": {\"op\": \"...\", \"path\": \"...\"}}
 
         :param uuid: (required)
         :type uuid: str
@@ -155729,6 +160595,7 @@ class DefaultApi:
         self,
         uuid: StrictStr,
         twin_universal_schema_batch_patch_schema: TwinUniversalSchemaBatchPatchSchema,
+        preserve_pose: Annotated[Optional[StrictBool], Field(description="Store the pose exactly as sent, for an exact copy of a twin: skip raising a floating twin whose colliders reach below the floor to its standing height. On create it also applies to every component twin of a kit.")] = None,
         _request_timeout: Union[
             None,
             Annotated[StrictFloat, Field(gt=0)],
@@ -155750,6 +160617,8 @@ class DefaultApi:
         :type uuid: str
         :param twin_universal_schema_batch_patch_schema: (required)
         :type twin_universal_schema_batch_patch_schema: TwinUniversalSchemaBatchPatchSchema
+        :param preserve_pose: Store the pose exactly as sent, for an exact copy of a twin: skip raising a floating twin whose colliders reach below the floor to its standing height. On create it also applies to every component twin of a kit.
+        :type preserve_pose: bool
         :param _request_timeout: timeout setting for this request. If one
                                  number provided, it will be total request
                                  timeout. It can also be a pair (tuple) of
@@ -155775,6 +160644,7 @@ class DefaultApi:
         _param = self._src_app_api_twins_patch_twin_universal_schema_batch_serialize(
             uuid=uuid,
             twin_universal_schema_batch_patch_schema=twin_universal_schema_batch_patch_schema,
+            preserve_pose=preserve_pose,
             _request_auth=_request_auth,
             _content_type=_content_type,
             _headers=_headers,
@@ -155802,6 +160672,7 @@ class DefaultApi:
         self,
         uuid: StrictStr,
         twin_universal_schema_batch_patch_schema: TwinUniversalSchemaBatchPatchSchema,
+        preserve_pose: Annotated[Optional[StrictBool], Field(description="Store the pose exactly as sent, for an exact copy of a twin: skip raising a floating twin whose colliders reach below the floor to its standing height. On create it also applies to every component twin of a kit.")] = None,
         _request_timeout: Union[
             None,
             Annotated[StrictFloat, Field(gt=0)],
@@ -155823,6 +160694,8 @@ class DefaultApi:
         :type uuid: str
         :param twin_universal_schema_batch_patch_schema: (required)
         :type twin_universal_schema_batch_patch_schema: TwinUniversalSchemaBatchPatchSchema
+        :param preserve_pose: Store the pose exactly as sent, for an exact copy of a twin: skip raising a floating twin whose colliders reach below the floor to its standing height. On create it also applies to every component twin of a kit.
+        :type preserve_pose: bool
         :param _request_timeout: timeout setting for this request. If one
                                  number provided, it will be total request
                                  timeout. It can also be a pair (tuple) of
@@ -155848,6 +160721,7 @@ class DefaultApi:
         _param = self._src_app_api_twins_patch_twin_universal_schema_batch_serialize(
             uuid=uuid,
             twin_universal_schema_batch_patch_schema=twin_universal_schema_batch_patch_schema,
+            preserve_pose=preserve_pose,
             _request_auth=_request_auth,
             _content_type=_content_type,
             _headers=_headers,
@@ -155875,6 +160749,7 @@ class DefaultApi:
         self,
         uuid: StrictStr,
         twin_universal_schema_batch_patch_schema: TwinUniversalSchemaBatchPatchSchema,
+        preserve_pose: Annotated[Optional[StrictBool], Field(description="Store the pose exactly as sent, for an exact copy of a twin: skip raising a floating twin whose colliders reach below the floor to its standing height. On create it also applies to every component twin of a kit.")] = None,
         _request_timeout: Union[
             None,
             Annotated[StrictFloat, Field(gt=0)],
@@ -155896,6 +160771,8 @@ class DefaultApi:
         :type uuid: str
         :param twin_universal_schema_batch_patch_schema: (required)
         :type twin_universal_schema_batch_patch_schema: TwinUniversalSchemaBatchPatchSchema
+        :param preserve_pose: Store the pose exactly as sent, for an exact copy of a twin: skip raising a floating twin whose colliders reach below the floor to its standing height. On create it also applies to every component twin of a kit.
+        :type preserve_pose: bool
         :param _request_timeout: timeout setting for this request. If one
                                  number provided, it will be total request
                                  timeout. It can also be a pair (tuple) of
@@ -155921,6 +160798,7 @@ class DefaultApi:
         _param = self._src_app_api_twins_patch_twin_universal_schema_batch_serialize(
             uuid=uuid,
             twin_universal_schema_batch_patch_schema=twin_universal_schema_batch_patch_schema,
+            preserve_pose=preserve_pose,
             _request_auth=_request_auth,
             _content_type=_content_type,
             _headers=_headers,
@@ -155943,6 +160821,7 @@ class DefaultApi:
         self,
         uuid,
         twin_universal_schema_batch_patch_schema,
+        preserve_pose,
         _request_auth,
         _content_type,
         _headers,
@@ -155967,6 +160846,10 @@ class DefaultApi:
         if uuid is not None:
             _path_params['uuid'] = uuid
         # process the query parameters
+        if preserve_pose is not None:
+            
+            _query_params.append(('preserve_pose', preserve_pose))
+            
         # process the header parameters
         # process the form parameters
         # process the body parameter
@@ -160812,6 +165695,7 @@ class DefaultApi:
         uuid: StrictStr,
         twin_create_schema: TwinCreateSchema,
         driver_override: Optional[StrictBool] = None,
+        preserve_pose: Annotated[Optional[StrictBool], Field(description="Store the pose exactly as sent, for an exact copy of a twin: skip raising a floating twin whose colliders reach below the floor to its standing height. On create it also applies to every component twin of a kit.")] = None,
         _request_timeout: Union[
             None,
             Annotated[StrictFloat, Field(gt=0)],
@@ -160835,6 +165719,8 @@ class DefaultApi:
         :type twin_create_schema: TwinCreateSchema
         :param driver_override:
         :type driver_override: bool
+        :param preserve_pose: Store the pose exactly as sent, for an exact copy of a twin: skip raising a floating twin whose colliders reach below the floor to its standing height. On create it also applies to every component twin of a kit.
+        :type preserve_pose: bool
         :param _request_timeout: timeout setting for this request. If one
                                  number provided, it will be total request
                                  timeout. It can also be a pair (tuple) of
@@ -160861,6 +165747,7 @@ class DefaultApi:
             uuid=uuid,
             twin_create_schema=twin_create_schema,
             driver_override=driver_override,
+            preserve_pose=preserve_pose,
             _request_auth=_request_auth,
             _content_type=_content_type,
             _headers=_headers,
@@ -160887,6 +165774,7 @@ class DefaultApi:
         uuid: StrictStr,
         twin_create_schema: TwinCreateSchema,
         driver_override: Optional[StrictBool] = None,
+        preserve_pose: Annotated[Optional[StrictBool], Field(description="Store the pose exactly as sent, for an exact copy of a twin: skip raising a floating twin whose colliders reach below the floor to its standing height. On create it also applies to every component twin of a kit.")] = None,
         _request_timeout: Union[
             None,
             Annotated[StrictFloat, Field(gt=0)],
@@ -160910,6 +165798,8 @@ class DefaultApi:
         :type twin_create_schema: TwinCreateSchema
         :param driver_override:
         :type driver_override: bool
+        :param preserve_pose: Store the pose exactly as sent, for an exact copy of a twin: skip raising a floating twin whose colliders reach below the floor to its standing height. On create it also applies to every component twin of a kit.
+        :type preserve_pose: bool
         :param _request_timeout: timeout setting for this request. If one
                                  number provided, it will be total request
                                  timeout. It can also be a pair (tuple) of
@@ -160936,6 +165826,7 @@ class DefaultApi:
             uuid=uuid,
             twin_create_schema=twin_create_schema,
             driver_override=driver_override,
+            preserve_pose=preserve_pose,
             _request_auth=_request_auth,
             _content_type=_content_type,
             _headers=_headers,
@@ -160962,6 +165853,7 @@ class DefaultApi:
         uuid: StrictStr,
         twin_create_schema: TwinCreateSchema,
         driver_override: Optional[StrictBool] = None,
+        preserve_pose: Annotated[Optional[StrictBool], Field(description="Store the pose exactly as sent, for an exact copy of a twin: skip raising a floating twin whose colliders reach below the floor to its standing height. On create it also applies to every component twin of a kit.")] = None,
         _request_timeout: Union[
             None,
             Annotated[StrictFloat, Field(gt=0)],
@@ -160985,6 +165877,8 @@ class DefaultApi:
         :type twin_create_schema: TwinCreateSchema
         :param driver_override:
         :type driver_override: bool
+        :param preserve_pose: Store the pose exactly as sent, for an exact copy of a twin: skip raising a floating twin whose colliders reach below the floor to its standing height. On create it also applies to every component twin of a kit.
+        :type preserve_pose: bool
         :param _request_timeout: timeout setting for this request. If one
                                  number provided, it will be total request
                                  timeout. It can also be a pair (tuple) of
@@ -161011,6 +165905,7 @@ class DefaultApi:
             uuid=uuid,
             twin_create_schema=twin_create_schema,
             driver_override=driver_override,
+            preserve_pose=preserve_pose,
             _request_auth=_request_auth,
             _content_type=_content_type,
             _headers=_headers,
@@ -161032,6 +165927,7 @@ class DefaultApi:
         uuid,
         twin_create_schema,
         driver_override,
+        preserve_pose,
         _request_auth,
         _content_type,
         _headers,
@@ -161059,6 +165955,10 @@ class DefaultApi:
         if driver_override is not None:
             
             _query_params.append(('driver_override', driver_override))
+            
+        if preserve_pose is not None:
+            
+            _query_params.append(('preserve_pose', preserve_pose))
             
         # process the header parameters
         # process the form parameters
@@ -174294,6 +179194,292 @@ class DefaultApi:
 
 
     @validate_call
+    def src_app_api_workflows_get_workflow_node_data_cursors(
+        self,
+        uuid: StrictStr,
+        node_uuid: StrictStr,
+        current: Optional[StrictBool] = None,
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> None:
+        """Get Workflow Node Data Cursors
+
+        Where a Data Source window's consecutive reads stand (cursor modes).  One item per stream (each twin of a Loop has its own): the latest read's ``seq`` and data-time span, and the ``min_new_readings`` checkpoint. With ``current``, match the saved settings wherever they determine the stream.
+
+        :param uuid: (required)
+        :type uuid: str
+        :param node_uuid: (required)
+        :type node_uuid: str
+        :param current:
+        :type current: bool
+        :param _request_timeout: timeout setting for this request. If one
+                                 number provided, it will be total request
+                                 timeout. It can also be a pair (tuple) of
+                                 (connection, read) timeouts.
+        :type _request_timeout: int, tuple(int, int), optional
+        :param _request_auth: set to override the auth_settings for an a single
+                              request; this effectively ignores the
+                              authentication in the spec for a single request.
+        :type _request_auth: dict, optional
+        :param _content_type: force content-type for the request.
+        :type _content_type: str, Optional
+        :param _headers: set to override the headers for a single
+                         request; this effectively ignores the headers
+                         in the spec for a single request.
+        :type _headers: dict, optional
+        :param _host_index: set to override the host_index for a single
+                            request; this effectively ignores the host_index
+                            in the spec for a single request.
+        :type _host_index: int, optional
+        :return: Returns the result object.
+        """ # noqa: E501
+
+        _param = self._src_app_api_workflows_get_workflow_node_data_cursors_serialize(
+            uuid=uuid,
+            node_uuid=node_uuid,
+            current=current,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': None,
+        }
+        response_data = self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout
+        )
+        response_data.read()
+        return self.api_client.response_deserialize(
+            response_data=response_data,
+            response_types_map=_response_types_map,
+        ).data
+
+
+    @validate_call
+    def src_app_api_workflows_get_workflow_node_data_cursors_with_http_info(
+        self,
+        uuid: StrictStr,
+        node_uuid: StrictStr,
+        current: Optional[StrictBool] = None,
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> ApiResponse[None]:
+        """Get Workflow Node Data Cursors
+
+        Where a Data Source window's consecutive reads stand (cursor modes).  One item per stream (each twin of a Loop has its own): the latest read's ``seq`` and data-time span, and the ``min_new_readings`` checkpoint. With ``current``, match the saved settings wherever they determine the stream.
+
+        :param uuid: (required)
+        :type uuid: str
+        :param node_uuid: (required)
+        :type node_uuid: str
+        :param current:
+        :type current: bool
+        :param _request_timeout: timeout setting for this request. If one
+                                 number provided, it will be total request
+                                 timeout. It can also be a pair (tuple) of
+                                 (connection, read) timeouts.
+        :type _request_timeout: int, tuple(int, int), optional
+        :param _request_auth: set to override the auth_settings for an a single
+                              request; this effectively ignores the
+                              authentication in the spec for a single request.
+        :type _request_auth: dict, optional
+        :param _content_type: force content-type for the request.
+        :type _content_type: str, Optional
+        :param _headers: set to override the headers for a single
+                         request; this effectively ignores the headers
+                         in the spec for a single request.
+        :type _headers: dict, optional
+        :param _host_index: set to override the host_index for a single
+                            request; this effectively ignores the host_index
+                            in the spec for a single request.
+        :type _host_index: int, optional
+        :return: Returns the result object.
+        """ # noqa: E501
+
+        _param = self._src_app_api_workflows_get_workflow_node_data_cursors_serialize(
+            uuid=uuid,
+            node_uuid=node_uuid,
+            current=current,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': None,
+        }
+        response_data = self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout
+        )
+        response_data.read()
+        return self.api_client.response_deserialize(
+            response_data=response_data,
+            response_types_map=_response_types_map,
+        )
+
+
+    @validate_call
+    def src_app_api_workflows_get_workflow_node_data_cursors_without_preload_content(
+        self,
+        uuid: StrictStr,
+        node_uuid: StrictStr,
+        current: Optional[StrictBool] = None,
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> RESTResponseType:
+        """Get Workflow Node Data Cursors
+
+        Where a Data Source window's consecutive reads stand (cursor modes).  One item per stream (each twin of a Loop has its own): the latest read's ``seq`` and data-time span, and the ``min_new_readings`` checkpoint. With ``current``, match the saved settings wherever they determine the stream.
+
+        :param uuid: (required)
+        :type uuid: str
+        :param node_uuid: (required)
+        :type node_uuid: str
+        :param current:
+        :type current: bool
+        :param _request_timeout: timeout setting for this request. If one
+                                 number provided, it will be total request
+                                 timeout. It can also be a pair (tuple) of
+                                 (connection, read) timeouts.
+        :type _request_timeout: int, tuple(int, int), optional
+        :param _request_auth: set to override the auth_settings for an a single
+                              request; this effectively ignores the
+                              authentication in the spec for a single request.
+        :type _request_auth: dict, optional
+        :param _content_type: force content-type for the request.
+        :type _content_type: str, Optional
+        :param _headers: set to override the headers for a single
+                         request; this effectively ignores the headers
+                         in the spec for a single request.
+        :type _headers: dict, optional
+        :param _host_index: set to override the host_index for a single
+                            request; this effectively ignores the host_index
+                            in the spec for a single request.
+        :type _host_index: int, optional
+        :return: Returns the result object.
+        """ # noqa: E501
+
+        _param = self._src_app_api_workflows_get_workflow_node_data_cursors_serialize(
+            uuid=uuid,
+            node_uuid=node_uuid,
+            current=current,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': None,
+        }
+        response_data = self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout
+        )
+        return response_data.response
+
+
+    def _src_app_api_workflows_get_workflow_node_data_cursors_serialize(
+        self,
+        uuid,
+        node_uuid,
+        current,
+        _request_auth,
+        _content_type,
+        _headers,
+        _host_index,
+    ) -> RequestSerialized:
+
+        _host = None
+
+        _collection_formats: Dict[str, str] = {
+        }
+
+        _path_params: Dict[str, str] = {}
+        _query_params: List[Tuple[str, str]] = []
+        _header_params: Dict[str, Optional[str]] = _headers or {}
+        _form_params: List[Tuple[str, str]] = []
+        _files: Dict[
+            str, Union[str, bytes, List[str], List[bytes], List[Tuple[str, bytes]]]
+        ] = {}
+        _body_params: Optional[bytes] = None
+
+        # process the path parameters
+        if uuid is not None:
+            _path_params['uuid'] = uuid
+        if node_uuid is not None:
+            _path_params['node_uuid'] = node_uuid
+        # process the query parameters
+        if current is not None:
+            
+            _query_params.append(('current', current))
+            
+        # process the header parameters
+        # process the form parameters
+        # process the body parameter
+
+
+
+
+        # authentication setting
+        _auth_settings: List[str] = [
+            'CustomTokenAuthentication'
+        ]
+
+        return self.api_client.param_serialize(
+            method='GET',
+            resource_path='/api/v1/workflows/{uuid}/nodes/{node_uuid}/data-cursors',
+            path_params=_path_params,
+            query_params=_query_params,
+            header_params=_header_params,
+            body=_body_params,
+            post_params=_form_params,
+            files=_files,
+            auth_settings=_auth_settings,
+            collection_formats=_collection_formats,
+            _host=_host,
+            _request_auth=_request_auth
+        )
+
+
+
+
+    @validate_call
     def src_app_api_workflows_get_workflow_template_outline(
         self,
         uuid: UUID,
@@ -177047,6 +182233,275 @@ class DefaultApi:
         return self.api_client.param_serialize(
             method='GET',
             resource_path='/api/v1/workflows',
+            path_params=_path_params,
+            query_params=_query_params,
+            header_params=_header_params,
+            body=_body_params,
+            post_params=_form_params,
+            files=_files,
+            auth_settings=_auth_settings,
+            collection_formats=_collection_formats,
+            _host=_host,
+            _request_auth=_request_auth
+        )
+
+
+
+
+    @validate_call
+    def src_app_api_workflows_reset_workflow_node_data_cursors(
+        self,
+        uuid: StrictStr,
+        node_uuid: StrictStr,
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> None:
+        """Reset Workflow Node Data Cursors
+
+        Reset a Data Source window: its next cursor read starts over.
+
+        :param uuid: (required)
+        :type uuid: str
+        :param node_uuid: (required)
+        :type node_uuid: str
+        :param _request_timeout: timeout setting for this request. If one
+                                 number provided, it will be total request
+                                 timeout. It can also be a pair (tuple) of
+                                 (connection, read) timeouts.
+        :type _request_timeout: int, tuple(int, int), optional
+        :param _request_auth: set to override the auth_settings for an a single
+                              request; this effectively ignores the
+                              authentication in the spec for a single request.
+        :type _request_auth: dict, optional
+        :param _content_type: force content-type for the request.
+        :type _content_type: str, Optional
+        :param _headers: set to override the headers for a single
+                         request; this effectively ignores the headers
+                         in the spec for a single request.
+        :type _headers: dict, optional
+        :param _host_index: set to override the host_index for a single
+                            request; this effectively ignores the host_index
+                            in the spec for a single request.
+        :type _host_index: int, optional
+        :return: Returns the result object.
+        """ # noqa: E501
+
+        _param = self._src_app_api_workflows_reset_workflow_node_data_cursors_serialize(
+            uuid=uuid,
+            node_uuid=node_uuid,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': None,
+        }
+        response_data = self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout
+        )
+        response_data.read()
+        return self.api_client.response_deserialize(
+            response_data=response_data,
+            response_types_map=_response_types_map,
+        ).data
+
+
+    @validate_call
+    def src_app_api_workflows_reset_workflow_node_data_cursors_with_http_info(
+        self,
+        uuid: StrictStr,
+        node_uuid: StrictStr,
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> ApiResponse[None]:
+        """Reset Workflow Node Data Cursors
+
+        Reset a Data Source window: its next cursor read starts over.
+
+        :param uuid: (required)
+        :type uuid: str
+        :param node_uuid: (required)
+        :type node_uuid: str
+        :param _request_timeout: timeout setting for this request. If one
+                                 number provided, it will be total request
+                                 timeout. It can also be a pair (tuple) of
+                                 (connection, read) timeouts.
+        :type _request_timeout: int, tuple(int, int), optional
+        :param _request_auth: set to override the auth_settings for an a single
+                              request; this effectively ignores the
+                              authentication in the spec for a single request.
+        :type _request_auth: dict, optional
+        :param _content_type: force content-type for the request.
+        :type _content_type: str, Optional
+        :param _headers: set to override the headers for a single
+                         request; this effectively ignores the headers
+                         in the spec for a single request.
+        :type _headers: dict, optional
+        :param _host_index: set to override the host_index for a single
+                            request; this effectively ignores the host_index
+                            in the spec for a single request.
+        :type _host_index: int, optional
+        :return: Returns the result object.
+        """ # noqa: E501
+
+        _param = self._src_app_api_workflows_reset_workflow_node_data_cursors_serialize(
+            uuid=uuid,
+            node_uuid=node_uuid,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': None,
+        }
+        response_data = self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout
+        )
+        response_data.read()
+        return self.api_client.response_deserialize(
+            response_data=response_data,
+            response_types_map=_response_types_map,
+        )
+
+
+    @validate_call
+    def src_app_api_workflows_reset_workflow_node_data_cursors_without_preload_content(
+        self,
+        uuid: StrictStr,
+        node_uuid: StrictStr,
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> RESTResponseType:
+        """Reset Workflow Node Data Cursors
+
+        Reset a Data Source window: its next cursor read starts over.
+
+        :param uuid: (required)
+        :type uuid: str
+        :param node_uuid: (required)
+        :type node_uuid: str
+        :param _request_timeout: timeout setting for this request. If one
+                                 number provided, it will be total request
+                                 timeout. It can also be a pair (tuple) of
+                                 (connection, read) timeouts.
+        :type _request_timeout: int, tuple(int, int), optional
+        :param _request_auth: set to override the auth_settings for an a single
+                              request; this effectively ignores the
+                              authentication in the spec for a single request.
+        :type _request_auth: dict, optional
+        :param _content_type: force content-type for the request.
+        :type _content_type: str, Optional
+        :param _headers: set to override the headers for a single
+                         request; this effectively ignores the headers
+                         in the spec for a single request.
+        :type _headers: dict, optional
+        :param _host_index: set to override the host_index for a single
+                            request; this effectively ignores the host_index
+                            in the spec for a single request.
+        :type _host_index: int, optional
+        :return: Returns the result object.
+        """ # noqa: E501
+
+        _param = self._src_app_api_workflows_reset_workflow_node_data_cursors_serialize(
+            uuid=uuid,
+            node_uuid=node_uuid,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': None,
+        }
+        response_data = self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout
+        )
+        return response_data.response
+
+
+    def _src_app_api_workflows_reset_workflow_node_data_cursors_serialize(
+        self,
+        uuid,
+        node_uuid,
+        _request_auth,
+        _content_type,
+        _headers,
+        _host_index,
+    ) -> RequestSerialized:
+
+        _host = None
+
+        _collection_formats: Dict[str, str] = {
+        }
+
+        _path_params: Dict[str, str] = {}
+        _query_params: List[Tuple[str, str]] = []
+        _header_params: Dict[str, Optional[str]] = _headers or {}
+        _form_params: List[Tuple[str, str]] = []
+        _files: Dict[
+            str, Union[str, bytes, List[str], List[bytes], List[Tuple[str, bytes]]]
+        ] = {}
+        _body_params: Optional[bytes] = None
+
+        # process the path parameters
+        if uuid is not None:
+            _path_params['uuid'] = uuid
+        if node_uuid is not None:
+            _path_params['node_uuid'] = node_uuid
+        # process the query parameters
+        # process the header parameters
+        # process the form parameters
+        # process the body parameter
+
+
+
+
+        # authentication setting
+        _auth_settings: List[str] = [
+            'CustomTokenAuthentication'
+        ]
+
+        return self.api_client.param_serialize(
+            method='DELETE',
+            resource_path='/api/v1/workflows/{uuid}/nodes/{node_uuid}/data-cursors',
             path_params=_path_params,
             query_params=_query_params,
             header_params=_header_params,

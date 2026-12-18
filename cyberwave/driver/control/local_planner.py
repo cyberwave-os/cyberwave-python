@@ -268,6 +268,23 @@ class LocalCartesianPlanner:
             start, raw_path, requested_pose_count=requested_pose_count
         )
 
+    def preflight_joints(
+        self, start: dict[str, float], target: dict[str, float]
+    ) -> LocalTrajectory:
+        """Audit and time a complete joint goal without submitting it."""
+        if set(target) != set(self._joints):
+            raise PosePathPreflightError("target must name exactly the arm joints")
+        for configuration in (start, target):
+            refusal = self._starting_configuration_refusal(configuration)
+            if refusal:
+                raise PosePathPreflightError(refusal)
+        path, refusal = self._audit_joint_transitions(
+            start, [target], context="joint goal"
+        )
+        if refusal:
+            raise PosePathPreflightError(refusal)
+        return self._time_path(start, path, requested_pose_count=1)
+
     def _time_path(
         self,
         start: dict[str, float],

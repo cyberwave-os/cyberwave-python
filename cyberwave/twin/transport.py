@@ -12,10 +12,12 @@ from typing_extensions import Self
 
 from ..constants import (
     EDGE_STATE_SOURCE_TYPES,
+    SOURCE_TYPE_SIM_TELE,
     SOURCE_TYPES,
 )
 from ..exceptions import CyberwaveMQTTError
 from ..manifest.driver_config import (
+    LOCOMOTION_COMMANDS,
     mqtt_topic_slugs,
     resolve_outbound_topic_slug,
     supported_mqtt_commands,
@@ -78,7 +80,7 @@ class TwinTransportMixin:
         self._init_transport_state()
         resolved_source = self._resolve_outbound_source_type(source_type)
         schema = self.driver.get_mqtt_schema()
-        self._validate_outbound_command(command, schema)
+        self._validate_outbound_command(command, schema, source_type=resolved_source)
 
         topic_slug = resolve_outbound_topic_slug(channel=channel, bundle=schema)
         topic_prefix = getattr(getattr(self.client, "config", None), "topic_prefix", None) or ""
@@ -329,8 +331,14 @@ class TwinTransportMixin:
         self: Self,
         command: str,
         schema: dict[str, Any],
+        *,
+        source_type: str | None = None,
     ) -> None:
         if command in {"joint_update", "stop"}:
+            return
+        # The catalog lists the real driver's commands. The simulator drives any
+        # mobile base with the standard ones, whatever the hardware speaks.
+        if source_type == SOURCE_TYPE_SIM_TELE and command in LOCOMOTION_COMMANDS:
             return
         supported = supported_mqtt_commands(schema)
         topic_slugs = mqtt_topic_slugs(schema)

@@ -1,18 +1,21 @@
 """
-Time-series replay — plays recorded channels into twins as live metrics over MQTT.
+Time-series player — publishes a dataset's rows to twins as sensor readings over MQTT.
 
-For normal use the backend's recorded data feed (the "Recorded data feed"
-panel in Live and Simulate) replaces this script; it stays for offline runs
-and --from-folder. Bindings come from the environment's twins
-(metadata.data_sources entries whose "Use recorded data" switch is on, or
-every attached entry with --all-attached) or from a --bindings JSON file.
-Rows come from the dataset API window by window, or with --from-folder
-straight from a local Parquet folder. Each tick publishes one metrics message
-per twin (contract section 7).
+The script reads the twins' sensor bindings (metadata.data_sources: "this
+dataset column is this sensor"), fetches the rows window by window and
+publishes every bound slot of the chosen twins as plain readings: one metrics
+message per twin per tick, at --speed times real time. The readings are the
+same as any other publisher's (twin.publish): the backend keeps the
+latest value of each slot, checks it against the operating range and stores
+it for data windows. --affect picks where the values land: live (default) or
+simulation, where they count only while a simulation of the environment runs.
+Recorded datasets themselves are viewed in Replay mode; this script feeds Live
+or Simulation from one, also offline (--from-folder) or as a dry run.
 
 Usage:
-    python player.py --environment <uuid> --start 2022-02-08T05:00:00Z --end 2022-02-08T06:00:00Z
-    python player.py --from-folder <folder> --recipe recipes/marconi100.json --bindings b.json
+    python player.py --environment <uuid> --start 2024-03-12T05:00:00Z --end 2024-03-12T06:00:00Z
+    python player.py --environment <uuid> --affect simulation --twin filler-1 --start ... --end ...
+    python player.py --from-folder <folder> --recipe recipes/example.json --bindings bindings/example.json
         --start ... --end ... --speed 600 --dry-run
 
 Requirements:
@@ -40,6 +43,8 @@ except ImportError:
 
 ROWS_LIMIT = 100_000
 CHANNELS_PER_REQUEST = 200
+# The source type of the messages per --affect: what cw.affect(mode) publishes with.
+SOURCE_TYPES = {"live": "edge", "simulation": "sim"}
 
 
 def parse_time(text: str) -> float:
@@ -73,7 +78,8 @@ class Binding:
 
 
 class ApiRows:
-    """Rows from GET /api/v1/datasets/{uuid}/timeseries/rows (contract section 5)."""
+    """Rows from GET /api/v1/datasets/{uuid}/timeseries/rows
+    (https://docs.cyberwave.com/feature-reference/datasets/timeseries#read-rows)."""
 
     def __init__(self, base_url: str, api_key: str, dataset: str, channels, workspace_id=None) -> None:
         if requests is None:
@@ -151,23 +157,26 @@ class WindowBuffer:
         self.pool.shutdown(wait=False)
 
 
-def uses_recorded(entry: dict) -> bool:
-    """The binding's "Use recorded data" switch; legacy entries carry source "replay" instead."""
-    use_recorded = entry.get("use_recorded")
-    if isinstance(use_recorded, bool):
-        return use_recorded
-    return entry.get("source") == "replay"
+def chosen(name: str, twin_uuid: str, only: set[str], skip: set[str]) -> bool:
+    """Whether a twin is one of the chosen ones: --twin keeps only those named
+    (name or uuid), --skip-twin leaves those named out."""
+    keys = {name, twin_uuid}
+    if keys & skip:
+        return False
+    return not only or bool(keys & only)
 
 
-def bindings_from_twins(cw: Cyberwave, environment: str, dataset: str | None, all_attached: bool = False) -> list[Binding]:
-    """Attached bindings with the switch on; with all_attached every attached binding."""
+def bindings_from_twins(
+    cw: Cyberwave, environment: str, dataset: str | None, only: set[str], skip: set[str]
+) -> list[Binding]:
+    """Every bound slot of the chosen twins (metadata.data_sources entries with a channel)."""
     bindings = []
     for twin in cw.twins.list(environment_id=environment):
+        if not chosen(twin.name, twin.uuid, only, skip):
+            continue
         for slot, entry in ((twin.metadata or {}).get("data_sources") or {}).items():
             if not isinstance(entry, dict) or not entry.get("channel_id"):
-                continue  # no channel attached: the environment feeds the slot
-            if not all_attached and not uses_recorded(entry):
-                continue
+                continue  # no channel attached: nothing to play for this slot
             if dataset and entry.get("dataset_uuid") != dataset:
                 continue
             bindings.append(
@@ -176,7 +185,9 @@ def bindings_from_twins(cw: Cyberwave, environment: str, dataset: str | None, al
     return bindings
 
 
-def bindings_from_file(path: str, cw: Cyberwave | None, environment: str | None, dataset: str | None) -> list[Binding]:
+def bindings_from_file(
+    path: str, cw: Cyberwave | None, environment: str | None, dataset: str | None, only: set[str], skip: set[str]
+) -> list[Binding]:
     """{"<twin uuid or name>": {"<slot>": "<channel_id>"}}; names resolve through the environment."""
     spec = json.loads(Path(path).read_text())
     uuids = {}
@@ -187,6 +198,8 @@ def bindings_from_file(path: str, cw: Cyberwave | None, environment: str | None,
     for key, slots in spec.items():
         if uuids and key not in uuids:
             raise SystemExit(f"bindings: twin {key!r} is not in environment {environment}")
+        if not chosen(key, uuids.get(key, key), only, skip):
+            continue
         for slot, channel in slots.items():
             bindings.append(Binding(uuids.get(key, key), key, slot, channel, dataset))
     return bindings
@@ -244,21 +257,32 @@ def build_sources(args, cw: Cyberwave | None, bindings: list[Binding]) -> dict:
     }
 
 
-def play(args, bindings: list[Binding], sources: dict, publish, prefix: str) -> None:
+def play(args, bindings: list[Binding], sources: dict, send) -> None:
+    """Plays the range; ``send(twin_uuid, values)`` publishes one twin's new readings (``cw.mqtt.publish_values``)."""
     start, end = parse_time(args.start), parse_time(args.end)
     tick_seconds = args.tick * args.speed  # data seconds per tick
     window = tick_seconds * 60  # each fetch covers 60 ticks of playback
-    run_id = args.run_id or time.strftime("replay-%Y%m%d-%H%M%S")
     by_twin: dict[str, list[Binding]] = {}
     by_channel: dict[tuple, list[Binding]] = {}
     for b in bindings:
         by_twin.setdefault(b.twin, []).append(b)
         by_channel.setdefault((None if args.from_folder else b.dataset, b.channel), []).append(b)
 
+    # The broker authorizes a topic on a client's first message to it, and a thousand new topics at once can
+    # stall delivery long enough to drop the connection with what it had queued. So the run's first tick goes
+    # out --warmup-batch twins at a time, --warmup-pause seconds apart.
+    warm = not args.dry_run and args.warmup_batch > 0
     while True:
         buffers = {key: WindowBuffer(source, start, end, window, tick_seconds) for key, source in sources.items()}
         last_at: dict[tuple[str, str], float] = {}
         clock, tick_no, next_wall = start, 0, time.monotonic()
+        # The scenario clock: the range plays as if it happened now, at --speed.
+        # A row's time becomes the wall time it is played at, so Live values,
+        # windows and Replay see current values; --keep-data-time sends the
+        # dataset's own times instead.
+        wall_start = time.time()
+        if not args.keep_data_time:
+            print(f"data {iso(start)} plays at {iso(wall_start)} ({args.speed:g}x)")
         while clock < end:
             tick_end = min(clock + tick_seconds, end)
             latest: dict[tuple[str, str], tuple[float, float]] = {}
@@ -267,7 +291,7 @@ def play(args, bindings: list[Binding], sources: dict, publish, prefix: str) -> 
                     for b in by_channel.get((key, channel), ()):
                         latest[(b.twin, b.slot)] = (at, value)  # rows are time ordered: last wins
             tick_no += 1
-            sent = readings = 0
+            messages: list[tuple[str, dict]] = []
             for twin, twin_bindings in by_twin.items():
                 new = {}
                 for b in twin_bindings:
@@ -275,25 +299,29 @@ def play(args, bindings: list[Binding], sources: dict, publish, prefix: str) -> 
                     if item is None or last_at.get((twin, b.slot)) == item[0]:
                         continue
                     last_at[(twin, b.slot)] = item[0]
-                    new[b.slot] = {"value": item[1], "unit": b.unit, "at": item[0], "channel_id": b.channel}
-                if not new:
-                    continue
-                message = {
-                    "source_type": args.source_type,
-                    "timestamp": time.time(),
-                    "metrics": {
-                        "readings": new,
-                        "replay": {
-                            "run_id": run_id,
-                            "dataset_uuid": twin_bindings[0].dataset,
-                            "data_time": iso(tick_end),
-                            "speed": float(args.speed),
-                        },
-                    },
-                }
-                if publish(f"{prefix}cyberwave/twin/{twin}/metrics", message):
-                    sent += 1
-                    readings += len(new)
+                    at = item[0] if args.keep_data_time else wall_start + (item[0] - start) / args.speed
+                    reading = {"value": item[1], "at": at}
+                    if b.unit:
+                        reading["unit"] = b.unit
+                    new[b.slot] = reading
+                if new:
+                    messages.append((twin, new))
+            sent = readings = 0
+            batch = args.warmup_batch if warm and messages else len(messages) or 1
+            warm_started = time.monotonic()
+            for first in range(0, len(messages), batch):
+                for twin, new in messages[first : first + batch]:
+                    if send(twin, new):
+                        sent += 1
+                        readings += len(new)
+                if first + batch < len(messages):
+                    print(f"  first tick: {first + batch} of {len(messages)} twins sent")
+                    time.sleep(args.warmup_pause)
+            if warm and messages:
+                warm = False
+                paused = time.monotonic() - warm_started
+                wall_start += paused  # the scenario clock waits for the first tick: play on from now
+                next_wall += paused
             published_at = time.monotonic()
             print(f"tick {tick_no}  data {iso(tick_end)}  {sent} messages / {readings} readings")
             clock = tick_end
@@ -314,17 +342,45 @@ def main() -> None:
     parser.add_argument("--environment", help="environment uuid; bindings come from its twins")
     parser.add_argument("--dataset", help="only play bindings of this dataset (the dataset of a --bindings file)")
     parser.add_argument(
+        "--twin",
+        action="append",
+        default=[],
+        metavar="NAME_OR_UUID",
+        help="play only this twin (repeatable; default: every twin of the environment or bindings file)",
+    )
+    parser.add_argument(
+        "--skip-twin",
+        action="append",
+        default=[],
+        metavar="NAME_OR_UUID",
+        help="leave this twin out (repeatable), e.g. one that another script publishes",
+    )
+    parser.add_argument(
+        "--affect",
+        choices=sorted(SOURCE_TYPES),
+        default="live",
+        help="where the values land, as cw.affect(mode): live (default) or simulation, "
+        "where they count only while a simulation of the environment runs",
+    )
+    parser.add_argument(
         "--all-attached",
         action="store_true",
-        help='play every attached binding, not only those with "Use recorded data" switched on',
+        help="no effect: every bound slot of the chosen twins plays (kept so older command lines still run)",
     )
     parser.add_argument("--start", required=True, help="data time to start at (ISO-8601)")
     parser.add_argument("--end", required=True, help="data time to stop at (ISO-8601, exclusive)")
     parser.add_argument("--speed", type=float, default=60.0, help="data seconds per wall second (default 60)")
     parser.add_argument("--tick", type=float, default=1.0, help="wall seconds between messages (default 1, min 1)")
-    parser.add_argument("--source-type", choices=["edge", "sim"], default="edge")
-    parser.add_argument("--run-id", help="replay run id (default: generated)")
     parser.add_argument("--loop", action="store_true", help="restart at --start when --end is reached")
+    parser.add_argument("--warmup-batch", type=int, default=50,
+                        help="twins per batch in the first tick (default 50; 0 sends it at once)")
+    parser.add_argument("--warmup-pause", type=float, default=5.0,
+                        help="seconds between the first tick's batches (default 5)")
+    parser.add_argument(
+        "--keep-data-time",
+        action="store_true",
+        help="stamp each reading with the dataset's own time instead of the time it is played at",
+    )
     parser.add_argument("--from-folder", help="read rows from this local Parquet folder instead of the API")
     parser.add_argument("--recipe", help="recipe JSON for --from-folder")
     parser.add_argument("--bindings", help='JSON file {"<twin uuid or name>": {"<slot>": "<channel_id>"}}')
@@ -345,6 +401,7 @@ def main() -> None:
         parser.error("--tick must be >= 1 second and --speed > 0")
     if parse_time(args.end) <= parse_time(args.start):
         parser.error("--end must be after --start")
+    only, skip = set(args.twin), set(args.skip_twin)
 
     # A fully offline dry run (bindings file, local folder, no environment) needs no client.
     offline = args.dry_run and args.bindings and args.from_folder and not args.environment
@@ -357,21 +414,19 @@ def main() -> None:
             mqtt_port=args.mqtt_port,
             mqtt_use_tls=args.mqtt_tls,
             topic_prefix=args.topic_prefix,
-            source_type=args.source_type,
+            mode=args.affect,
+            source_type=SOURCE_TYPES[args.affect],
             environment_id=args.environment,
         )
 
     if args.bindings:
-        bindings = bindings_from_file(args.bindings, cw, args.environment, args.dataset)
+        bindings = bindings_from_file(args.bindings, cw, args.environment, args.dataset, only, skip)
     else:
-        bindings = bindings_from_twins(cw, args.environment, args.dataset, args.all_attached)
+        bindings = bindings_from_twins(cw, args.environment, args.dataset, only, skip)
     if cw is not None and not args.from_folder:
         bindings = drop_unusable_datasets(cw, bindings)
     if not bindings:
-        hint = ""
-        if not args.bindings and not args.all_attached:
-            hint = ' with "Use recorded data" switched on (--all-attached plays every attached binding)'
-        raise SystemExit(f"no replay bindings found{hint}")
+        raise SystemExit("no bound slot to play on the chosen twins (bind sensors to the dataset first)")
     if not args.dry_run and not args.environment:
         # Topics need twin uuids; names only resolve through --environment.
         names = sorted({b.twin for b in bindings if not is_uuid(b.twin)})
@@ -380,21 +435,23 @@ def main() -> None:
     sources = build_sources(args, cw, bindings)
     for b in bindings:
         print(f"{b.twin_name}.{b.slot} <- {b.channel}" + (f" ({b.unit})" if b.unit else ""))
+    if args.affect == "simulation":
+        print("publishing as the simulation: the values count only while a simulation of the environment runs")
 
     if args.dry_run:
-        prefix = cw.mqtt.topic_prefix if cw else (args.topic_prefix or "")
 
-        def publish(topic: str, message: dict) -> bool:
-            print(topic, json.dumps(message, ensure_ascii=False))
+        def send(twin: str, values: dict) -> bool:
+            print(twin, json.dumps(values, ensure_ascii=False))
             return True
 
     else:
         cw.mqtt.connect()
-        prefix = cw.mqtt.topic_prefix
-        publish = cw.mqtt.publish
+        # The call behind twin.publish: one message with a twin's sensors and channels, in the client's
+        # mode (source type edge for Live, sim for Simulation).
+        send = cw.mqtt.publish_values
 
     try:
-        play(args, bindings, sources, publish, prefix)
+        play(args, bindings, sources, send)
     except KeyboardInterrupt:
         print("stopped")
     except RuntimeError as exc:

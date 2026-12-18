@@ -1637,6 +1637,33 @@ class TestDrainRemoteTrack:
         assert len(pushed) == 1
         assert (pushed[0] == 4242).all()
 
+    async def test_drain_deinterleaves_packed_stereo_from_the_opus_decoder(self):
+        # Packed stereo (1, samples * 2) used to be read as 1920 channels and dropped.
+        from av import AudioFrame
+
+        s = _make_streamer(channels=2, layout="stereo")
+        pushed: list[np.ndarray] = []
+        left = np.full(SAMPLES_PER_FRAME, 1000, dtype=np.int16)
+        right = np.full(SAMPLES_PER_FRAME, -2000, dtype=np.int16)
+        interleaved = np.column_stack((left, right)).reshape(1, -1)
+        frame = AudioFrame.from_ndarray(interleaved, format="s16", layout="stereo")
+        frame.sample_rate = 48000
+
+        class _FakeTrack:
+            def __init__(self):
+                self._count = 0
+
+            async def recv(self):
+                if self._count == 0:
+                    self._count += 1
+                    return frame
+                raise MediaStreamError("ended")
+
+        await s._drain_remote_track(_FakeTrack(), pushed.append)
+        assert len(pushed) == 1
+        assert pushed[0].shape == (SAMPLES_PER_FRAME, 2)
+        assert (pushed[0][:, 0] == 1000).all() and (pushed[0][:, 1] == -2000).all()
+
     async def test_drain_cancelled_re_raises(self):
         s = _make_streamer()
 

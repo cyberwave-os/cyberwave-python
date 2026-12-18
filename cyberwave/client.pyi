@@ -163,6 +163,15 @@ class Cyberwave:
     @overload
     def twin(
         self,
+        asset_key: Literal["kuka/kuka_iiwa14"],
+        environment_id: str | None = None,
+        twin_id: str | None = None,
+        **kwargs,
+    ) -> GripperTwin: ...
+    
+    @overload
+    def twin(
+        self,
         asset_key: Literal["unitree/unitree_z1"],
         environment_id: str | None = None,
         twin_id: str | None = None,
@@ -820,6 +829,24 @@ class Cyberwave:
     @overload
     def twin(
         self,
+        asset_key: Literal["epson/ax6"],
+        environment_id: str | None = None,
+        twin_id: str | None = None,
+        **kwargs,
+    ) -> GripperTwin: ...
+    
+    @overload
+    def twin(
+        self,
+        asset_key: Literal["duatic/dynaarm"],
+        environment_id: str | None = None,
+        twin_id: str | None = None,
+        **kwargs,
+    ) -> GripperTwin: ...
+    
+    @overload
+    def twin(
+        self,
         asset_key: Literal["berkeley/berkeley-humanoid"],
         environment_id: str | None = None,
         twin_id: str | None = None,
@@ -1090,6 +1117,15 @@ class Cyberwave:
     @overload
     def twin(
         self,
+        asset_key: Literal["agile-x-robotics/ranger_mini_3"],
+        environment_id: str | None = None,
+        twin_id: str | None = None,
+        **kwargs,
+    ) -> LocomoteJointTwin: ...
+    
+    @overload
+    def twin(
+        self,
         asset_key: Literal["anybotics/anymal-b"],
         environment_id: str | None = None,
         twin_id: str | None = None,
@@ -1270,6 +1306,51 @@ class Cyberwave:
     @overload
     def twin(
         self,
+        asset_key: Literal["clearpath_robotics/husky_a300"],
+        environment_id: str | None = None,
+        twin_id: str | None = None,
+        **kwargs,
+    ) -> LocomoteJointCameraTwin: ...
+    
+    @overload
+    def twin(
+        self,
+        asset_key: Literal["clearpath_robotics/warthog_w200"],
+        environment_id: str | None = None,
+        twin_id: str | None = None,
+        **kwargs,
+    ) -> LocomoteJointCameraTwin: ...
+    
+    @overload
+    def twin(
+        self,
+        asset_key: Literal["clearpath_robotics/husky_observer"],
+        environment_id: str | None = None,
+        twin_id: str | None = None,
+        **kwargs,
+    ) -> LocomoteJointCameraTwin: ...
+    
+    @overload
+    def twin(
+        self,
+        asset_key: Literal["clearpath_robotics/husky_amp"],
+        environment_id: str | None = None,
+        twin_id: str | None = None,
+        **kwargs,
+    ) -> LocomoteJointCameraTwin: ...
+    
+    @overload
+    def twin(
+        self,
+        asset_key: Literal["rover-robotics/rover-pro-4wd"],
+        environment_id: str | None = None,
+        twin_id: str | None = None,
+        **kwargs,
+    ) -> LocomoteJointCameraTwin: ...
+    
+    @overload
+    def twin(
+        self,
         asset_key: Literal["skydio/skydio-x2"],
         environment_id: str | None = None,
         twin_id: str | None = None,
@@ -1415,15 +1496,6 @@ class Cyberwave:
     def twin(
         self,
         asset_key: Literal["timqian/bambot-b0"],
-        environment_id: str | None = None,
-        twin_id: str | None = None,
-        **kwargs,
-    ) -> LocomoteGripperTwin: ...
-    
-    @overload
-    def twin(
-        self,
-        asset_key: Literal["kuka/kuka_iiwa14"],
         environment_id: str | None = None,
         twin_id: str | None = None,
         **kwargs,
@@ -1612,7 +1684,7 @@ class Cyberwave:
     @overload
     def twin(
         self,
-        asset_key: Literal["parrot/anafi-ai"],
+        asset_key: Literal["parrot/anafi-ai-3"],
         environment_id: str | None = None,
         twin_id: str | None = None,
         **kwargs,
@@ -1694,6 +1766,33 @@ class Cyberwave:
     def twin(
         self,
         asset_key: Literal["unitree/unitree_b2"],
+        environment_id: str | None = None,
+        twin_id: str | None = None,
+        **kwargs,
+    ) -> LocomoteJointDepthCameraTwin: ...
+    
+    @overload
+    def twin(
+        self,
+        asset_key: Literal["robotnik_automation/rb_watcher"],
+        environment_id: str | None = None,
+        twin_id: str | None = None,
+        **kwargs,
+    ) -> LocomoteJointDepthCameraTwin: ...
+    
+    @overload
+    def twin(
+        self,
+        asset_key: Literal["deep-robotics/lite3"],
+        environment_id: str | None = None,
+        twin_id: str | None = None,
+        **kwargs,
+    ) -> LocomoteJointDepthCameraTwin: ...
+    
+    @overload
+    def twin(
+        self,
+        asset_key: Literal["ascento/ascento_research"],
         environment_id: str | None = None,
         twin_id: str | None = None,
         **kwargs,
@@ -1873,7 +1972,61 @@ class Cyberwave:
     @overload
     def twin(
         self,
+        asset_key: Literal["dji/matrice-4e"],
+        environment_id: str | None = None,
+        twin_id: str | None = None,
+        **kwargs,
+    ) -> CameraTwin: ...
+    
+    @overload
+    def twin(
+        self,
         asset_key: Literal["sony/fcb-er9500"],
+        environment_id: str | None = None,
+        twin_id: str | None = None,
+        **kwargs,
+    ) -> CameraTwin: ...
+    
+    @overload
+    def twin(
+        self,
+        asset_key: Literal["flir/a70"],
+        environment_id: str | None = None,
+        twin_id: str | None = None,
+        **kwargs,
+    ) -> CameraTwin: ...
+    
+    @overload
+    def twin(
+        self,
+        asset_key: Literal["flir/a40"],
+        environment_id: str | None = None,
+        twin_id: str | None = None,
+        **kwargs,
+    ) -> CameraTwin: ...
+    
+    @overload
+    def twin(
+        self,
+        asset_key: Literal["flir/a50"],
+        environment_id: str | None = None,
+        twin_id: str | None = None,
+        **kwargs,
+    ) -> CameraTwin: ...
+    
+    @overload
+    def twin(
+        self,
+        asset_key: Literal["safegas/sg100d"],
+        environment_id: str | None = None,
+        twin_id: str | None = None,
+        **kwargs,
+    ) -> CameraTwin: ...
+    
+    @overload
+    def twin(
+        self,
+        asset_key: Literal["guardmex/gmja400-mob"],
         environment_id: str | None = None,
         twin_id: str | None = None,
         **kwargs,
@@ -1937,6 +2090,15 @@ class Cyberwave:
     def twin(
         self,
         asset_key: Literal["robotis/turtlebot3-waffle"],
+        environment_id: str | None = None,
+        twin_id: str | None = None,
+        **kwargs,
+    ) -> LocomoteDepthCameraTwin: ...
+    
+    @overload
+    def twin(
+        self,
+        asset_key: Literal["waveshare/ugv-beast"],
         environment_id: str | None = None,
         twin_id: str | None = None,
         **kwargs,
@@ -2026,24 +2188,6 @@ class Cyberwave:
     @overload
     def twin(
         self,
-        asset_key: Literal["waveshare/ugv-beast"],
-        environment_id: str | None = None,
-        twin_id: str | None = None,
-        **kwargs,
-    ) -> LocomoteCameraTwin: ...
-    
-    @overload
-    def twin(
-        self,
-        asset_key: Literal["mir/mir-250"],
-        environment_id: str | None = None,
-        twin_id: str | None = None,
-        **kwargs,
-    ) -> LocomoteCameraTwin: ...
-    
-    @overload
-    def twin(
-        self,
         asset_key: Literal["otto-motors/otto-1500"],
         environment_id: str | None = None,
         twin_id: str | None = None,
@@ -2062,11 +2206,11 @@ class Cyberwave:
     @overload
     def twin(
         self,
-        asset_key: Literal["unitree/lidar-l2"],
+        asset_key: Literal["mir/mir-250"],
         environment_id: str | None = None,
         twin_id: str | None = None,
         **kwargs,
-    ) -> LocomoteTwin: ...
+    ) -> LocomoteCameraTwin: ...
     
     @overload
     def twin(

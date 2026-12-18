@@ -17,8 +17,9 @@ import pprint
 import re  # noqa: F401
 import json
 
-from pydantic import BaseModel, ConfigDict, StrictInt
+from pydantic import BaseModel, ConfigDict, StrictInt, StrictStr, field_validator
 from typing import Any, ClassVar, Dict, List, Optional
+from cyberwave.rest.models.recording_block import RecordingBlock
 from cyberwave.rest.models.recording_sources_schema import RecordingSourcesSchema
 from typing import Optional, Set
 from typing_extensions import Self
@@ -32,7 +33,19 @@ class RecordingSourcesEnvelopeSchema(BaseModel):
     total: Optional[StrictInt] = 0
     limit: Optional[StrictInt] = 0
     offset: Optional[StrictInt] = 0
-    __properties: ClassVar[List[str]] = ["items", "total", "limit", "offset"]
+    recording: Optional[RecordingBlock] = None
+    origin: Optional[StrictStr] = None
+    __properties: ClassVar[List[str]] = ["items", "total", "limit", "offset", "recording", "origin"]
+
+    @field_validator('origin')
+    def origin_validate_enum(cls, value):
+        """Validates the enum"""
+        if value is None:
+            return value
+
+        if value not in set(['recording', 'telemetry']):
+            raise ValueError("must be one of enum values ('recording', 'telemetry')")
+        return value
 
     model_config = ConfigDict(
         validate_by_name=True,
@@ -76,6 +89,19 @@ class RecordingSourcesEnvelopeSchema(BaseModel):
         # override the default output from pydantic by calling `to_dict()` of items
         if self.items:
             _dict['items'] = self.items.to_dict()
+        # override the default output from pydantic by calling `to_dict()` of recording
+        if self.recording:
+            _dict['recording'] = self.recording.to_dict()
+        # set to None if recording (nullable) is None
+        # and model_fields_set contains the field
+        if self.recording is None and "recording" in self.model_fields_set:
+            _dict['recording'] = None
+
+        # set to None if origin (nullable) is None
+        # and model_fields_set contains the field
+        if self.origin is None and "origin" in self.model_fields_set:
+            _dict['origin'] = None
+
         return _dict
 
     @classmethod
@@ -91,7 +117,9 @@ class RecordingSourcesEnvelopeSchema(BaseModel):
             "items": RecordingSourcesSchema.from_dict(obj["items"]) if obj.get("items") is not None else None,
             "total": obj.get("total") if obj.get("total") is not None else 0,
             "limit": obj.get("limit") if obj.get("limit") is not None else 0,
-            "offset": obj.get("offset") if obj.get("offset") is not None else 0
+            "offset": obj.get("offset") if obj.get("offset") is not None else 0,
+            "recording": RecordingBlock.from_dict(obj["recording"]) if obj.get("recording") is not None else None,
+            "origin": obj.get("origin")
         })
         return _obj
 

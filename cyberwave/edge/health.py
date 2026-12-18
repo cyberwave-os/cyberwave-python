@@ -6,6 +6,8 @@ import time
 from typing import Any, Callable, Dict, List, Mapping, Optional
 
 from cyberwave.constants import SOURCE_TYPE_EDGE, SOURCE_TYPES
+from cyberwave.encoding_contracts import to_json
+from cyberwave.telemetry_payloads_contracts import TwinEdgeHealthPayload
 
 logger = logging.getLogger(__name__)
 
@@ -96,13 +98,17 @@ def _validate_stream_config(stream_id: str, config: Mapping[str, Any]) -> None:
 _warned_source_types: set[str] = set()
 
 
-def heartbeat_source_type(value: Optional[str]) -> str:
-    """The source type to stamp on a heartbeat from a configured value.
+def known_source_type(value: Optional[str]) -> str:
+    """The source type to stamp on a publish from a configured value.
 
-    An unknown value (say a typo in ``CYBERWAVE_SOURCE_TYPE``) logs a warning
-    once and falls back to ``edge``, which is how such a heartbeat was read
-    before it carried a source type. Provenance labelling must not keep a
-    node from starting or publishing.
+    Heartbeats, edge pose and joint-state publishes, nav status and driver
+    health all stamp the configured ``SOURCE_TYPE`` through this. An empty
+    value becomes ``edge``. An unknown one (say a typo in
+    ``CYBERWAVE_SOURCE_TYPE``) logs a warning once and also falls back to
+    ``edge``, which is how such a message was read before it carried a source
+    type. Provenance labelling must not keep a node from starting or
+    publishing. Only configured values belong here: a source type passed in
+    code goes to the payload model as given, so a typo there raises.
     """
     if not value:
         return SOURCE_TYPE_EDGE
@@ -111,7 +117,7 @@ def heartbeat_source_type(value: Optional[str]) -> str:
     if value not in _warned_source_types:
         _warned_source_types.add(value)
         logger.warning(
-            "Unknown source_type %r for edge_health; stamping %r. Must be one of: %s",
+            "Unknown source_type %r; stamping %r. Must be one of: %s",
             value,
             SOURCE_TYPE_EDGE,
             ", ".join(SOURCE_TYPES),
@@ -131,7 +137,7 @@ def client_source_type(client: Any) -> str:
     value = getattr(client, "source_type", None)
     if not isinstance(value, str):
         value = getattr(getattr(client, "config", None), "source_type", None)
-    return heartbeat_source_type(value if isinstance(value, str) else None)
+    return known_source_type(value if isinstance(value, str) else None)
 
 
 class EdgeHealthCheck:
@@ -612,17 +618,21 @@ class EdgeHealthCheck:
         payload instead of restating it.
         """
         now = time.time()
-        return {
-            "type": "edge_health",
-            "timestamp": now,
-            "edge_id": self.edge_id,
-            "uptime_seconds": round(now - self.start_time, 1),
-            **self.get_health_data(),  # streams, stream_count, etc.
-            **self._collect_host_metrics(),  # host_memory_percent, cpu_temp_c, ...
-            # Last, so a provider cannot overwrite the provenance the
-            # constructor was given (same rule as BaseEdgeNode.publish_health).
-            "source_type": self.source_type,
-        }
+        return to_json(
+            TwinEdgeHealthPayload.model_validate(
+                {
+                    "type": "edge_health",
+                    "timestamp": now,
+                    "edge_id": self.edge_id,
+                    "uptime_seconds": round(now - self.start_time, 1),
+                    **self.get_health_data(),  # streams, stream_count, etc.
+                    **self._collect_host_metrics(),  # host_memory_percent, cpu_temp_c, ...
+                    # Last, so a provider cannot overwrite the provenance the
+                    # constructor was given (same rule as BaseEdgeNode.publish_health).
+                    "source_type": self.source_type,
+                }
+            )
+        )
 
     def _publish_once(self) -> None:
         """Publish one heartbeat to every configured twin."""

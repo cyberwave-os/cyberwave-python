@@ -8,10 +8,16 @@ from cyberwave.utils.depth import (
     build_depth_mqtt_payload,
     depth_to_uint16,
 )
+from cyberwave.utils.source_time import (
+    enrich_joint_update,
+    local_clock_id,
+    validate_source_stamp,
+)
 from cyberwave.utils.time_reference import (
     MONOTONIC_CLOCK_IS_SUSPEND_INCLUSIVE,
     MONOTONIC_CLOCK_NAME,
     TimeReference,
+    monotonic_ns,
     monotonic_seconds,
 )
 
@@ -23,5 +29,9 @@ __all__ = [
     "TimeReference",
     "build_depth_mqtt_payload",
     "depth_to_uint16",
+    "enrich_joint_update",
+    "local_clock_id",
+    "validate_source_stamp",
+    "monotonic_ns",
     "monotonic_seconds",
 ]

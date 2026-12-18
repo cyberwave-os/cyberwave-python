@@ -10,13 +10,14 @@ from __future__ import annotations
 import json
 from pathlib import Path
 from typing import Any
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock
 
-import paho.mqtt.client as mqtt
 import pytest
+from _wire_contract import sent, sent_all
 
 from cyberwave.driver.interface.args import TopicSpec
 from cyberwave.driver.interface.registry import resolve_topic_path
+from cyberwave.frame_states_contracts import TwinImuPayload
 from cyberwave.manifest.driver_config import TWIN_IMU_TOPIC_SLUG
 from cyberwave.mqtt import CyberwaveMQTTClient
 from cyberwave.mqtt_client import CyberwaveMQTTClient as WrapperMQTTClient
@@ -29,14 +30,6 @@ TWIN = "8f1c2d3e-0000-4000-8000-000000000001"
 GYRO = {"x": 0.01, "y": -0.02, "z": 0.35}
 ACCEL = {"x": 0.12, "y": -0.05, "z": 9.79}
 QUAT = {"w": 0.99875, "x": 0.0, "y": 0.0, "z": 0.04998}
-
-
-@pytest.fixture
-def paho() -> Any:
-    with patch("cyberwave.mqtt.mqtt.Client") as client_cls:
-        paho = client_cls.return_value
-        paho.publish.return_value = MagicMock(rc=mqtt.MQTT_ERR_SUCCESS)
-        yield paho
 
 
 @pytest.fixture
@@ -53,11 +46,6 @@ def client(paho: MagicMock) -> CyberwaveMQTTClient:
     return client
 
 
-def _sent(paho: MagicMock) -> tuple[str, dict[str, Any]]:
-    (call,) = paho.publish.call_args_list
-    return call.args[0], json.loads(call.args[1])
-
-
 def test_publishes_the_sample_on_the_twin_imu_topic(
     client: CyberwaveMQTTClient, paho: MagicMock
 ) -> None:
@@ -68,7 +56,7 @@ def test_publishes_the_sample_on_the_twin_imu_topic(
         is True
     )
 
-    topic, message = _sent(paho)
+    topic, message = sent(paho)
     assert topic == f"cyberwave/twin/{TWIN}/imu"
     assert topic == TWIN_IMU_TOPIC_SLUG.format(twin_uuid=TWIN)
     assert message["source_type"] == "edge"
@@ -84,7 +72,7 @@ def test_orientation_carries_its_frame(
     client: CyberwaveMQTTClient, paho: MagicMock
 ) -> None:
     client.publish_imu(TWIN, angular_velocity=GYRO, orientation=QUAT)
-    _, message = _sent(paho)
+    _, message = sent(paho)
     assert message["orientation"] == QUAT
     assert message["coordinate_frame"] == "environment"
     assert "linear_acceleration" not in message
@@ -101,7 +89,7 @@ def test_the_topic_carries_the_client_prefix(paho: MagicMock) -> None:
     )
     client.connected = True
     client.publish_imu(TWIN, linear_acceleration=ACCEL)
-    topic, _ = _sent(paho)
+    topic, _ = sent(paho)
     assert topic == f"devcyberwave/twin/{TWIN}/imu"
 
 
@@ -123,12 +111,69 @@ def test_every_field_sent_is_in_the_contract_fixture(
         timestamp=payload["timestamp"],
     )
 
-    topic, message = _sent(paho)
+    topic, message = sent(paho)
     assert topic == fixture["topic"]
     # session_id is the client's, stamped on every publish.
     assert set(message) - {"session_id"} <= set(payload)
     for key in ("angular_velocity", "linear_acceleration", "orientation", "timestamp"):
         assert message[key] == payload[key]
+
+
+@pytest.mark.skipif(
+    not _FIXTURE.is_file(),
+    reason="the imu contract lives in the monorepo's common/protobuf",
+)
+def test_the_fixture_inputs_publish_the_fixture(paho: MagicMock) -> None:
+    payload = json.loads(_FIXTURE.read_text())["payload"]
+    client = CyberwaveMQTTClient(
+        mqtt_broker="localhost",
+        mqtt_port=1883,
+        mqtt_username="user",
+        api_key="api_key_secret",
+        auto_connect=False,
+        source_type=payload["source_type"],
+    )
+    client.connected = True
+    client.publish_imu(
+        TWIN,
+        **{
+            key: payload[key]
+            for key in (
+                "angular_velocity",
+                "linear_acceleration",
+                "orientation",
+                "sensor_id",
+                "timestamp",
+                "source_subtype",
+                "producer_instance",
+                "producer_sequence",
+                "workload_uuid",
+                "simulation_time_s",
+            )
+        },
+    )
+    _, message = sent(paho)
+    message.pop("session_id", None)
+    # dof is the IMU's, which publish_imu does not take.
+    assert message == {k: v for k, v in payload.items() if k != "dof"}
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"angular_velocity": GYRO},
+        {"linear_acceleration": (0, 0, 9.81), "sensor_id": "imu"},
+        {"angular_velocity": GYRO, "orientation": [1, 0, 0, 0], "timestamp": 5},
+        {"angular_velocity": GYRO, "producer_sequence": 7, "simulation_time_s": 0},
+    ],
+)
+def test_what_it_sends_decodes_and_encodes_back_unchanged(
+    client: CyberwaveMQTTClient, paho: MagicMock, kwargs: dict[str, Any]
+) -> None:
+    client.publish_imu(TWIN, **kwargs)
+    _, message = sent(paho)
+    decoded = TwinImuPayload.model_validate(message)
+    assert decoded.model_dump(mode="json", exclude_none=True) == message
 
 
 def test_takes_sequences_as_drivers_hold_them(
@@ -140,7 +185,7 @@ def test_takes_sequences_as_drivers_hold_them(
         linear_acceleration=[0, 0, 9.81],
         orientation=[1, 0, 0, 0],
     )
-    _, message = _sent(paho)
+    _, message = sent(paho)
     assert message["angular_velocity"] == GYRO
     assert message["linear_acceleration"] == {"x": 0.0, "y": 0.0, "z": 9.81}
     assert message["orientation"] == {"w": 1.0, "x": 0.0, "y": 0.0, "z": 0.0}
@@ -150,7 +195,7 @@ def test_sends_only_the_contract_keys_as_floats(
     client: CyberwaveMQTTClient, paho: MagicMock
 ) -> None:
     client.publish_imu(TWIN, angular_velocity={"x": 1, "y": 2, "z": 3, "w": 9})
-    _, message = _sent(paho)
+    _, message = sent(paho)
     assert message["angular_velocity"] == {"x": 1.0, "y": 2.0, "z": 3.0}
 
 
@@ -158,7 +203,7 @@ def test_uses_the_hardware_timestamp(
     client: CyberwaveMQTTClient, paho: MagicMock
 ) -> None:
     client.publish_imu(TWIN, angular_velocity=GYRO, timestamp=1788433200)
-    _, message = _sent(paho)
+    _, message = sent(paho)
     assert message["timestamp"] == 1788433200.0
 
 
@@ -193,8 +238,8 @@ def test_refuses_a_non_environment_frame(
     ("kwargs", "match"),
     [
         ({"angular_velocity": {"x": 1.0, "y": 2.0}}, r"angular_velocity\.z"),
-        ({"angular_velocity": [1.0, 2.0]}, "3 components"),
-        ({"linear_acceleration": [0, 0, 9.81, 0]}, "3 components"),
+        ({"angular_velocity": [1.0, 2.0]}, "angular_velocity"),
+        ({"linear_acceleration": [0, 0, 9.81, 0]}, "linear_acceleration"),
         ({"linear_acceleration": {"x": float("nan"), "y": 0, "z": 0}}, r"\.x"),
         ({"linear_acceleration": {"x": float("inf"), "y": 0, "z": 0}}, r"\.x"),
         ({"angular_velocity": {"x": "1.0", "y": 0, "z": 0}}, r"angular_velocity\.x"),
@@ -222,7 +267,7 @@ def test_source_type_can_be_overridden(
     client: CyberwaveMQTTClient, paho: MagicMock
 ) -> None:
     client.publish_imu(TWIN, angular_velocity=GYRO, source_type="sim")
-    _, message = _sent(paho)
+    _, message = sent(paho)
     assert message["source_type"] == "sim"
 
 
@@ -248,9 +293,7 @@ def test_sends_the_envelope_fields_only_when_given(
     )
     client.publish_imu(TWIN, angular_velocity=GYRO)
 
-    (with_envelope, without) = [
-        json.loads(c.args[1]) for c in paho.publish.call_args_list
-    ]
+    ((_, with_envelope), (_, without)) = sent_all(paho)
     assert with_envelope["source_subtype"] == "mujoco"
     assert with_envelope["producer_instance"] == "sim-7f3a"
     assert with_envelope["producer_sequence"] == "77190"
